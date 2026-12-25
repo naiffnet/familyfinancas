@@ -1,19 +1,17 @@
 /**
  * src/database/db.js
- * Ponto de entrada unificado da camada de dados SQLite do FamilyFinanças.
- * Modularizado em mixins de domínio limpos (< 1000 linhas cada).
+ * Ponto de entrada do banco: junta as regras de cada assunto em uma classe só.
+ * A ordem importa: recorrências vêm antes de lançamentos e faturas, que as usam.
  */
+const { DbCore } = require('./core/db-core');
+const withFamilyUsers = require('./family/db-family-users');
+const withAccounts = require('./accounts/db-accounts');
+const withRecurring = require('./transactions/db-recurring');
+const withTransactions = require('./transactions/db-transactions');
+const withCardInvoices = require('./cards/db-card-invoices');
+const withReports = require('./reports/db-reports');
+const withSyncDedup = require('./sync/db-sync-dedup');
 
-const { DbCore, getCardBillingCycle } = require('./db-core');
-const withFamilyUsers = require('./db-family-users');
-const withAccounts = require('./db-accounts');
-const withRecurring = require('./db-recurring');
-const withTransactions = require('./db-transactions');
-const withCardInvoices = require('./db-card-invoices');
-const withReports = require('./db-reports');
-const withSyncDedup = require('./db-sync-dedup');
-
-// Classe unificada composta via mixins
 class AppDatabase extends withSyncDedup(
   withReports(
     withCardInvoices(
@@ -29,5 +27,3 @@ class AppDatabase extends withSyncDedup(
 ) {}
 
 module.exports = AppDatabase;
-module.exports.AppDatabase = AppDatabase;
-module.exports.getCardBillingCycle = getCardBillingCycle;

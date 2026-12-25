@@ -291,84 +291,73 @@ fly deploy
 | `npm run dev` | Inicia o Desktop em modo de desenvolvimento |
 | `npm run build:renderer` | Compila e agrupa os módulos JS e CSS em `app.bundle.js` e `style.css` |
 | `npm run watch:renderer` | Observa alterações em arquivos e recompila o bundle automaticamente |
-| `npm test` | Executa a suíte completa de testes automatizados (7 suítes de teste) |
+| `npm test` | Executa todos os testes automatizados (cerca de 1 minuto e meio) |
 | `npm run rebuild` | Recompila bibliotecas nativas C++ para a versão do Electron instalada |
 | `npm run start:server` | Inicia o servidor Web standalone em Node.js (sem abrir janela do Desktop) |
 
 ---
 
-## 📂 Estrutura de Pastas
+## 📂 Estrutura de Pastas (v6.0 Modular)
 
 ```text
-├── src/
-│   ├── database/                  # Mixins de Domínio SQLite (<1000 linhas)
-│   │   ├── db-core.js             # Inicialização, WAL, Schemas e Auto Backup
-│   │   ├── db-accounts.js         # Contas Correntes, Poupanças e Limites
-│   │   ├── db-recurring.js        # Planejamento, Recorrências e Ordenação
-│   │   ├── db-transactions.js     # Lançamentos, Liquidação Líquida e Extrato
-│   │   ├── db-card-invoices.js    # Faturas, Fechamento de Ciclo e Rotativo
-│   │   ├── db-reports.js          # Resumos, Fluxo de Caixa e Patrimônio
-│   │   ├── db-sync-dedup.js       # Deduplicação e Sincronização
-│   │   └── db-family-users.js     # Famílias, Perfis e Permissões
-│   │
-│   ├── server/                    # Servidor Express & Roteador RPC
-│   │   └── core.js                # Handlers 1:1, Helmet, Rate Limiter e CORS
-│   │
-│   ├── renderer/                  # Interface Gráfica SPA (Vanilla CSS + JS)
-│   │   ├── app.html               # Documento base HTML5 SPA
-│   │   ├── manifest.json          # Manifesto do PWA Mobile
-│   │   ├── style.css              # Estilos consolidados da aplicação
-│   │   ├── app.bundle.js          # Bundle compilado do frontend
-│   │   ├── css/                   # Folhas de estilo modulares
-│   │   │   ├── base.css           # Variáveis de cor, tipografia e reset
-│   │   │   ├── components.css     # Modais, botões, formulários e cards
-│   │   │   ├── views.css          # Telas de dashboard, planejamento e contas
-│   │   │   ├── responsive-features.css # Breakpoints para tablets e notebooks
-│   │   │   └── mobile-environment.css  # Estilos específicos do PWA Mobile
-│   │   └── js/modules/            # Módulos JavaScript (<1000 linhas)
-│   │       ├── app-entry.js       # Ordem de injeção dos módulos
-│   │       ├── mobile-dashboard.js# Dashboard Mobile Lean (Hero Card & Ações)
-│   │       ├── mobile-shell.js    # Shell responsivo e barra de navegação
-│   │       ├── nfce-scanner.js    # Leitor de Notas Fiscais e QR Code Câmera
-│   │       ├── payment-modal.js   # Modal de Liquidação / QR Code PIX
-│   │       ├── rpc-bridge.js      # Ponte JSON-RPC para Web e Celular
-│   │       └── auth.js            # Wizard de Cadastro, Login e LGPD
-│   │
-│   ├── main.js                    # Processo Principal Electron
-│   └── preload.js                 # Ponte Segura Desktop IPC
-│
-├── tests/                         # Testes Automatizados (TAP / Node.js)
-│   ├── audit-logs.test.js         # Trilha de auditoria e logs
-│   ├── billing-cycle.test.js      # Fechamento e ciclo de cartões
-│   ├── card-advanced.test.js      # Rotativo, limites e estornos
-│   ├── db-integrity.test.js       # Constraints, WAL e foreign keys
-│   ├── holidays-business-days.test.js # Feriados e prorrogação útil
-│   ├── interest-calc.test.js      # Juros e multas pro-rata
-│   └── transactions-balance.test.js # Liquidação e saldo bancário
-│
-├── scripts/                       # Utilitários de Build e Concatenação
-│   ├── concat-modules.js          # Compilador de módulos do frontend
-│   └── run-tests.js               # Executor da suíte de testes
-│
-├── Dockerfile                     # Container de produção
-├── fly.toml                       # Configuração para deploy no Fly.io
-├── render.yaml                    # Configuração para deploy no Render
-└── package.json
+├── docs/                    # arquitetura, manual e wiki, termos jurídicos
+├── scripts/                 # build (concat-modules.js), testes e verificação de segurança
+├── tests/                   # testes automatizados
+├── server.js                # servidor web (Fly.io / Render)
+└── src/
+    ├── desktop/             # programa de Windows: main, preload, canais IPC, atualizador
+    ├── server/              # Express, sessão, permissões e rotas (domains/*.rpc.js)
+    ├── shared/              # contrato cliente-servidor (rpc-manifest.js) e máscara de dados pessoais
+    ├── domains/             # backup e exportação para Excel
+    ├── database/            # regras de negócio e SQLite; db.js junta tudo
+    │   ├── core/            # conexão, criptografia, sessões e backup automático
+    │   ├── accounts/ cards/ transactions/ family/ sync/ reports/
+    │   ├── services/        # gerador de recorrências e diagnósticos
+    │   └── helpers/ importers/ migrations/ seeds/
+    └── renderer/            # telas
+        ├── core/ ui/ styles/    # navegação e estado, componentes e estilos comuns
+        ├── features/            # uma pasta por tela
+        ├── landing/             # página de apresentação
+        └── app.bundle.js, style.css, chunks/   # GERADOS: não editar
 ```
+
+### Onde corrigir cada assunto
+
+| Problema em | Tela (`src/renderer/features/`) | Regra e dados (`src/database/`) |
+| :--- | :--- | :--- |
+| Contas, saldo, transferência | `accounts/` | `accounts/db-accounts.js` |
+| Importar extrato, conciliação | `accounts/import-statement-modal.js` | `accounts/db-bank-import.js`, `importers/` |
+| Faturas do cartão | `planning/planning-invoices.js` | `cards/db-card-invoices.js` |
+| Parcelas, antecipação | `planning/planning-actions.js` | `cards/db-card-installments.js` |
+| Lançamentos, pagamento, estorno | `quick-entry/`, `planning/` | `transactions/db-transactions.js` |
+| Contas fixas e recorrências | `planning/recurring-modal.js` | `transactions/db-recurring.js`, `services/recurring-generator.js` |
+| Painel inicial | `dashboard/` | `reports/dashboard-queries.js` |
+| Análises e previsões | `reports/` | `reports/financial-analytics.js`, `reports/forecasting-engine.js` |
+| Orçamento e cofrinhos | `budget/`, `goals/` | `reports/budgets-goals.js` |
+| Login, usuários, permissões | `auth/`, `settings/` | `family/` (e `src/server/security.js`) |
+| Lançamentos duplicados, sincronização | `admin/deduplication-modal.js` | `sync/` |
+| Leitor de nota fiscal e PIX | `scanner/` | não usa |
+| Backup | `settings/settings-backups.js` | `core/autoBackup.js`, `src/domains/backup/` |
+
+Depois de alterar algo em `src/renderer/`, `src/shared/` ou `src/desktop/preload.entry.js`, rode `npm run build:renderer`.
 
 ---
 
 ## 🧪 Suíte de Testes Automatizados
 
-O sistema conta com **7 suítes de testes de integração automatizados** que cobrem as regras financeiras mais críticas:
+Todas as funções do servidor e do banco são executadas por pelo menos um teste. Cada teste usa um banco temporário, nunca os seus dados.
 
-1. **Trilha de Auditoria (`audit-logs.test.js`):** Registra histórico de criação, alteração e exclusão de contas e lançamentos.
-2. **Ciclo de Cartão de Crédito (`billing-cycle.test.js`):** Valida datas de fechamento e virada de ano em faturas.
-3. **Rotativo & Estornos (`card-advanced.test.js`):** Testa pagamento parcial de fatura e restauração de saldo em estornos.
-4. **Integridade SQLite (`db-integrity.test.js`):** Valida modo WAL, Foreign Keys ativas e constraints CHECK de tipo de conta.
-5. **Feriados e Prorrogação (`holidays-business-days.test.js`):** Testa feriados fixos e móveis com prorrogação automática para o próximo dia útil.
-6. **Cálculo de Juros e Multas (`interest-calc.test.js`):** Valida precisão de juros diários (% a.d.) e mensais *pro-rata die*.
-7. **Lançamentos e Saldo Bancário (`transactions-balance.test.js`):** Testa liquidação à vista, liquidação líquida e restauração de saldo na exclusão.
+| Arquivo em `tests/funcoes/` | O que confere |
+| :--- | :--- |
+| `contas.test.js` | Contas, categorias, transferências, importação e conciliação de extrato |
+| `lancamentos.test.js` | Lançamentos, contas fixas, faturas, parcelas e estornos: saldo, fatura e limite após cada operação |
+| `relatorios.test.js` | O mesmo número em todas as telas, orçamento, cofrinhos e exportações |
+| `familia.test.js` | Login, permissões, famílias, registros e dados pessoais |
+| `sistema.test.js` | Isolamento entre famílias, sincronização, duplicados, backup, segurança e migração |
+| `leitor.test.js` | Leitor de nota fiscal, PIX e boleto |
+
+`tests/regressao/` guarda um teste para cada erro já corrigido, e `tests/apoio.js` cria o banco temporário e chama as rotas com as mesmas permissões do app.
+Testes marcados com `todo` mostram falhas conhecidas ainda não corrigidas: aparecem no resultado, mas não reprovam a suíte. Ao corrigir a falha, tire o `todo`.
 
 Para rodar todos os testes:
 ```bash

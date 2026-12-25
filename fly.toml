@@ -13,6 +13,9 @@ primary_region = 'gru'
   DATABASE_PATH = '/data/financeiro.db'
   NODE_ENV = 'production'
   PORT = '3000'
+  # Origens exatas aceitas no CORS (o próprio domínio é same-origin; *.fly.dev genérico não é mais aceito)
+  CORS_ORIGINS = 'https://financeiro-familiar.fly.dev'
+  # Segredos (DATA_ENCRYPTION_KEY, ADMIN_INITIAL_PASSWORD, ADMIN_OPERATION_KEY) via `fly secrets set`.
 
 [[mounts]]
   source = 'financeiro_data'

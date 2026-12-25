@@ -1,0 +1,96 @@
+/* ============================================================
+   budget-simple.css — Limites de Gasto em linguagem simples
+   ============================================================ */
+
+#page-budget .bs-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#page-budget .bs-user { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+#page-budget .bs-user select {
+  padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer;
+}
+
+/* Resumo */
+#page-budget .bs-summary {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; align-items: end;
+  padding: 18px 20px; margin-bottom: 20px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+#page-budget .bs-sum-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#page-budget .bs-sum-item span { font-size: 13px; color: var(--text-secondary); }
+#page-budget .bs-sum-item b { font-size: 22px; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+#page-budget .bs-sum-item.ok b { color: var(--accent-light); }
+#page-budget .bs-sum-item.bad b { color: var(--danger); }
+#page-budget .bs-summary .bs-bar { grid-column: 1 / -1; height: 10px; }
+#page-budget .bs-sum-caption { grid-column: 1 / -1; margin: -2px 0 0; font-size: 14px; color: var(--text-secondary); }
+
+/* Barras */
+#page-budget .bs-bar { height: 8px; border-radius: 99px; background: var(--bg-raised); overflow: hidden; }
+#page-budget .bs-bar span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .6s ease; }
+#page-budget .bs-bar span.warn { background: var(--warning); }
+#page-budget .bs-bar span.bad { background: var(--danger); }
+
+/* Cartões de limite */
+#page-budget .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 22px; }
+#page-budget .bs-loading { grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); }
+#page-budget .bs-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+  border-left: 4px solid var(--accent);
+}
+#page-budget .bs-card.warn { border-left-color: var(--warning); }
+#page-budget .bs-card.bad { border-left-color: var(--danger); }
+#page-budget .bs-card-head { display: flex; align-items: center; gap: 6px 10px; min-width: 0; flex-wrap: wrap; }
+#page-budget .bs-card-icon { font-size: 22px; }
+#page-budget .bs-card-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); overflow-wrap: break-word; }
+#page-budget .bs-chip { flex-shrink: 0; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+#page-budget .bs-chip.ok { background: var(--accent-dim); color: var(--accent-light); }
+#page-budget .bs-chip.warn { background: var(--warning-dim); color: var(--warning); }
+#page-budget .bs-chip.bad { background: var(--danger-dim); color: var(--danger); }
+#page-budget .bs-card-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#page-budget .bs-card-main b { font-size: 24px; font-weight: 800; color: var(--text-primary); }
+#page-budget .bs-card-main b.is-bad { color: var(--danger); }
+#page-budget .bs-card-main span { font-size: 13px; color: var(--text-secondary); }
+#page-budget .bs-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); }
+
+/* Lista vazia */
+#page-budget .bs-empty {
+  grid-column: 1 / -1; text-align: center; padding: 36px 20px;
+  border: 1px dashed var(--border-light); border-radius: var(--radius); background: var(--bg-surface);
+}
+#page-budget .bs-empty-icon { font-size: 34px; margin-bottom: 6px; }
+#page-budget .bs-empty-title { font-size: 17px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px; }
+#page-budget .bs-empty p { max-width: 520px; margin: 0 auto 14px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+
+/* Divisão do dinheiro (50-30-20) */
+#page-budget .bs-split { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; }
+#page-budget .bs-split summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; list-style: none; }
+#page-budget .bs-split summary::-webkit-details-marker { display: none; }
+#page-budget .bs-split summary > span { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+#page-budget .bs-split summary > span::after { content: ' ▾'; color: var(--text-muted); }
+#page-budget .bs-split[open] summary > span::after { content: ' ▴'; }
+#page-budget .bs-split summary small { font-size: 13px; color: var(--text-muted); }
+#page-budget .bs-split-base { margin: 12px 0 4px; font-size: 13px; color: var(--text-secondary); }
+#page-budget .bs-split ul { list-style: none; margin: 0; padding: 0; }
+#page-budget .bs-split-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
+#page-budget .bs-split-row:last-child { border-bottom: 0; }
+#page-budget .bs-split-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--text-primary); }
+#page-budget .bs-split-top small { display: block; font-size: 12px; color: var(--text-muted); font-weight: 400; margin-top: 1px; }
+#page-budget .bs-split-bar { position: relative; height: 8px; margin: 8px 0 6px; border-radius: 99px; background: var(--bg-raised); }
+#page-budget .bs-split-bar span { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+#page-budget .bs-split-bar span.warn { background: var(--warning); }
+#page-budget .bs-split-bar span.bad { background: var(--danger); }
+#page-budget .bs-split-bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-secondary); border-radius: 1px; }
+#page-budget .bs-split-foot { font-size: 12.5px; color: var(--text-secondary); }
+#page-budget .bs-split-foot span { color: var(--text-muted); }
+
+@media (max-width: 640px) {
+  #page-budget .bs-summary { gap: 8px 10px; padding: 14px; }
+  #page-budget .bs-sum-item span { font-size: 11.5px; }
+  #page-budget .bs-sum-item b { font-size: 15px; }
+  #page-budget .bs-grid { grid-template-columns: 1fr; }
+  #page-budget .bs-card-main b { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page-budget .bs-bar span { transition: none; }
+}

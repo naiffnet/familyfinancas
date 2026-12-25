@@ -1,0 +1,156 @@
+/* ===================================================
+ * 03-dnd-mobile-menu.css — Linha de formulário, arrastar e soltar, e ajustes de tela até 768px
+ * =================================================== */
+
+/* Precisa ficar depois de .form-row-3 (02a): hoje esta regra vence e a linha de 3 sai com 2 colunas */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+/* ════════════════════════════════════════
+   DRAG AND DROP REORDENAMENTO MANUAL
+   ════════════════════════════════════════ */
+.recurring-list .transaction-item[draggable="true"],
+.transactions-list .transaction-item[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.recurring-list .transaction-item[draggable="true"]:active,
+.transactions-list .transaction-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.recurring-list .transaction-item.dragging,
+.transactions-list .transaction-item.dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+  border: 2.5px dashed var(--accent) !important;
+  background: rgba(16, 185, 129, 0.05) !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4),
+              0 0 15px rgba(16, 185, 129, 0.08) !important;
+  z-index: 999;
+}
+
+.settings-item.dragging {
+  opacity: 0.45;
+  border: 1.5px dashed var(--accent) !important;
+  background: rgba(16, 185, 129, 0.05) !important;
+}
+
+/* ════════════════════════════════════════
+   TELAS PEQUENAS
+   ════════════════════════════════════════ */
+
+.interactive-chart-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: start;
+}
+
+/* O restante da titlebar de celular está em 05-mobile-shell-dashboard.css */
+@media (max-width: 768px) {
+  .titlebar {
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  .titlebar-drag {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  .titlebar-icon {
+    font-size: 18px !important;
+  }
+
+  .titlebar-title {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: var(--text-primary) !important;
+    letter-spacing: -0.01em !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .titlebar-controls {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .titlebar-controls #btn-minimize,
+  .titlebar-controls #btn-maximize,
+  .titlebar-controls #btn-close {
+    display: none !important;
+  }
+
+  .titlebar-controls #app-theme-toggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: var(--radius-sm, 8px) !important;
+    font-size: 15px !important;
+    color: var(--text-muted) !important;
+    background: transparent !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .titlebar-controls #app-theme-toggle:hover {
+    background: var(--bg-hover) !important;
+    color: var(--text-primary) !important;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .period-selector {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Login card sizing */
+  .login-card {
+    margin: 16px;
+    padding: 24px !important;
+    border: 1px solid var(--border) !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  .login-bg {
+    opacity: 0.3;
+  }
+
+  .interactive-chart-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

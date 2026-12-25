@@ -1,0 +1,182 @@
+/* ===================================================
+ * dashboard.css — Moldura do dashboard no PC: largura, sidebar compacta, topo e pílulas
+ * (o conteúdo da tela inicial fica em dashboard-simple.css)
+ * =================================================== */
+.dashboard-view-fade {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Centralizar largura máxima em monitores grandes mantendo fluidez */
+@media (min-width: 769px) {
+  .main-content > .page {
+    max-width: 1440px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Modo Sidebar Compacta em notebooks pequenos / tablets paisagem (769px - 1080px) */
+@media (min-width: 769px) and (max-width: 1080px) {
+  :root {
+    --sidebar-w: 76px;
+  }
+  .sidebar .nav-label,
+  .sidebar .sidebar-user-info {
+    display: none !important;
+  }
+  .sidebar .sidebar-user {
+    flex-direction: column;
+    padding: 10px 6px;
+    gap: 6px;
+  }
+  .sidebar .nav-item {
+    justify-content: center;
+    padding: 12px 0;
+  }
+  .sidebar .nav-icon {
+    font-size: 20px;
+    margin: 0;
+  }
+}
+
+.dash-family-pill {
+  background: rgba(139, 92, 246, 0.12);
+  color: #a855f7;
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 50px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Nota do mentor financeiro (nível montado em mobile-dashboard.js) */
+.coach-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.coach-pill-safe { background: rgba(16,185,129,0.16); color: #10b981; }
+.coach-pill-warning { background: rgba(245,158,11,0.16); color: #d97706; }
+[data-theme="dark-emerald"] .coach-pill-warning { color: #fbbf24; }
+.coach-pill-danger { background: rgba(239,68,68,0.16); color: #ef4444; }
+.coach-pill-onboarding { background: rgba(59,130,246,0.16); color: #3b82f6; }
+
+.kpi-protagonist-ok {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.08);
+}
+
+.btn-dash-pay-now {
+  background: var(--accent-dim);
+  color: var(--accent-light);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-dash-pay-now:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* ── Barra do topo ── */
+.fintech-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.fintech-greeting {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin: 0;
+}
+.fintech-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.fintech-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fintech-segmented-tabs {
+  display: inline-flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
+}
+.fintech-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.fintech-seg-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 3px 10px var(--accent-dim);
+}
+.fintech-util-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.fintech-util-pill:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* ── Cofrinhos na visão geral ── */
+.dashboard-goal-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  transition: all var(--transition);
+}
+
+.dashboard-goal-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-light);
+}

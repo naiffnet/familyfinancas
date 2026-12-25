@@ -2,7 +2,7 @@
   "name": "financeiro-familiar",
   "version": "1.0.0",
   "description": "App de Orçamento Familiar",
-  "main": "src/main.js",
+  "main": "src/desktop/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
@@ -11,9 +11,11 @@
     "start:server": "node server.js",
     "start:server:local": "electron server.js",
     "build:renderer": "node scripts/concat-modules.js",
+    "build:check": "node scripts/concat-modules.js --check",
     "watch:renderer": "node scripts/concat-modules.js --watch",
+    "lint:security": "node scripts/security-lint.js",
     "dist:win": "node scripts/concat-modules.js && npx electron-builder --win --x64",
-    "test": "electron scripts/run-tests.js"
+    "test": "node scripts/run-test-env.js"
   },
   "engines": {
     "node": ">=18.0.0"

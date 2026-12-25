@@ -1,8 +1,16 @@
 const Database = require('better-sqlite3');
 const path = require('path');
-const { encryptField } = require('../src/database/crypto-utils');
+const { encryptField } = require('../src/database/core/crypto-utils');
 
-// Determine path
+// Encerra tanto no Node quanto no Electron (onde só process.exit deixaria o app aberto).
+function finish(code) {
+  try {
+    const { app } = require('electron');
+    if (app) app.exit(code);
+  } catch (e) {}
+  process.exit(code);
+}
+
 const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'financeiro.db');
 console.log('Utilizando banco de dados em:', dbPath);
 
@@ -38,21 +46,8 @@ try {
     console.log(`Migração concluída. Total de CPFs criptografados nesta execução: ${migratedCount}`);
   })();
 
-  // Clean exit for both Node and Electron
-  try {
-    const { app } = require('electron');
-    if (app) {
-      app.exit(0);
-    }
-  } catch (e) {}
-  process.exit(0);
+  finish(0);
 } catch (err) {
   console.error("Erro ao rodar migração de CPFs:", err);
-  try {
-    const { app } = require('electron');
-    if (app) {
-      app.exit(1);
-    }
-  } catch (e) {}
-  process.exit(1);
+  finish(1);
 }

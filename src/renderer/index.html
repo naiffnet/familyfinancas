@@ -5,16 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>FinançasFamília — Controle Financeiro Inteligente & Familiar</title>
   <meta name="description" content="Sistema completo de controle financeiro familiar, gestão de cartões, faturas, metas e orçamento. 100% privado e local.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="landing.css">
-  <script>
-    (function() {
-      const savedTheme = localStorage.getItem('financas_theme') || 'dark-emerald';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-    })();
-  </script>
+  <link rel="stylesheet" href="landing/landing.css">
+  <!-- Tema aplicado antes da pintura; arquivo externo para respeitar a CSP (script-src 'self') -->
+  <script src="landing/landing-theme.js"></script>
+
 </head>
 <body>
 
@@ -35,22 +29,22 @@
 
       <!-- Desktop Nav -->
       <nav class="landing-nav" id="landing-nav">
-        <a href="#recursos" class="nav-link" onclick="scrollToSection('recursos', event)">Recursos</a>
-        <a href="#cartoes" class="nav-link" onclick="scrollToSection('cartoes', event)">Cartões & Dívidas</a>
-        <a href="#calculadora" class="nav-link" onclick="scrollToSection('calculadora', event)">Simulador</a>
-        <a href="#faq" class="nav-link" onclick="scrollToSection('faq', event)">Dúvidas</a>
+        <a href="#recursos" class="nav-link" data-landing-action="scroll" data-section="recursos">Recursos</a>
+        <a href="#cartoes" class="nav-link" data-landing-action="scroll" data-section="cartoes">Cartões & Dívidas</a>
+        <a href="#calculadora" class="nav-link" data-landing-action="scroll" data-section="calculadora">Simulador</a>
+        <a href="#faq" class="nav-link" data-landing-action="scroll" data-section="faq">Dúvidas</a>
       </nav>
 
       <!-- Header Actions -->
       <div class="header-actions">
-        <button type="button" class="theme-toggle-btn" id="landing-theme-toggle" onclick="toggleLandingTheme()" title="Alternar tema visual" aria-label="Alternar tema">
+        <button type="button" class="theme-toggle-btn" id="landing-theme-toggle" data-landing-action="toggle-theme" title="Alternar tema visual" aria-label="Alternar tema">
           🌓
         </button>
         <a href="app.html" class="btn btn-primary nav-cta">
           <span>Acessar Painel</span>
           <span class="cta-arrow">➔</span>
         </a>
-        <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" onclick="toggleMobileMenu()" aria-label="Abrir menu mobile">
+        <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" data-landing-action="toggle-menu" aria-label="Abrir menu mobile">
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -58,10 +52,10 @@
 
     <!-- Mobile Navigation Drawer -->
     <div class="mobile-nav-drawer" id="mobile-nav-drawer">
-      <a href="#recursos" class="mobile-nav-link" onclick="scrollToSection('recursos', event)">✨ Recursos</a>
-      <a href="#cartoes" class="mobile-nav-link" onclick="scrollToSection('cartoes', event)">💳 Cartões & Renegociação</a>
-      <a href="#calculadora" class="mobile-nav-link" onclick="scrollToSection('calculadora', event)">📊 Simulador de Economia</a>
-      <a href="#faq" class="mobile-nav-link" onclick="scrollToSection('faq', event)">❓ Perguntas Frequentes</a>
+      <a href="#recursos" class="mobile-nav-link" data-landing-action="scroll" data-section="recursos">✨ Recursos</a>
+      <a href="#cartoes" class="mobile-nav-link" data-landing-action="scroll" data-section="cartoes">💳 Cartões & Renegociação</a>
+      <a href="#calculadora" class="mobile-nav-link" data-landing-action="scroll" data-section="calculadora">📊 Simulador de Economia</a>
+      <a href="#faq" class="mobile-nav-link" data-landing-action="scroll" data-section="faq">❓ Perguntas Frequentes</a>
       <a href="app.html" class="btn btn-primary" style="margin-top: 16px; width: 100%; text-align: center;">Entrar no Aplicativo ➔</a>
     </div>
 
@@ -85,7 +79,7 @@
           <span>Abrir FinançasFamília</span>
           <span class="btn-icon">➔</span>
         </a>
-        <a href="#recursos" class="btn-cta btn-cta-secondary" onclick="scrollToSection('recursos', event)">
+        <a href="#recursos" class="btn-cta btn-cta-secondary" data-landing-action="scroll" data-section="recursos">
           <span>Explorar Recursos</span>
           <span class="btn-icon">⚡</span>
         </a>
@@ -239,7 +233,7 @@
 
       <div class="features-grid">
         <!-- Feature 1 -->
-        <div class="feature-card clickable-card" onclick="openFeatureModal('cards')" tabindex="0" role="button" aria-label="Ver detalhes de Faturas e Cartões">
+        <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="cards" tabindex="0" role="button" aria-label="Ver detalhes de Faturas e Cartões">
           <div class="feature-icon-wrap">💳</div>
           <h3 class="feature-title">Faturas & Cartões Reais</h3>
           <p class="feature-desc">
@@ -252,7 +246,7 @@
         </div>
 
         <!-- Feature 2 -->
-        <div class="feature-card highlighted-card clickable-card" id="cartoes" onclick="openFeatureModal('reneg')" tabindex="0" role="button" aria-label="Ver detalhes de Renegociação de Faturas">
+        <div class="feature-card highlighted-card clickable-card" id="cartoes" data-landing-action="open-feature" data-feature="reneg" tabindex="0" role="button" aria-label="Ver detalhes de Renegociação de Faturas">
           <div class="card-badge-new">NOVO</div>
           <div class="feature-icon-wrap">🤝</div>
           <h3 class="feature-title">Renegociação Guiada de Faturas</h3>
@@ -266,7 +260,7 @@
         </div>
 
         <!-- Feature 3 -->
-        <div class="feature-card clickable-card" onclick="openFeatureModal('recurring')" tabindex="0" role="button" aria-label="Ver detalhes do Motor de Recorrências">
+        <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="recurring" tabindex="0" role="button" aria-label="Ver detalhes do Motor de Recorrências">
           <div class="feature-icon-wrap">🔄</div>
           <h3 class="feature-title">Motor de Recorrências Inteligente</h3>
           <p class="feature-desc">
@@ -279,7 +273,7 @@
         </div>
 
         <!-- Feature 4 -->
-        <div class="feature-card clickable-card" onclick="openFeatureModal('family')" tabindex="0" role="button" aria-label="Ver detalhes de Perfis Familiares">
+        <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="family" tabindex="0" role="button" aria-label="Ver detalhes de Perfis Familiares">
           <div class="feature-icon-wrap">👨‍👩‍👧‍👦</div>
           <h3 class="feature-title">Perfis Familiares & Mesadas</h3>
           <p class="feature-desc">
@@ -292,7 +286,7 @@
         </div>
 
         <!-- Feature 5 -->
-        <div class="feature-card clickable-card" onclick="openFeatureModal('security')" tabindex="0" role="button" aria-label="Ver detalhes de Segurança e Criptografia">
+        <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="security" tabindex="0" role="button" aria-label="Ver detalhes de Segurança e Criptografia">
           <div class="feature-icon-wrap">🛡️</div>
           <h3 class="feature-title">Criptografia Forte & LGPD</h3>
           <p class="feature-desc">
@@ -305,7 +299,7 @@
         </div>
 
         <!-- Feature 6 -->
-        <div class="feature-card clickable-card" onclick="openFeatureModal('reports')" tabindex="0" role="button" aria-label="Ver detalhes de Relatórios e Fluxo de Caixa">
+        <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="reports" tabindex="0" role="button" aria-label="Ver detalhes de Relatórios e Fluxo de Caixa">
           <div class="feature-icon-wrap">📊</div>
           <h3 class="feature-title">Relatórios & Fluxo de Caixa</h3>
           <p class="feature-desc">
@@ -373,7 +367,7 @@
 
       <div class="faq-list">
         <div class="faq-item">
-          <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
             <span>Os meus dados financeiros vão para a nuvem de terceiros?</span>
             <span class="faq-icon">+</span>
           </button>
@@ -383,7 +377,7 @@
         </div>
 
         <div class="faq-item">
-          <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
             <span>Posso usar no computador e no celular ao mesmo tempo?</span>
             <span class="faq-icon">+</span>
           </button>
@@ -393,7 +387,7 @@
         </div>
 
         <div class="faq-item">
-          <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
             <span>Como funciona a renegociação de faturas de cartão de crédito?</span>
             <span class="faq-icon">+</span>
           </button>
@@ -403,7 +397,7 @@
         </div>
 
         <div class="faq-item">
-          <button type="button" class="faq-question" onclick="toggleFaq(this)" aria-expanded="false">
+          <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
             <span>Como fazer backup dos meus lançamentos?</span>
             <span class="faq-icon">+</span>
           </button>
@@ -444,9 +438,9 @@
         </div>
         <div class="footer-links">
           <a href="app.html">Acessar App</a>
-          <a href="#recursos" onclick="scrollToSection('recursos', event)">Recursos</a>
-          <a href="#calculadora" onclick="scrollToSection('calculadora', event)">Simulador</a>
-          <a href="#faq" onclick="scrollToSection('faq', event)">Dúvidas</a>
+          <a href="#recursos" data-landing-action="scroll" data-section="recursos">Recursos</a>
+          <a href="#calculadora" data-landing-action="scroll" data-section="calculadora">Simulador</a>
+          <a href="#faq" data-landing-action="scroll" data-section="faq">Dúvidas</a>
         </div>
       </div>
       <div class="footer-bottom">
@@ -456,7 +450,7 @@
     </footer>
 
     <!-- Feature Details Modal Component (Pop-up) -->
-    <div id="feature-modal-backdrop" class="feature-modal-backdrop hidden" aria-hidden="true" onclick="handleBackdropClick(event)">
+    <div id="feature-modal-backdrop" class="feature-modal-backdrop hidden" aria-hidden="true" data-landing-action="backdrop">
       <div class="feature-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="feature-modal-title">
         <!-- Modal Header -->
         <div class="feature-modal-header">
@@ -464,7 +458,7 @@
             <span class="feature-modal-badge" id="feature-modal-badge">Destaque</span>
             <h2 class="feature-modal-title" id="feature-modal-title">Título do Recurso</h2>
           </div>
-          <button type="button" class="feature-modal-close" onclick="closeFeatureModal()" aria-label="Fechar pop-up">✕</button>
+          <button type="button" class="feature-modal-close" data-landing-action="close-feature" aria-label="Fechar pop-up">✕</button>
         </div>
 
         <!-- Modal Body -->
@@ -491,7 +485,7 @@
 
         <!-- Modal Footer -->
         <div class="feature-modal-footer">
-          <button type="button" class="btn btn-secondary feature-modal-btn-dismiss" onclick="closeFeatureModal()">Voltar</button>
+          <button type="button" class="btn btn-secondary feature-modal-btn-dismiss" data-landing-action="close-feature">Voltar</button>
           <a href="app.html" class="btn btn-primary feature-modal-btn-cta">
             <span>Acessar o Painel Agora</span>
             <span class="cta-arrow">➔</span>
@@ -503,6 +497,6 @@
   </div> <!-- End .landing-wrapper -->
 
   <!-- Landing Page Interactive Scripts -->
-  <script src="landing.js"></script>
+  <script src="landing/landing.js"></script>
 </body>
 </html>

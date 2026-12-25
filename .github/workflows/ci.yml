@@ -1,0 +1,41 @@
+name: CI — FinançasFamília
+
+on:
+  push:
+    branches: [ main, master, 'fix/**' ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-and-security:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Recompilar better-sqlite3 para Electron
+        run: npm run rebuild
+
+      - name: Verificar sincronia dos bundles do renderer
+        run: node scripts/concat-modules.js --check
+
+      - name: Lint de segurança (XSS e padrões inseguros)
+        run: npm run lint:security
+
+      - name: Executar suíte de testes automatizados
+        run: npm test
+
+      - name: Auditoria de dependências (npm audit)
+        run: npm audit --audit-level=high
+        continue-on-error: true

@@ -1,5 +1,8 @@
+process.env.NODE_ENV = 'test';
 const path = require('path');
 const fs = require('fs');
+const { run } = require('node:test');
+const { spec } = require('node:test/reporters');
 
 async function main() {
   console.log('🧪 ========================================================');
@@ -7,20 +10,35 @@ async function main() {
   console.log('========================================================\n');
 
   const testsDir = path.join(__dirname, '..', 'tests');
-  const files = fs.readdirSync(testsDir)
+  const files = fs.readdirSync(testsDir, { recursive: true })
     .filter(f => f.endsWith('.test.js'))
-    .sort();
+    .sort()
+    .map(f => path.join(testsDir, f));
 
-  for (const file of files) {
-    const filePath = path.join(testsDir, file);
-    require(filePath);
+  let failed = 0;
+  let passed = 0;
+
+  const stream = run({ files, concurrency: 4 });
+  stream.on('test:fail', (t) => { if (t.todo === undefined) failed++; }); // `todo` = falha conhecida, ainda não corrigida
+  stream.on('test:pass', () => { passed++; });
+
+  stream.compose(new spec()).pipe(process.stdout);
+
+  await new Promise((resolve, reject) => {
+    stream.on('end', resolve);
+    stream.on('error', reject);
+  });
+
+  if (failed > 0) {
+    console.error(`\n❌ Suíte finalizada com ${failed} falha(s) (${passed} passaram).`);
+    process.exit(1);
   }
 
-  // Garantir saída limpa do processo Electron após conclusão de todas as suites assíncronas
-  setTimeout(() => {
-    console.log('\n🏁 Suíte de testes finalizada com sucesso!');
-    process.exit(0);
-  }, 2500);
+  console.log(`\n🏁 Suíte de testes finalizada com sucesso! (${passed} verificações passaram)`);
+  process.exit(0);
 }
 
-main();
+main().catch((err) => {
+  console.error('❌ Erro fatal ao executar testes:', err);
+  process.exit(1);
+});

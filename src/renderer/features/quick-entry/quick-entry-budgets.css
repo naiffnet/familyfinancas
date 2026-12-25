@@ -1,0 +1,188 @@
+/* ===================================================
+ * quick-entry-budgets.css — Lançamento rápido no PC (acima de 768px)
+ * (a versão de celular fica em styles/06-mobile-sheets-gestures.css)
+ * =================================================== */
+@media (min-width: 769px) {
+  .mobile-quick-entry-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 11, 18, 0.72);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .mobile-quick-entry-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mobile-quick-entry-sheet {
+    width: 440px;
+    max-width: 92vw;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 24px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow-lg);
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mobile-quick-entry-overlay.open .mobile-quick-entry-sheet {
+    transform: scale(1) translateY(0);
+  }
+  .quick-entry-handle { display: none; }
+  .quick-entry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .quick-entry-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .quick-entry-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-raised);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .quick-entry-type-toggle {
+    display: flex;
+    gap: 6px;
+    background: var(--bg-raised);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+  .type-toggle-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .type-toggle-btn.active-expense { background: rgba(239,68,68,0.16); color: #ef4444; }
+  .type-toggle-btn.active-income  { background: rgba(16,185,129,0.18); color: #10b981; }
+  .quick-entry-amount-display {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .qe-amount-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .qe-cats-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .qe-cats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .qe-cat-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 12px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+  }
+  .qe-cat-chip:hover, .qe-cat-chip.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text-primary);
+  }
+  .qe-cat-emoji { font-size: 18px; }
+  .qe-field-row {
+    display: grid;
+    grid-template-columns: 1fr 135px;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .qe-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .quick-entry-submit {
+    width: 100%;
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 13px;
+    border: none;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .submit-expense { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .submit-income  { background: linear-gradient(135deg, #10b981, #059669); }
+}
+
+/* ── Vale no PC e no celular ── */
+.qe-advanced-link {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.qe-advanced-link:hover {
+  color: var(--accent);
+}
+
+/* Parcelas */
+.qe-installments-row { display: flex !important; align-items: flex-end; gap: 10px; }
+.qe-installments-row .qe-field { flex: 0 0 130px; }
+.qe-installments-hint { flex: 1; min-width: 0; padding-bottom: 10px; font-size: 13px; line-height: 1.35; color: var(--text-secondary); }
+
+/* Também usado pelo dashboard, pelo scanner e por avisos inline dos modais */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

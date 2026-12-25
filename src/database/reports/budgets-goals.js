@@ -1,0 +1,137 @@
+/**
+ * src/database/reports/budgets-goals.js
+ * Limites de gasto (budgets) e metas/cofrinhos com simulação de aportes (goals).
+ */
+const { monthParams } = require('../helpers/dates');
+const { round1, round2 } = require('../helpers/money');
+const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+
+module.exports = (Base) => class extends Base {
+  // Os limites são sempre do próprio usuário; o escopo por perfil vale só para o gasto somado.
+  getBudgets(userId, month, year) {
+    const scope = scopeSql(getViewerScope(this, userId), ['u.family_id'], ['t.user_id']);
+    return this.db.prepare(`
+      SELECT b.*, c.name as category_name, c.color, c.icon,
+        COALESCE((
+          SELECT SUM(${netAmountSql('t')})
+          FROM transactions t LEFT JOIN users u ON t.user_id = u.id
+          WHERE ${notDeletedSql('t')} AND t.category_id=b.category_id${scope.sql}
+            AND t.type='expense' AND t.is_paid=1 AND ${inMonthSql('t.date')}
+        ), 0) as spent
+      FROM budgets b JOIN categories c ON b.category_id = c.id
+      WHERE b.user_id=? AND b.month=? AND b.year=?
+    `).all(...scope.params, ...monthParams(month, year), userId, month, year);
+  }
+
+  setBudget(data) {
+    this.db.prepare(`INSERT INTO budgets (user_id, category_id, month, year, amount) VALUES (@user_id, @category_id, @month, @year, @amount) ON CONFLICT(user_id, category_id, month, year) DO UPDATE SET amount=@amount`).run(data);
+    const user = this.db.prepare("SELECT family_id, name FROM users WHERE id = ?").get(data.user_id);
+    const cat = this.db.prepare("SELECT name FROM categories WHERE id = ?").get(data.category_id);
+    const familyId = user ? user.family_id : null;
+    this.logEvent('budget:set', `Usuário "${user ? user.name : 'Desconhecido'}" definiu orçamento da categoria "${cat ? cat.name : 'Outras'}" para R$ ${data.amount} (${data.month}/${data.year}).`, familyId);
+    return { success: true };
+  }
+
+  getGoals(userId) {
+    return this.db.prepare('SELECT * FROM goals WHERE user_id=? ORDER BY is_completed ASC, created_at DESC').all(userId);
+  }
+
+  createGoal(data) {
+    const payload = {
+      current_amount: 0,
+      deadline: null,
+      color: '#10b981',
+      icon: '🎯',
+      yield_rate: 0,
+      goal_type: 'general',
+      ...data
+    };
+    const r = this.db.prepare(`INSERT INTO goals (user_id, name, target_amount, current_amount, deadline, color, icon, yield_rate, goal_type) VALUES (@user_id, @name, @target_amount, @current_amount, @deadline, @color, @icon, @yield_rate, @goal_type)`).run(payload);
+    const user = this.db.prepare("SELECT family_id, name FROM users WHERE id = ?").get(data.user_id);
+    const familyId = user ? user.family_id : null;
+    this.logEvent('goal:create', `Usuário "${user ? user.name : 'Desconhecido'}" criou uma meta: "${data.name}" (Meta: R$ ${data.target_amount}).`, familyId);
+    return { success: true, id: r.lastInsertRowid };
+  }
+
+  updateGoal(data) {
+    const payload = {
+      color: '#10b981',
+      icon: '🎯',
+      yield_rate: 0,
+      goal_type: 'general',
+      ...data
+    };
+    this.db.prepare(`UPDATE goals SET name=@name, target_amount=@target_amount, deadline=@deadline, color=@color, icon=@icon, yield_rate=@yield_rate, goal_type=@goal_type WHERE id=@id`).run(payload);
+    return { success: true };
+  }
+
+  deleteGoal(id) {
+    const goal = this.db.prepare('SELECT g.name, u.family_id, u.name as user_name FROM goals g JOIN users u ON g.user_id = u.id WHERE g.id = ?').get(id);
+    this.db.prepare('DELETE FROM goal_deposits WHERE goal_id=?').run(id);
+    this.db.prepare('DELETE FROM goals WHERE id=?').run(id);
+    if (goal) {
+      this.logEvent('goal:delete', `Usuário "${goal.user_name}" excluiu a meta "${goal.name}".`, goal.family_id);
+    }
+    return { success: true };
+  }
+
+  addGoalDeposit({ goal_id, amount, note, date }) {
+    this.db.transaction(() => {
+      this.db.prepare('INSERT INTO goal_deposits (goal_id, amount, note, date) VALUES (?,?,?,?)').run(goal_id, amount, note, date);
+      this.db.prepare('UPDATE goals SET current_amount=current_amount+?, is_completed=CASE WHEN current_amount+?>=target_amount THEN 1 ELSE 0 END WHERE id=?').run(amount, amount, goal_id);
+    })();
+    return { success: true };
+  }
+
+  getGoalSimulations(userId) {
+    const goals = this.getGoals(userId);
+    const today = new Date();
+
+    return goals.map(g => {
+      const target = Number(g.target_amount || 0);
+      const current = Number(g.current_amount || 0);
+      const remaining = Math.max(0, target - current);
+      const yieldRate = Number(g.yield_rate || 0);
+
+      let monthsRemaining = 0;
+      let pmtSuggested = 0;
+      let projectedYield = 0;
+
+      if (g.deadline) {
+        const d = new Date(g.deadline);
+        monthsRemaining = Math.max(1, (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()));
+      }
+
+      if (remaining > 0 && monthsRemaining > 0) {
+        if (yieldRate > 0) {
+          const monthlyRate = (yieldRate / 100) / 12;
+          const n = monthsRemaining;
+          const compFactor = Math.pow(1 + monthlyRate, n);
+          const annuityFactor = (compFactor - 1) / monthlyRate;
+          const targetNeededFromDeposits = target - (current * compFactor);
+
+          if (targetNeededFromDeposits <= 0) {
+            projectedYield = (current * compFactor) - current;
+          } else {
+            pmtSuggested = Math.max(0, targetNeededFromDeposits / annuityFactor);
+            const totalDeposited = pmtSuggested * n;
+            projectedYield = target - (current + totalDeposited);
+          }
+        } else {
+          pmtSuggested = remaining / monthsRemaining;
+        }
+      }
+
+      const progressPct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+
+      return {
+        ...g,
+        remainingAmount: round2(remaining),
+        monthsRemaining,
+        suggestedMonthlyDeposit: round2(pmtSuggested),
+        projectedYield: Math.max(0, round2(projectedYield)),
+        progressPct: round1(progressPct)
+      };
+    });
+  }
+};

@@ -1,5 +1,6 @@
-// Service Worker Killer / Cache Purger for clean LAN and Web operation
-self.addEventListener('install', (e) => {
+// Service worker "de despedida": não faz cache. Substitui o antigo nos aparelhos que ainda o têm,
+// apaga os caches deixados por ele e se remove, para o app sempre carregar da rede.
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -13,7 +14,5 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  // Always fetch live from network without stale cache interception
   e.respondWith(fetch(e.request));
 });
-
