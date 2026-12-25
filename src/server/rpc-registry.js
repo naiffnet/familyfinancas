@@ -9,6 +9,7 @@ const { PUBLIC_CHANNELS, isSameFamilyUser, isSystemAdminSession } = require('./s
 const createIdentityRpc = require('./domains/identity.rpc');
 const createLedgerRpc = require('./domains/ledger.rpc');
 const createPlanningGoalsRpc = require('./domains/planning-goals.rpc');
+const createHouseRpc = require('./domains/house.rpc');
 const createAnalyticsRpc = require('./domains/analytics.rpc');
 const createSyncSystemRpc = require('./domains/sync-system.rpc');
 
@@ -54,6 +55,7 @@ function createRpcRegistry(db) {
     ...createIdentityRpc(db),
     ...createLedgerRpc(db),
     ...createPlanningGoalsRpc(db),
+    ...createHouseRpc(db),
     ...createAnalyticsRpc(db),
     ...createSyncSystemRpc(db),
   };

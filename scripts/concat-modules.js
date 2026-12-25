@@ -112,6 +112,16 @@ const LAZY_CHUNKS = {
       'openGoalDepositModal',
     ],
   },
+  'house': {
+    files: [
+      'features/house/house-page.js',
+      'features/house/house-modals.js',
+    ],
+    exports: [
+      'renderHouse',
+      'openHouseHelpModal',
+    ],
+  },
   'reports': {
     files: [
       'features/reports/reports-simple.js',
@@ -154,8 +164,7 @@ const LAZY_CHUNKS = {
   },
   'manual': {
     files: [
-      'features/manual/manual-part1.js',
-      'features/manual/manual-part2.js',
+      'features/manual/manual-content.js',
       'features/manual/manual-full.js',
       'features/manual/manual-simple.js',
     ],
@@ -200,6 +209,7 @@ const CSS_MODULES = [
   'features/accounts/accounts-simple.css',
   'features/budget/budget-simple.css',
   'features/goals/goals-simple.css',
+  'features/house/house.css',
   'features/manual/manual-simple.css',
   'features/scanner/scanner.css',
   'styles/05-mobile-shell-dashboard.css',

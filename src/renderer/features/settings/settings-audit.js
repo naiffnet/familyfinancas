@@ -46,7 +46,7 @@ function auditRowHtml(log) {
 
 async function renderSettingsAuditTab(bodyEl) {
   bodyEl.innerHTML = `
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
       <div>
         <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">
           Quem mudou o quê

@@ -12,6 +12,7 @@
     ],
     'accounts': ['renderAccounts', 'openAccountHubModal', 'openAccountModal', 'openTransferModal', 'openImportStatementModal'],
     'budget-goals': ['renderBudget', 'openBudgetModal', 'renderGoals', 'openGoalModal', 'openGoalDepositModal'],
+    'house': ['renderHouse', 'openHouseHelpModal'],
     'reports': ['renderReports'],
     'manual': ['renderManual'],
     'settings': ['renderSettings', 'openSettingsModal'],

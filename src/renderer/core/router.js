@@ -135,6 +135,7 @@ async function renderPage(page) {
     accounts:  () => window.renderAccounts?.(),
     budget:    () => window.renderBudget?.(),
     goals:     () => window.renderGoals?.(),
+    house:     () => window.renderHouse?.(),
     reports:   () => window.renderReports?.(),
     manual:    () => window.renderManual?.(),
     settings:  () => window.renderSettings?.(),
@@ -211,10 +212,6 @@ const CLICK_ACTIONS = {
   },
   'modal-close': () => Modal.close(),
   'close-more-drawer': () => window.MobileShell.toggleMoreDrawer(false),
-  'open-manual-topic': (data, e) => {
-    e.preventDefault();
-    if (data.topic) window.openManualTopic?.(data.topic);
-  },
   'mqe-select-cat': (data) => window.MobileQuickEntry._selectCat(Number(data.catId) || 0),
   'mqe-open-full': () => window.MobileQuickEntry._openFullModal(),
   'mqe-close': () => window.MobileQuickEntry.close(),

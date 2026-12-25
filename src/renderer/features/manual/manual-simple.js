@@ -60,13 +60,13 @@ const HELP_FAQ = [
     a: ['Abra <strong>Contas & Gastos</strong> e mude para a aba <strong>Dinheiro que entra</strong>.', 'Clique em <strong>+ Renda de todo mês</strong>.', 'Coloque o valor, o dia que cai e em qual conta. Quando cair, marque o ✓ de recebido.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'fixas', q: 'A conta veio com valor diferente este mês. Como ajusto?', keys: 'valor diferente mudou conta de luz variavel este mes ajustar',
-    a: ['Em <strong>Contas & Gastos</strong>, clique no ✏️ da conta.', 'Escolha <strong>Só este mês</strong> e digite o <strong>Valor deste mês</strong>.', 'Clique em <strong>Salvar este mês</strong>. Os outros meses continuam como estavam.'],
+    a: ['Em <strong>Contas & Gastos</strong>, clique na conta e em <strong>✏️ Editar</strong>.', 'Escolha <strong>Só este mês</strong> e digite o <strong>Valor deste mês</strong>.', 'Clique em <strong>Salvar este mês</strong>. Os outros meses continuam como estavam.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'fixas', q: 'Comprei parcelado. Como anoto as parcelas?', keys: 'parcelado parcela parcelas prestacao carne vezes 10x 12x crediario financiamento',
     a: ['Clique em <strong>Anotar</strong> e digite o <strong>valor total</strong> da compra.', 'Em <strong>Parcelas</strong>, escolha quantas vezes (2x a 24x). O app mostra quanto fica cada parcela e de qual mês a qual mês.', 'Salve. Cada parcela cai no seu mês (e na fatura certa, se for no cartão) e aparece em Contas & Gastos com "1/3", "2/3"…'],
     cta: 'Anotar uma compra', go: { quick: 'expense' } },
   { cat: 'fixas', q: 'Não vou conseguir pagar uma parcela este mês. Dá para adiar?', keys: 'adiar postergar pular parcela nao consigo pagar empurrar proximo mes',
-    a: ['Em <strong>Contas & Gastos</strong>, clique no 🗑 da parcela e escolha <strong>Só este mês</strong>.', 'Na janela seguinte, escolha <strong>Deixar para o mês que vem</strong>: ela e as próximas vão um mês para frente.', 'Antes, combine com a loja ou o banco: atrasar sem combinar costuma gerar juros e multa.'],
+    a: ['Em <strong>Contas & Gastos</strong>, clique na parcela, depois em <strong>🗑️ Excluir</strong>, e escolha <strong>Só este mês</strong>.', 'Na janela seguinte, escolha <strong>Deixar para o mês que vem</strong>: ela e as próximas vão um mês para frente.', 'Antes, combine com a loja ou o banco: atrasar sem combinar costuma gerar juros e multa.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
 
   // ── Cartão de crédito ──
@@ -124,6 +124,15 @@ const HELP_FAQ = [
   { cat: 'familia', q: 'Como coloco outra pessoa da família no app?', keys: 'adicionar pessoa membro esposa marido filho usuario familia convidar',
     a: ['Quem é <strong>responsável pela família</strong> abre <strong>Configurações → Família e celular</strong> e clica em <strong>+ Adicionar pessoa da família</strong>.', 'Escolha quem é (filhos veem menos coisas) e crie o nome para entrar e a senha.', 'Peça para a pessoa entrar e cadastrar a <strong>pergunta para recuperar a senha</strong> em Meu perfil.'],
     cta: 'Abrir Família e celular', go: { settings: 'family' } },
+  { cat: 'familia', q: 'Meu filho quer cuidar do próprio dinheiro. Dá para ele ter privacidade?', keys: 'filho privado reservado espaco privacidade mesada escondido so dele',
+    a: ['Sim. Em <strong>Nossa Casa</strong>, clique em <strong>Dar um espaço só dele(a)</strong>.', 'O que ele anotar só ele vê. Para a família aparece o que ele marcar como ajuda para a casa.', 'Combine ali mesmo quanto ele ajuda por mês e o que ele pode ver dos gastos da casa.'],
+    cta: 'Abrir Nossa Casa', go: { page: 'house' } },
+  { cat: 'familia', q: 'Como o filho mostra que ajudou em casa?', keys: 'ajuda contribuir contribuicao filho deu dinheiro pagou conta combinado conferir',
+    a: ['O filho abre <strong>Nossa Casa</strong> e toca em <strong>Já dei o dinheiro</strong> ou <strong>Paguei uma conta</strong>.', 'O responsável confere: <strong>Foi para a casa</strong> ou <strong>Foi gasto pessoal</strong>.', 'Só depois de conferido o valor conta na renda da família.'],
+    cta: 'Abrir Nossa Casa', go: { page: 'house' } },
+  { cat: 'familia', q: 'Como divido o rodízio, o cinema ou a viagem por pessoa?', keys: 'dividir passeio rodizio cinema viagem gasolina por pessoa rachar',
+    a: ['Em <strong>Nossa Casa</strong>, clique em <strong>Dividir um passeio</strong>.', 'Marque quem foi e digite os valores: por pessoa (rodízio) ou no total (gasolina).', 'O app mostra quanto saiu para cada um.'],
+    cta: 'Abrir Nossa Casa', go: { page: 'house' } },
   { cat: 'familia', q: 'Como vejo só os gastos de uma pessoa?', keys: 'filtrar pessoa membro so meus gastos esposa filho familia toda',
     a: ['Na tela inicial, toque no nome da pessoa nos botões do topo.', 'Aparece o aviso "Mostrando só os lançamentos de…".', 'Para voltar, toque em <strong>Família toda</strong>.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
@@ -199,6 +208,7 @@ async function renderManual() {
         <h2 class="page-title">Ajuda</h2>
         <p class="page-subtitle">Respostas curtas para o que você quer fazer no app.</p>
       </div>
+      <button type="button" class="btn btn-secondary" id="help-top-full">📖 Manual completo</button>
     </div>
 
     <div class="hs-search">
@@ -237,10 +247,10 @@ async function renderManual() {
       Não achamos nada com essas palavras. Tente outra palavra ou abra o <button type="button" class="hs-link" id="help-none-full">manual completo</button>.
     </div>
 
-    <p class="hs-foot">Não achou o que procurava? O <button type="button" class="hs-link" id="help-foot-full">manual completo</button> explica cada tela em detalhes.</p>
+    <p class="hs-foot">Não achou o que procurava? O <button type="button" class="hs-link" id="help-foot-full">manual completo</button> explica para que serve cada função, com imagens de exemplo.</p>
   `;
 
-  page.querySelectorAll('#help-none-full, #help-foot-full').forEach(btn => {
+  page.querySelectorAll('#help-top-full, #help-none-full, #help-foot-full').forEach(btn => {
     btn.onclick = () => renderManualFull();
   });
   page.querySelectorAll('[data-help-step]').forEach(btn => {

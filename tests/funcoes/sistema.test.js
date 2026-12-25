@@ -116,7 +116,9 @@ describe('Uma família nunca alcança os dados de outra', () => {
     for (const [canal, dados] of Object.entries(rotas)) assert.deepStrictEqual(await ana.call(canal, dados), { denied: true }, canal);
 
     // Rota nova precisa entrar na lista acima ou aqui (públicas, só do administrador ou presas à família da sessão).
-    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'auth:acceptTerms'];
+    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'auth:acceptTerms',
+      // A família vem sempre da sessão; as tentativas da vizinha estão em espaco-reservado.test.js
+      ...['getMine', 'getFamily', 'getOpenBills', 'create', 'cancel', 'review', 'createOuting', 'deleteOuting'].map(n => `house:${n}`)];
     const semTeste = Object.entries(app.registry.definitions)
       .filter(([canal, { access }]) => !['public', 'system-admin'].includes(access) && !rotas[canal] && !outras.includes(canal)).map(([canal]) => canal);
     assert.deepStrictEqual(semTeste, []);

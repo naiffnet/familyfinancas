@@ -60,9 +60,9 @@ function logAuditRecord(db, { userId, familyId = null, userName = null, action, 
   }
 }
 
-function queryAuditLogs(db, { familyId = null, userId = null, entityType = null, limit = 100, offset = 0, strictFamily = false } = {}) {
+function queryAuditLogs(db, { familyId = null, userId = null, entityType = null, limit = 100, offset = 0, strictFamily = false, visibleSql = '' } = {}) {
   try {
-    let query = 'SELECT * FROM audit_logs WHERE 1=1';
+    let query = `SELECT l.* FROM audit_logs l WHERE 1=1${visibleSql}`;
     const params = [];
 
     if (familyId) {

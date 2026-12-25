@@ -1,0 +1,78 @@
+/* ============================================================
+   house.css — Nossa Casa: ajuda dos filhos, metas e passeios divididos
+   ============================================================ */
+#page-house .nc-card, #page-house .nc-privacy {
+  padding: 20px; margin-bottom: 16px; min-width: 0;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+#page-house .nc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+#page-house .nc-card-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+#page-house .nc-card-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text-primary); }
+#page-house .nc-card-head p, #page-house .nc-text { margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+#page-house .nc-text b { color: var(--text-primary); }
+#page-house .nc-text.is-done { color: var(--accent-light); font-weight: 700; }
+#page-house .nc-empty { padding: 16px 8px; margin: 0; text-align: center; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+
+#page-house .nc-privacy { display: flex; align-items: center; gap: 14px; background: var(--info-dim); }
+#page-house .nc-privacy.is-private { background: var(--accent-dim); border-color: var(--accent); }
+#page-house .nc-privacy span { font-size: 26px; }
+#page-house .nc-privacy p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+#page-house .nc-privacy strong { color: var(--text-primary); }
+
+#page-house .nc-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+#page-house .nc-big b { font-size: 26px; font-weight: 800; color: var(--text-primary); }
+#page-house .nc-big span { font-size: 14px; color: var(--text-secondary); }
+#page-house .nc-bar { height: 10px; border-radius: 99px; overflow: hidden; background: var(--bg-raised); }
+#page-house .nc-bar span { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+#page-house .nc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#page-house .nc-actions .btn { flex: 1 1 170px; min-height: 48px; justify-content: center; }
+
+#page-house .nc-list, #page-house .nc-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#page-house .nc-list li {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px;
+  background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+#page-house .nc-icon { font-size: 20px; }
+#page-house .nc-item-text { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#page-house .nc-item-text strong { font-size: 14px; color: var(--text-primary); overflow-wrap: anywhere; }
+#page-house .nc-item-text small { font-size: 12.5px; color: var(--text-muted); }
+#page-house .nc-item-text .nc-chip { font-weight: 700; }
+#page-house .nc-chip.ok { color: var(--accent-light); }
+#page-house .nc-chip.warn { color: var(--warning); }
+#page-house .nc-list b { font-size: 15px; color: var(--text-primary); white-space: nowrap; }
+#page-house .nc-review { display: flex; flex-wrap: wrap; gap: 8px; }
+#page-house .nc-card .btn-sm { min-height: 40px; }
+
+#page-house .nc-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+#page-house .nc-person { padding: 14px; min-width: 0; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+#page-house .nc-person header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+#page-house .nc-person header strong { font-size: 15px; color: var(--text-primary); overflow-wrap: anywhere; }
+#page-house .nc-person .nc-bar { background: var(--bg-surface); }
+#page-house .nc-person .nc-list li { background: var(--bg-surface); }
+#page-house .nc-person > .btn { margin-top: 10px; }
+#page-house summary { padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--accent-light); cursor: pointer; }
+
+#page-house .nc-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+#page-house .nc-totals span { display: block; font-size: 13px; color: var(--text-secondary); }
+#page-house .nc-totals b { font-size: 20px; font-weight: 800; color: var(--text-primary); }
+#page-house .nc-cats li { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 14px; color: var(--text-primary); }
+#page-house .nc-cats .nc-bar { grid-column: 1 / -1; height: 7px; }
+
+/* Janela de dividir o passeio */
+.nc-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.nc-checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-light); border-radius: 99px; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+.nc-checks input { width: auto; }
+.nc-outing-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.nc-outing-total { padding: 12px 14px; margin: 0 0 14px; border-radius: var(--radius-sm); background: var(--accent-dim); font-size: 14px; line-height: 1.5; color: var(--text-primary); }
+
+@media (max-width: 1100px) { #page-house .nc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .nc-outing-row { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+  .nc-outing-row .outing-label { grid-column: 1 / -1; }
+  #page-house .nc-card, #page-house .nc-privacy { padding: 16px; }
+  #page-house .nc-totals { gap: 8px; }
+  #page-house .nc-totals span { font-size: 12px; }
+  #page-house .nc-totals b { font-size: 15px; }
+  #page-house .nc-review { flex: 1 1 100%; }
+  #page-house .nc-review .btn { flex: 1; }
+}

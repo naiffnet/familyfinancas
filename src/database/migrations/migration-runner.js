@@ -102,6 +102,50 @@ function ensureExtendedColumnsAndSyncBackfill(db) {
     }
   }
 
+  // Espaço reservado dos filhos e a ajuda deles com a casa
+  addColumnIfMissing(db, 'user_permissions', 'private_space', 'INTEGER DEFAULT 0');
+  addColumnIfMissing(db, 'goals', 'is_family', 'INTEGER DEFAULT 0');
+  addColumnIfMissing(db, 'goal_deposits', 'user_id', 'INTEGER');
+  addColumnIfMissing(db, 'user_permissions', 'show_house', 'INTEGER DEFAULT 1');
+  addColumnIfMissing(db, 'user_permissions', 'house_amount', 'REAL DEFAULT 0');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS house_contributions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      family_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      amount REAL NOT NULL,
+      description TEXT NOT NULL,
+      date TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      note TEXT,
+      transaction_id INTEGER,
+      created_tx INTEGER DEFAULT 0,
+      family_tx_id INTEGER,
+      bill_tx_id INTEGER,
+      goal_id INTEGER,
+      goal_deposit_id INTEGER,
+      reviewed_by INTEGER,
+      reviewed_at TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS house_outings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      family_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      date TEXT NOT NULL,
+      people TEXT NOT NULL,
+      guests INTEGER DEFAULT 0,
+      items TEXT NOT NULL,
+      total REAL NOT NULL,
+      transaction_id INTEGER,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_house_family ON house_contributions(family_id, status);
+    CREATE INDEX IF NOT EXISTS idx_house_user ON house_contributions(user_id, date);
+  `);
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS sync_conflicts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

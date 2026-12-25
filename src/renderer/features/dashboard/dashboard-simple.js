@@ -21,7 +21,7 @@ const SIMPLE_STATUS = {
 function renderSimpleHomeDashboard(contentDiv, opts) {
   const {
     members, activeMemberFilter, summary, monthly, txs, potentialDuplicates,
-    unpaidBills, openInvoices, activeMemberName, coach, budgets,
+    unpaidBills, openInvoices, activeMemberName, coach, budgets, house,
   } = opts;
   const spending = _spendingByCategory(txs);
 
@@ -42,6 +42,8 @@ function renderSimpleHomeDashboard(contentDiv, opts) {
 
     <div id="dash-alerts-expanded-container" style="display:none;margin-bottom:16px;"></div>
 
+    ${_simpleHouse(house)}
+
     ${_simpleNextStep({ coach, budgets, topCategory: spending[0], bills: [...unpaidBills, ...openInvoices] })}
 
     <div class="sd-grid-bottom">
@@ -51,6 +53,23 @@ function renderSimpleHomeDashboard(contentDiv, opts) {
 
     ${_simpleAccountsStrip(summary)}
   `;
+}
+
+/** Chamada para "Nossa Casa": o que falta conferir (adulto) ou o combinado do mês (filho). */
+function _simpleHouse(house) {
+  const waiting = house?.pending?.length;
+  if (!house || house.error || (!house.enabled && !waiting)) return '';
+  const left = Math.max(0, house.target - house.approved);
+  const [title, text, button] = waiting
+    ? [`${waiting === 1 ? '1 ajuda dos filhos' : `${waiting} ajudas dos filhos`} para conferir`, 'Veja se foi mesmo para a casa. É rápido e mostra que você confia.', 'Conferir']
+    : ['Sua ajuda para a casa', !house.target ? 'Marque aqui o que você deu ou pagou para a casa.'
+      : left ? `Você já ajudou com ${fmt.currency(house.approved)} de ${fmt.currency(house.target)} este mês.` : '👏 Combinado cumprido este mês!', 'Abrir Nossa Casa'];
+  return `
+    <section class="sd-card sd-next" aria-label="Nossa Casa">
+      <span class="sd-next-icon" aria-hidden="true">🏡</span>
+      <div class="sd-next-text"><div class="sd-card-title">${title}</div><p>${text}</p></div>
+      <button type="button" class="sd-btn sd-btn-ghost" data-action="navigate" data-page="house">${button}</button>
+    </section>`;
 }
 
 function _simpleMemberChips(members, active) {

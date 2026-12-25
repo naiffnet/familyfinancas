@@ -2,9 +2,14 @@
  * src/database/reports/budgets-goals.js
  * Limites de gasto (budgets) e metas/cofrinhos com simulação de aportes (goals).
  */
+const { currentActor } = require('../core/actor-context');
 const { monthParams } = require('../helpers/dates');
 const { round1, round2 } = require('../helpers/money');
 const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+
+/** Meta da família: marcada assim por um adulto responsável; todos da mesma família acompanham. */
+const FAMILY_GOAL_SQL = `(g.is_family = 1 AND o.profile_type IN (1, 2)
+  AND o.family_id = (SELECT family_id FROM users WHERE id = ?))`;
 
 module.exports = (Base) => class extends Base {
   // Os limites são sempre do próprio usuário; o escopo por perfil vale só para o gasto somado.
@@ -33,7 +38,21 @@ module.exports = (Base) => class extends Base {
   }
 
   getGoals(userId) {
-    return this.db.prepare('SELECT * FROM goals WHERE user_id=? ORDER BY is_completed ASC, created_at DESC').all(userId);
+    const goals = this.db.prepare(`
+      SELECT g.*, o.name AS owner_name FROM goals g JOIN users o ON o.id = g.user_id
+      WHERE g.user_id = ? OR ${FAMILY_GOAL_SQL}
+      ORDER BY g.is_completed ASC, g.is_family DESC, g.created_at DESC
+    `).all(userId, userId);
+    const helpers = this.db.prepare(`
+      SELECT u.name, ROUND(SUM(d.amount), 2) AS amount FROM goal_deposits d JOIN users u ON u.id = d.user_id
+      WHERE d.goal_id = ? GROUP BY u.id ORDER BY amount DESC
+    `);
+    return goals.map(g => (g.is_family ? { ...g, helpers: helpers.all(g.id) } : g));
+  }
+
+  /** Meta da família que esta pessoa pode ajudar a encher, ou undefined. */
+  getFamilyGoal(goalId, userId) {
+    return this.db.prepare(`SELECT g.* FROM goals g JOIN users o ON o.id = g.user_id WHERE g.id = ? AND ${FAMILY_GOAL_SQL}`).get(goalId, userId);
   }
 
   createGoal(data) {
@@ -44,9 +63,10 @@ module.exports = (Base) => class extends Base {
       icon: '🎯',
       yield_rate: 0,
       goal_type: 'general',
-      ...data
+      ...data,
+      is_family: data.is_family ? 1 : 0
     };
-    const r = this.db.prepare(`INSERT INTO goals (user_id, name, target_amount, current_amount, deadline, color, icon, yield_rate, goal_type) VALUES (@user_id, @name, @target_amount, @current_amount, @deadline, @color, @icon, @yield_rate, @goal_type)`).run(payload);
+    const r = this.db.prepare(`INSERT INTO goals (user_id, name, target_amount, current_amount, deadline, color, icon, yield_rate, goal_type, is_family) VALUES (@user_id, @name, @target_amount, @current_amount, @deadline, @color, @icon, @yield_rate, @goal_type, @is_family)`).run(payload);
     const user = this.db.prepare("SELECT family_id, name FROM users WHERE id = ?").get(data.user_id);
     const familyId = user ? user.family_id : null;
     this.logEvent('goal:create', `Usuário "${user ? user.name : 'Desconhecido'}" criou uma meta: "${data.name}" (Meta: R$ ${data.target_amount}).`, familyId);
@@ -59,9 +79,10 @@ module.exports = (Base) => class extends Base {
       icon: '🎯',
       yield_rate: 0,
       goal_type: 'general',
-      ...data
+      ...data,
+      is_family: data.is_family === undefined ? null : (data.is_family ? 1 : 0)
     };
-    this.db.prepare(`UPDATE goals SET name=@name, target_amount=@target_amount, deadline=@deadline, color=@color, icon=@icon, yield_rate=@yield_rate, goal_type=@goal_type WHERE id=@id`).run(payload);
+    this.db.prepare(`UPDATE goals SET name=@name, target_amount=@target_amount, deadline=@deadline, color=@color, icon=@icon, yield_rate=@yield_rate, goal_type=@goal_type, is_family=COALESCE(@is_family, is_family) WHERE id=@id`).run(payload);
     return { success: true };
   }
 
@@ -75,12 +96,22 @@ module.exports = (Base) => class extends Base {
     return { success: true };
   }
 
-  addGoalDeposit({ goal_id, amount, note, date }) {
+  addGoalDeposit({ goal_id, amount, note, date }, userId = currentActor()?.userId ?? null) {
+    let id;
     this.db.transaction(() => {
-      this.db.prepare('INSERT INTO goal_deposits (goal_id, amount, note, date) VALUES (?,?,?,?)').run(goal_id, amount, note, date);
+      id = this.db.prepare('INSERT INTO goal_deposits (goal_id, amount, note, date, user_id) VALUES (?,?,?,?,?)').run(goal_id, amount, note, date, userId).lastInsertRowid;
       this.db.prepare('UPDATE goals SET current_amount=current_amount+?, is_completed=CASE WHEN current_amount+?>=target_amount THEN 1 ELSE 0 END WHERE id=?').run(amount, amount, goal_id);
     })();
-    return { success: true };
+    return { success: true, id };
+  }
+
+  /** Tira um depósito do cofrinho (o cofrinho ou o depósito podem já não existir). */
+  removeGoalDeposit(depositId) {
+    const deposit = this.db.prepare('SELECT * FROM goal_deposits WHERE id = ?').get(depositId);
+    if (!deposit) return;
+    this.db.prepare('DELETE FROM goal_deposits WHERE id = ?').run(depositId);
+    this.db.prepare('UPDATE goals SET current_amount=MAX(0, ROUND(current_amount-?, 2)), is_completed=CASE WHEN current_amount-?>=target_amount THEN 1 ELSE 0 END WHERE id=?')
+      .run(deposit.amount, deposit.amount, deposit.goal_id);
   }
 
   getGoalSimulations(userId) {

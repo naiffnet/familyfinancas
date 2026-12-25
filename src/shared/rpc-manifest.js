@@ -100,6 +100,16 @@ const CLIENT_RPC_MANIFEST = {
     addDeposit:     { channel: 'goals:addDeposit' },
     getSimulations: { channel: 'goals:getSimulations' },
   },
+  house: {
+    getMine:      { channel: 'house:getMine' },
+    getFamily:    { channel: 'house:getFamily' },
+    getOpenBills: { channel: 'house:getOpenBills' },
+    create:       { channel: 'house:create' },
+    cancel:       { channel: 'house:cancel' },
+    review:       { channel: 'house:review' },
+    createOuting: { channel: 'house:createOuting' },
+    deleteOuting: { channel: 'house:deleteOuting' },
+  },
   dashboard: {
     getSummary:        { channel: 'dashboard:getSummary' },
     getGeneralSummary: { channel: 'dashboard:getGeneralSummary' },

@@ -5,7 +5,7 @@
  */
 const { cardPurchaseDueDate, clampedDateString, monthParams, shiftMonth, toLocalDateString } = require('../helpers/dates');
 const { netAmount, round1, round2 } = require('../helpers/money');
-const { notDeletedSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+const { notDeletedSql, inMonthSql, getViewerScope, scopeSql, hidePrivateSql } = require('../helpers/queries');
 const { installmentAt } = require('../services/recurring-generator');
 
 // Encargos contam no mês do pagamento; sem ele, no do vencimento.
@@ -171,7 +171,7 @@ module.exports = (Base) => class extends Base {
     const accounts = this.db.prepare(`
       SELECT a.* FROM accounts a
       JOIN users u ON a.user_id = u.id
-      WHERE (u.family_id = ? OR a.user_id = ?) AND a.is_active = 1 AND a.type IN ('checking', 'wallet', 'savings')
+      WHERE (u.family_id = ? OR a.user_id = ?) AND a.is_active = 1 AND a.type IN ('checking', 'wallet', 'savings')${hidePrivateSql('a', viewer.userId)}
     `).all(...who);
 
     const startDate = new Date();
@@ -199,7 +199,7 @@ module.exports = (Base) => class extends Base {
       LEFT JOIN accounts a ON t.account_id = a.id
       WHERE ${notDeletedSql('t')} AND (u.family_id = ? OR t.user_id = ?)
         AND t.is_paid = 0 AND t.is_avulso != 2 AND t.type IN ('income', 'expense')
-        AND COALESCE(a.type, 'checking') IN ('checking', 'wallet', 'savings', 'credit')
+        AND COALESCE(a.type, 'checking') IN ('checking', 'wallet', 'savings', 'credit')${hidePrivateSql('t', viewer.userId)}
     `).all(...who).forEach(t => plan(t, String(t.date).slice(0, 10)));
 
     // Recorrências que ainda não viraram lançamento, só nos meses em que a série vale
@@ -209,7 +209,7 @@ module.exports = (Base) => class extends Base {
       JOIN users u ON ri.user_id = u.id
       JOIN accounts a ON ri.account_id = a.id
       WHERE (u.family_id = ? OR ri.user_id = ?) AND ri.is_active = 1 AND ${notDeletedSql('ri')}
-        AND ri.type IN ('income', 'expense') AND a.type IN ('checking', 'wallet', 'savings', 'credit')
+        AND ri.type IN ('income', 'expense') AND a.type IN ('checking', 'wallet', 'savings', 'credit')${hidePrivateSql('ri', viewer.userId)}
     `).all(...who);
     const hasTx = this.db.prepare(`SELECT 1 FROM transactions WHERE recurring_item_id = ? AND ${inMonthSql()}`);
 

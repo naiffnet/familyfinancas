@@ -47,6 +47,25 @@ function getViewerScope(appDb, userId, { ownIfNoFamily = false } = {}) {
   return { user, userId, familyId, kind };
 }
 
+/** Filhos (perfis 3 e 4) com espaço reservado: o que eles anotam só eles veem. */
+const PRIVATE_USERS_SQL = `(SELECT up.user_id FROM user_permissions up JOIN users pu ON pu.id = up.user_id
+  WHERE up.private_space = 1 AND pu.profile_type IN (3, 4))`;
+
+/** Dono, para a privacidade: o da conta usada; sem conta, quem lançou. Assim o gasto do filho no cartão da casa aparece. */
+const ownerSql = (alias) => (['t', 'ri', 't1', 't2'].includes(alias)
+  ? `COALESCE((SELECT pa.user_id FROM accounts pa WHERE pa.id = ${alias}.account_id), ${alias}.user_id)`
+  : `${alias}.user_id`);
+
+/**
+ * Condição (já com " AND ") que esconde o espaço reservado de todos, menos do próprio dono.
+ * Num pedido vale quem pediu, mesmo lendo "como" outra pessoa; administrador também não vê.
+ */
+function hidePrivateSql(alias, viewerId, owner = ownerSql(alias)) {
+  const actor = currentActor();
+  const viewer = Number(actor ? actor.userId : viewerId) || 0;
+  return ` AND (${owner} IS NULL OR ${owner} = ${viewer} OR ${owner} NOT IN ${PRIVATE_USERS_SQL})`;
+}
+
 /**
  * Condição de escopo para colar no WHERE, já com o " AND " na frente.
  * Informe as colunas que identificam a família e o dono; basta uma delas casar:
@@ -54,13 +73,14 @@ function getViewerScope(appDb, userId, { ownIfNoFamily = false } = {}) {
  * Retorna { sql, params }: posicione `params` conforme a ordem dos ? da consulta.
  */
 function scopeSql(scope, familyColumns, ownColumns) {
-  if (scope.kind === 'all') return { sql: '', params: [] };
+  const hidden = hidePrivateSql(ownColumns[0].split('.')[0], scope.userId);
+  if (scope.kind === 'all') return { sql: hidden, params: [] };
   const isFamily = scope.kind === 'family';
   const columns = isFamily ? familyColumns : ownColumns;
   return {
-    sql: ` AND (${columns.map((c) => `${c} = ?`).join(' OR ')})`,
+    sql: ` AND (${columns.map((c) => `${c} = ?`).join(' OR ')})${hidden}`,
     params: columns.map(() => (isFamily ? scope.familyId : scope.userId)),
   };
 }
 
-module.exports = { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql };
+module.exports = { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql, hidePrivateSql, ownerSql, PRIVATE_USERS_SQL };

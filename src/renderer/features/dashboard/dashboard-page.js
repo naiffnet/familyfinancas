@@ -102,14 +102,15 @@ async function renderMonthlyDashboardTab() {
   const invoicesOf = (m, y) => window.api.invoices.getMonthly({ userId, month: m, year: y }).catch(() => []);
   const [prevMonth, prevYear] = month === 1 ? [12, year - 1] : [month - 1, year];
 
-  const [summary, monthly, cashflow, duplicates, monthInvoices, prevInvoices, budgetList] = await Promise.all([
+  const [summary, monthly, cashflow, duplicates, monthInvoices, prevInvoices, budgetList, house] = await Promise.all([
     window.api.dashboard.getSummary({ userId, month, year }),
     window.api.dashboard.getMonthlyChart({ userId, months: 6 }),
     window.api.reports.getCashflow({ userId, month, year }),
     window.api.sync.findDuplicates({ familyId: State.user.family_id || State.user.familyId || 1, userId, daysWindow: 45, minScore: 75 }).catch(() => []),
     invoicesOf(month, year),
     invoicesOf(prevMonth, prevYear),
-    window.api.budgets.getAll({ userId: showAll ? userId : Number(memberFilter), month, year }).catch(() => [])
+    window.api.budgets.getAll({ userId: showAll ? userId : Number(memberFilter), month, year }).catch(() => []),
+    (State.user.profile_type > 2 ? window.api.house.getMine({ month, year }) : window.api.house.getFamily({ month, year })).catch(() => null)
   ]);
 
   const allAccounts = summary.accounts || [];
@@ -164,6 +165,7 @@ async function renderMonthlyDashboardTab() {
       .filter(inv => !inv.is_paid && Number(inv.amount) > 0 && (showAll || visibleCardIds.has(inv.card_account_id))),
     coach: FinancialCoach.analyze({ summary: viewSummary, txs, month, year }),
     budgets,
+    house,
   });
 
   bindDashboardEvents(contentDiv, { overdueItems: viewSummary.overduePreviousItems, txs, budgets, invoices: cardInvoices, accounts: allAccounts });

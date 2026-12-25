@@ -2,7 +2,7 @@
  * src/database/accounts/db-categories.js
  * Categorias: leitura por perfil, cadastro e limpeza de duplicadas.
  */
-const { getViewerScope } = require('../helpers/queries');
+const { getViewerScope, hidePrivateSql } = require('../helpers/queries');
 
 module.exports = (Base) => class extends Base {
   getCategories(userId) {
@@ -10,8 +10,9 @@ module.exports = (Base) => class extends Base {
       userId = userId.userId || userId.id;
     }
     const scope = getViewerScope(this, userId || 1, { ownIfNoFamily: true });
+    const visible = hidePrivateSql('c', scope.userId);
     if (scope.kind === 'all') {
-      return this.db.prepare('SELECT * FROM categories ORDER BY type, name').all();
+      return this.db.prepare(`SELECT c.* FROM categories c WHERE 1 = 1${visible} ORDER BY c.type, c.name`).all();
     }
 
     // Categorias padrão (user_id NULL) aparecem para todos
@@ -19,7 +20,7 @@ module.exports = (Base) => class extends Base {
     return this.db.prepare(`
       SELECT c.* FROM categories c
       LEFT JOIN users u ON c.user_id = u.id
-      WHERE c.user_id IS NULL OR ${isFamily ? 'u.family_id' : 'c.user_id'} = ?
+      WHERE (c.user_id IS NULL OR ${isFamily ? 'u.family_id' : 'c.user_id'} = ?)${visible}
       ORDER BY c.type, c.name
     `).all(isFamily ? scope.familyId : scope.userId);
   }

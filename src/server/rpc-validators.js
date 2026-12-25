@@ -107,7 +107,7 @@ const INTEGER_FIELDS = Object.fromEntries([
 ]);
 const NUMBER_FIELDS = Object.fromEntries([
   ...range(['penaltyAmount', 'penalty_amount', 'discountAmount', 'discount_amount', 'downPayment', 'paidAmount',
-    'installmentAmount', 'target_amount', 'credit_limit'], 0, MAX_MONEY),
+    'installmentAmount', 'target_amount', 'credit_limit', 'house_amount'], 0, MAX_MONEY),
   ...range(['interest_rate', 'penalty_fixed_rate', 'nextMonthRevolvingRate'], 0, 1000),
   ...range(['amount', 'balance', 'initial_balance'], -MAX_MONEY, MAX_MONEY),
 ]);

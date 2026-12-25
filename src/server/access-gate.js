@@ -8,7 +8,8 @@
  *  - outra família: sempre negado;
  *  - outra pessoa da família: ler exige "ver tudo" e alterar exige "editar tudo";
  *  - responsável (perfil 2) vê e altera tudo da própria família;
- *  - administrador do sistema passa direto: quem decide é a política do canal.
+ *  - espaço reservado de um filho: só ele, nem o responsável nem o administrador;
+ *  - administrador do sistema passa direto no resto: quem decide é a política do canal.
  */
 const { isSystemAdminSession } = require('./security');
 
@@ -19,7 +20,7 @@ const FIELD_KINDS = Object.fromEntries(Object.entries({
     'cardAccountId', 'card_account_id'],
   category: ['categoryId', 'category_id'],
   recurring: ['recurring_item_id', 'recurringItemId', 'itemId'],
-  transaction: ['transactionId', 'transactionIds', 'txId', 'primaryTxId', 'duplicateTxId', 'tx1_id', 'tx1Id',
+  transaction: ['transactionId', 'transactionIds', 'txId', 'primaryTxId', 'duplicateTxId', 'billTransactionId', 'tx1_id', 'tx1Id',
     'tx2_id', 'tx2Id', 'candidateId', 'excludeId'],
   invoice: ['invoiceId', 'invoice_id'],
   goal: ['goalId', 'goal_id'],
@@ -41,6 +42,7 @@ const ID_KINDS = {
   'accounts:reconcileOfx': null,
   'accounts:executeReconciliation': null,
   'importer:importBatch': null,
+  house: null,
   accounts: 'account',
   cards: 'account',
   categories: 'category',
@@ -130,12 +132,22 @@ const CURRENT_ROW_SQL = {
 };
 
 function createAccessGate(db) {
+  const isPrivateToOther = (session, { kind, value }) => {
+    const row = db.db.prepare(OWNER_SQL[kind]).get(value);
+    // Quem manda é o dono da conta: gasto do filho no cartão da casa é da casa
+    const owner = row && Number(row.owner2 || row.owner);
+    return !!owner && owner !== Number(session.userId) && db.isPrivateMember(owner);
+  };
+
   /** Todos os ids do pedido podem ser usados por esta sessão, neste canal? */
   return function passesGate(channel, session, args) {
     if (!session || !session.userId) return false;
-    if (isSystemAdminSession(session) || SKIPPED.test(channel)) return true;
+    if (SKIPPED.test(channel)) return true;
 
     const refs = collectIds(channel, args);
+    // Perfil e senha continuam com o responsável; o que o filho anota, não
+    if (refs && !IDENTITY.test(channel) && refs.some((ref) => isPrivateToOther(session, ref))) return false;
+    if (isSystemAdminSession(session)) return true;
     if (!refs) return false;
     if (refs.length === 0) return true;
 

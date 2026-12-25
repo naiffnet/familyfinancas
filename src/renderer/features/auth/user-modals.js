@@ -117,6 +117,27 @@ function permissionSwitchHtml(id, title, description, checked) {
     </div>`;
 }
 
+/** Espaço reservado do filho: os três combinados, iguais aqui e em "Nossa Casa". */
+function housePermissionsHtml(userPerm) {
+  const levels = [[1, 'Só o resumo: quanto gastou e em quê'], [2, 'Tudo: cada gasto e quem ajudou'], [0, 'Nada']];
+  return `
+    ${permissionSwitchHtml('house-private', '🔒 Espaço só dele(a)', 'O que ele(a) anota, só ele(a) vê, nem você. Para a casa aparece o que for marcado como ajuda. Se desligar depois, tudo volta a aparecer para você, e ele(a) fica sabendo.', userPerm.private_space === 1)}
+    <div class="form-group" style="margin-top:12px">
+      <label for="house-amount-month">Quanto combinaram de ajuda por mês (R$)</label>
+      <input type="number" id="house-amount-month" step="0.01" min="0" inputmode="decimal" placeholder="Ex: 300,00" value="${H(userPerm.house_amount || '')}">
+    </div>
+    <div class="form-group">
+      <label for="house-level">O que ele(a) vê do dinheiro da casa</label>
+      <select id="house-level">${levels.map(([value, text]) => `<option value="${value}" ${userPerm.show_house === value ? 'selected' : ''}>${text}</option>`).join('')}</select>
+    </div>`;
+}
+
+const readHousePermissions = () => ({
+  private_space: document.getElementById('house-private').checked ? 1 : 0,
+  house_amount: Math.max(0, parseFloat(document.getElementById('house-amount-month').value) || 0),
+  show_house: Number(document.getElementById('house-level').value),
+});
+
 function userPermissionsHtml(user, userPerm) {
   return `
     <div class="settings-section" style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;">
@@ -132,6 +153,7 @@ function userPermissionsHtml(user, userPerm) {
       </div>
 
       <div id="profile-explanation" class="more-options-hint"></div>
+      <div id="house-perms-section">${housePermissionsHtml(userPerm)}</div>
 
       <div style="margin-bottom: 12px;">
         <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
@@ -175,6 +197,8 @@ function bindUserPermissions(userPerm) {
   const applyRole = () => {
     const role = FAMILY_ROLES[typeSelect.value];
     document.getElementById('profile-explanation').textContent = role.about;
+    // Só filhos mais velhos e do meio têm espaço reservado
+    document.getElementById('house-perms-section').hidden = !['3', '4'].includes(typeSelect.value);
 
     if (toggleCustom.checked) return;
     document.getElementById('edit-user-edit-all').checked = role.fullAccess;
@@ -280,6 +304,7 @@ async function openEditUserModal(user) {
         targetUserId: user.id,
         can_view_all: flag('edit-user-view-all'),
         can_edit_all: flag('edit-user-edit-all'),
+        ...readHousePermissions(),
       };
       for (const menu of Object.keys(MENU_PERMISSIONS)) permissions[`allow_${menu}`] = flag(`edit-user-menu-${menu}`);
       await window.api.permissions.update(permissions);

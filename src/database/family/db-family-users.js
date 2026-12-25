@@ -9,6 +9,9 @@ const bcrypt = require('bcryptjs');
 const { encryptField, decryptField, isBase64 } = require('../core/crypto-utils');
 const withOwnership = require('./db-ownership');
 const withExports = require('./db-exports');
+const withHouse = require('./db-house');
+const { currentActor } = require('../core/actor-context');
+const { hidePrivateSql } = require('../helpers/queries');
 
 // Custo do bcrypt para novos hashes (hashes antigos com custo 10 continuam válidos no compare).
 const BCRYPT_COST = 12;
@@ -30,8 +33,14 @@ const DEFAULT_PERMISSIONS = {
   allow_accounts: 1,
   allow_budget: 1,
   allow_goals: 1,
-  allow_reports: 1
+  allow_reports: 1,
+  // Espaço reservado (só para filhos) e o que o filho vê da casa: 0 nada, 1 só o resumo, 2 cada gasto
+  private_space: 0,
+  show_house: 1
 };
+const permissionValue = (column, value) => (column === 'show_house'
+  ? Math.min(2, Math.max(0, Math.trunc(Number(value)) || 0))
+  : (Number(value) ? 1 : 0));
 const PERMISSION_COLUMNS = Object.keys(DEFAULT_PERMISSIONS);
 
 // Hash fictício (nenhuma senha casa com ele) para o tempo de resposta ser igual quando o usuário não existe.
@@ -518,7 +527,7 @@ const withFamilyUsers = (Base) => class extends Base {
     run(`UPDATE recurring_items SET account_id = NULL WHERE account_id IN (${userAccounts})`, userId);
     run(`UPDATE recurring_items SET category_id = NULL WHERE category_id IN (${userCategories})`, userId);
 
-    for (const table of ['accounts', 'categories', 'user_permissions', 'app_settings', 'sessions']) {
+    for (const table of ['house_contributions', 'house_outings', 'accounts', 'categories', 'user_permissions', 'app_settings', 'sessions']) {
       run(`DELETE FROM ${table} WHERE user_id = ?`, userId);
     }
     run('DELETE FROM users WHERE id = ?', userId);
@@ -590,6 +599,7 @@ const withFamilyUsers = (Base) => class extends Base {
     if (saved) {
       for (const column of PERMISSION_COLUMNS) perms[column] = saved[column] ?? perms[column];
     }
+    perms.house_amount = (saved && Number(saved.house_amount)) || 0;
     return perms;
   }
 
@@ -600,7 +610,20 @@ const withFamilyUsers = (Base) => class extends Base {
       INSERT INTO user_permissions (user_id, ${PERMISSION_COLUMNS.join(', ')})
       VALUES (?, ${PERMISSION_COLUMNS.map(() => '?').join(', ')})
       ON CONFLICT(user_id) DO UPDATE SET ${PERMISSION_COLUMNS.map((c) => `${c} = excluded.${c}`).join(', ')}
-    `).run(data.targetUserId, ...PERMISSION_COLUMNS.map((c) => (data[c] === undefined ? current[c] : (Number(data[c]) ? 1 : 0))));
+    `).run(data.targetUserId, ...PERMISSION_COLUMNS.map((c) => (data[c] === undefined ? current[c] : permissionValue(c, data[c]))));
+    if (data.house_amount !== undefined) {
+      this.db.prepare('UPDATE user_permissions SET house_amount = ? WHERE user_id = ?').run(Math.max(0, Number(data.house_amount) || 0), data.targetUserId);
+    }
+    const privateNow = this.getUserPermissions(data.targetUserId).private_space;
+    if (privateNow !== current.private_space) {
+      this.logAudit({
+        userId: data.targetUserId,
+        action: privateNow ? 'PRIVATE_SPACE_ON' : 'PRIVATE_SPACE_OFF',
+        entityType: 'user',
+        entityId: data.targetUserId,
+        description: privateNow ? 'Ligou o espaço reservado de um filho' : 'Desligou o espaço reservado de um filho',
+      });
+    }
     return { success: true };
   }
 
@@ -619,6 +642,9 @@ const withFamilyUsers = (Base) => class extends Base {
 
   // ── LOGS DO SERVIDOR ──────────────────────────────────────────
   logEvent(eventType, message, familyId = null) {
+    // O histórico da família mostra nomes e valores: o que é do espaço reservado não entra nele
+    const actor = currentActor();
+    if (actor && !/^(auth|family):/.test(eventType) && this.isPrivateMember(actor.userId)) return;
     try {
       this.db.prepare("INSERT INTO server_logs (event_type, message, family_id) VALUES (?, ?, ?)").run(eventType, message, familyId);
     } catch (err) {
@@ -636,12 +662,13 @@ const withFamilyUsers = (Base) => class extends Base {
 
   // ── FAMÍLIAS ──────────────────────────────────────────────────
   getFamilies() {
+    const visible = hidePrivateSql('t', 0);
     return this.db.prepare(`
       SELECT f.*,
              (SELECT COUNT(*) FROM users u WHERE u.family_id = f.id) as user_count,
              (SELECT COUNT(*) FROM accounts a JOIN users u ON a.user_id = u.id WHERE u.family_id = f.id) as account_count,
-             (SELECT COUNT(*) FROM transactions t JOIN users u ON t.user_id = u.id WHERE u.family_id = f.id) as transaction_count,
-             (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t JOIN users u ON t.user_id = u.id WHERE u.family_id = f.id AND t.type='expense') as total_expense
+             (SELECT COUNT(*) FROM transactions t JOIN users u ON t.user_id = u.id WHERE u.family_id = f.id${visible}) as transaction_count,
+             (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t JOIN users u ON t.user_id = u.id WHERE u.family_id = f.id AND t.type='expense'${visible}) as total_expense
       FROM families f
       ORDER BY f.created_at DESC
     `).all();
@@ -718,4 +745,4 @@ const withFamilyUsers = (Base) => class extends Base {
   backup(destPath) { return this.db.backup(destPath); }
 };
 
-module.exports = (Base) => withExports(withOwnership(withFamilyUsers(Base)));
+module.exports = (Base) => withHouse(withExports(withOwnership(withFamilyUsers(Base))));

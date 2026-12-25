@@ -148,19 +148,20 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
         </div>
       ` : ''}
 
+      ${item && !disabledAttr ? `<button type="button" class="btn btn-secondary btn-sm" id="tdm-btn-priority" style="margin-bottom: 14px;">${item.is_priority ? '★ Tirar dos importantes' : '☆ Marcar como importante'}</button>` : ''}
       <div style="display: flex; gap: 10px; align-items: center; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap;">
-        <button type="button" class="btn btn-outline" id="tdm-btn-delete" style="border-color: rgba(239,68,68,0.4); color: #f87171; font-weight: 700; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
+        <button type="button" class="btn btn-secondary" id="tdm-btn-delete" style="border-color: rgba(239,68,68,0.4); color: #f87171; font-weight: 700; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
           <span>🗑️</span> Excluir
         </button>
-        <button type="button" class="btn btn-outline" id="tdm-btn-edit" style="border-color: rgba(139,92,246,0.4); color: #c084fc; font-weight: 700; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
+        <button type="button" class="btn btn-secondary" id="tdm-btn-edit" style="border-color: rgba(139,92,246,0.4); color: #c084fc; font-weight: 700; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
           <span>✏️</span> Editar
         </button>
         ${isPaid ? `
-          <button type="button" class="btn btn-secondary" id="tdm-btn-pay" style="flex: 1; min-width: 150px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px; background: rgba(255,255,255,0.06);" ${disabledAttr}>
+          <button type="button" class="btn btn-secondary" id="tdm-btn-pay" style="flex: 1 0 auto; min-width: 150px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px; background: rgba(255,255,255,0.06);" ${disabledAttr}>
             <span>↩️</span> ${isIncome ? 'Marcar como não recebido' : 'Desfazer pagamento'}
           </button>
         ` : `
-          <button type="button" class="btn btn-primary" id="tdm-btn-pay" style="flex: 1; min-width: 150px; background: #10b981; border-color: #10b981; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
+          <button type="button" class="btn btn-primary" id="tdm-btn-pay" style="flex: 1 0 auto; min-width: 150px; background: #10b981; border-color: #10b981; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
             <span>✅</span> ${isIncome ? 'Já recebi' : 'Marcar como pago'}
           </button>
         `}
@@ -175,12 +176,13 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
     };
   }
 
-  // Excluir e Editar reaproveitam os botões da própria linha na lista
+  // Importante, Excluir e Editar reaproveitam os botões da própria linha na lista
   const clickRowButton = (action) => {
     Modal.close();
     const selector = item ? `.rec-${action}[data-id="${item.id}"]` : `.avl-${action}[data-id="${tx.id}"]`;
     document.querySelector(selector)?.click();
   };
+  document.getElementById('tdm-btn-priority')?.addEventListener('click', () => clickRowButton('priority'));
   document.getElementById('tdm-btn-delete').onclick = () => clickRowButton('delete');
   document.getElementById('tdm-btn-edit').onclick = () => clickRowButton('edit');
 

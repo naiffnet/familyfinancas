@@ -34,6 +34,7 @@ const ChunkLoader = (() => {
     accounts:  'accounts',
     budget:    'budget-goals',
     goals:     'budget-goals',
+    house:     'house',
     reports:   'reports',
     manual:    'manual',
     settings:  'settings',

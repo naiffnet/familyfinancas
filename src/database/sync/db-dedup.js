@@ -3,7 +3,7 @@
  * Motor anti-duplicidade heurístico: pontuação de similaridade, busca de pares, mesclagem e histórico.
  */
 const { toLocalDateString } = require('../helpers/dates');
-const { notDeletedSql } = require('../helpers/queries');
+const { hidePrivateSql, notDeletedSql } = require('../helpers/queries');
 
 // Palavras que aparecem em qualquer extrato e não distinguem um gasto do outro.
 // Sem acento: a comparação é feita sobre o texto já normalizado.
@@ -175,7 +175,7 @@ module.exports = (Base) => class extends Base {
 
     const ownOnly = this._onlyOwnUserId();
     const candidates = this.db.prepare(`
-      ${FAMILY_TX_SQL}
+      ${FAMILY_TX_SQL}${hidePrivateSql('t', userId)}
         AND (? IS NULL OR t.user_id = ?)
         AND abs(julianday(t.date) - julianday(?)) <= 4
         AND (? IS NULL OR t.id != ?)
@@ -227,7 +227,7 @@ module.exports = (Base) => class extends Base {
     userId = this._onlyOwnUserId() || userId;
     const minDate = toLocalDateString(new Date(Date.now() - daysWindow * 24 * 60 * 60 * 1000));
 
-    let query = `${FAMILY_TX_SQL} AND t.date >= ?`;
+    let query = `${FAMILY_TX_SQL}${hidePrivateSql('t', userId)} AND t.date >= ?`;
     const params = [familyId, minDate];
 
     if (userId) {
@@ -361,7 +361,7 @@ module.exports = (Base) => class extends Base {
       FROM sync_conflicts sc
       LEFT JOIN transactions t1 ON sc.primary_tx_id = t1.id
       LEFT JOIN transactions t2 ON sc.duplicate_tx_id = t2.id
-      WHERE sc.family_id = ? AND (? IS NULL OR (t1.user_id = ? AND t2.user_id = ?))
+      WHERE sc.family_id = ? AND (? IS NULL OR (t1.user_id = ? AND t2.user_id = ?))${hidePrivateSql('t1', ownOnly)}${hidePrivateSql('t2', ownOnly)}
       ORDER BY sc.updated_at DESC
       LIMIT ?
     `).all(familyId, ownOnly, ownOnly, ownOnly, limit);

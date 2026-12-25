@@ -7,11 +7,13 @@ async function renderCaculaDashboard(page) {
   document.body.classList.add('cacula-layout');
 
   const period = { userId: State.user.id, month: State.currentMonth, year: State.currentYear };
-  const [summary, budgets, txs] = await Promise.all([
+  const [summary, budgets, txs, goals] = await Promise.all([
     window.api.dashboard.getSummary(period),
     window.api.budgets.getAll(period),
-    window.api.reports.getCashflow(period).catch(() => [])
+    window.api.reports.getCashflow(period).catch(() => []),
+    window.api.goals.getSimulations(State.user.id).catch(() => [])
   ]);
+  const familyGoals = (Array.isArray(goals) ? goals : []).filter(g => g.is_family && !g.is_completed).slice(0, 2);
 
   const totalSpent = summary.expense || 0;
   const limit = budgets.reduce((acc, b) => acc + b.amount, 0);
@@ -79,6 +81,12 @@ async function renderCaculaDashboard(page) {
         <span class="cacula-feedback-icon">${icon}</span>
         <span class="cacula-feedback-message">${message}</span>
       </div>
+
+      ${familyGoals.length ? `
+      <div class="cacula-last">
+        <h3>A família está juntando para</h3>
+        ${familyGoals.map(g => `<div><span>${H(g.icon || '🎯')} ${H(g.name)}</span><strong>${Math.round(g.progressPct)}%</strong></div>`).join('')}
+      </div>` : ''}
 
       ${lastExpenses.length ? `
       <div class="cacula-last">

@@ -56,7 +56,7 @@ function _goalCard(g) {
         <span class="gs-card-icon" aria-hidden="true">${H(g.icon || '🎯')}</span>
         <div class="gs-card-title">
           <div class="gs-card-name">${H(g.name)}</div>
-          <div class="gs-card-type">${type.label}</div>
+          <div class="gs-card-type">${g.is_family ? '🏡 Meta da família' : type.label}</div>
         </div>
         ${done ? '<span class="gs-chip">✅ Conseguiu</span>' : ''}
       </header>
@@ -70,7 +70,10 @@ function _goalCard(g) {
         <span>${_goalDeadlineText(g)}</span>
       </div>
       ${_goalTip(g)}
-      <footer class="gs-card-actions">
+      ${g.helpers?.length ? `<div class="gs-card-meta"><span>Quem ajudou: ${g.helpers.map(h => `${H(h.name.split(' ')[0])} ${fmt.currency(h.amount)}`).join(' · ')}</span></div>` : ''}
+      ${canEditOwned(g) ? '' : `
+      <footer class="gs-card-actions">${done ? '' : `<button type="button" class="btn btn-primary btn-sm goal-help" data-id="${H(g.id)}">Quero ajudar</button>`}</footer>`}
+      <footer class="gs-card-actions" ${canEditOwned(g) ? '' : 'hidden'}>
         ${done ? '' : `<button type="button" class="btn btn-primary btn-sm goal-deposit" data-id="${H(g.id)}">+ Guardar dinheiro</button>`}
         <button type="button" class="btn btn-ghost btn-sm btn-icon goal-edit" data-id="${H(g.id)}" title="Editar" aria-label="Editar ${H(g.name)}">✏️</button>
         <button type="button" class="btn btn-ghost btn-sm btn-icon goal-delete" data-id="${H(g.id)}" title="Excluir" aria-label="Excluir ${H(g.name)}">🗑</button>
@@ -101,6 +104,8 @@ async function renderGoals() {
   const goals = await window.api.goals.getSimulations(State.user.id);
   const list = Array.isArray(goals) ? goals : [];
   const isChild = State.user.profile_type > 2;
+  // No resumo do filho entra só o que é dele; a meta da família é de todos
+  const ownGoals = isChild ? list.filter(g => g.user_id === State.user.id) : list;
   const starterList = isChild ? CHILD_GOAL_STARTERS : GOAL_STARTERS;
   const hasEmergency = isChild || list.some(g => g.goal_type === 'emergency_fund' || /reserva|emerg[eê]ncia/i.test(g.name || ''));
 
@@ -125,7 +130,7 @@ async function renderGoals() {
         ${starters(starterList)}
         <button type="button" class="btn btn-secondary" id="btn-new-goal-empty">+ Criar outro cofrinho</button>
       </div>` : `
-      ${_goalSummary(list)}
+      ${ownGoals.length ? _goalSummary(ownGoals) : ''}
       ${!hasEmergency ? `
         <div class="gs-hint">
           <span>🛡️ <strong>Dica:</strong> antes dos sonhos, tenha uma reserva para emergências (o ideal são 3 meses das contas básicas). Ela evita juros quando algo dá errado.</span>
@@ -140,6 +145,9 @@ async function renderGoals() {
     btn.onclick = () => openGoalModal(null, starterList[Number(btn.dataset.starter)] || null);
   });
   page.querySelectorAll('.goal-deposit').forEach(btn => { btn.onclick = () => openGoalDepositModal(parseInt(btn.dataset.id), list); });
+  page.querySelectorAll('.goal-help').forEach(btn => {
+    btn.onclick = () => openHouseHelpModal({ goal: list.find(g => g.id === Number(btn.dataset.id)), noAccount: State.permissions.private_space !== 1 });
+  });
   page.querySelectorAll('.goal-edit').forEach(btn => { btn.onclick = () => openGoalModal(list.find(g => g.id === parseInt(btn.dataset.id))); });
   page.querySelectorAll('.goal-delete').forEach(btn => {
     btn.onclick = async () => {
@@ -167,6 +175,12 @@ function openGoalModal(goal, preset = null) {
       <div class="form-group"><label for="goal-target">Quanto quer juntar (R$)</label><input type="number" id="goal-target" step="0.01" min="0" inputmode="decimal" placeholder="Ex: 5000,00" value="${H(base.target_amount || '')}"></div>
       <div class="form-group"><label for="goal-deadline">Até quando? <small>(opcional)</small></label><input type="date" id="goal-deadline" value="${H(base.deadline || '')}"></div>
     </div>
+
+    ${State.user.profile_type <= 2 ? `
+    <label class="terms-gate-check">
+      <input type="checkbox" id="goal-family" ${base.is_family ? 'checked' : ''}>
+      <span>É uma meta da família: todos acompanham e podem ajudar</span>
+    </label>` : ''}
 
     <details class="more-options" ${base.yield_rate ? 'open' : ''}>
       <summary>Mais opções</summary>
@@ -201,6 +215,7 @@ function openGoalModal(goal, preset = null) {
       current_amount: goal?.current_amount || 0,
       deadline: document.getElementById('goal-deadline').value || null,
       goal_type,
+      is_family: document.getElementById('goal-family')?.checked ? 1 : 0,
       yield_rate,
       color,
       icon

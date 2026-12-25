@@ -11,6 +11,7 @@ const SessionRepository = require('./session-repo');
 const { performAutoDailyBackup } = require('./autoBackup');
 const { currentActor } = require('./actor-context');
 const { roundMoney } = require('../helpers/money');
+const { hidePrivateSql } = require('../helpers/queries');
 const {
   getCardBillingCycle,
   toLocalDateString,
@@ -315,7 +316,7 @@ class DbCore {
   }
 
   getAuditLogs(filters = {}) {
-    return queryAuditLogs(this.db, filters);
+    return queryAuditLogs(this.db, { ...filters, visibleSql: hidePrivateSql('l', filters.userId) });
   }
 
   testBackupIntegrity(filePath) {

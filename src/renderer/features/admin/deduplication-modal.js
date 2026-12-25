@@ -138,7 +138,7 @@ async function openDeduplicationModal() {
           </select>
         </div>
 
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
           ${exactCount > 0 ? `
             <button type="button" class="btn btn-sm" id="btn-batch-exact-merge" style="background: #10b981; color: #000; font-weight: 700; border-color: #10b981; padding: 6px 12px;">
               Juntar os quase certos (${exactCount})

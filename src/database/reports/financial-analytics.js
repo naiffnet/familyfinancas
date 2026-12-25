@@ -5,7 +5,7 @@
  */
 const { toLocalDateString, monthParams } = require('../helpers/dates');
 const { round1, round2 } = require('../helpers/money');
-const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql, hidePrivateSql } = require('../helpers/queries');
 
 // Resultado realizado conta no mês do pagamento; sem ele, no do vencimento.
 const PAID_ON = 'COALESCE(t.payment_date, t.date)';
@@ -256,14 +256,14 @@ module.exports = (Base) => class extends Base {
     const viewer = getViewerScope(this, userId);
     const wholeFamily = viewer.kind !== 'own' && !!user.family_id;
     const members = this.db
-      .prepare(`SELECT id, name, username, avatar_color FROM users WHERE ${wholeFamily ? 'family_id' : 'id'} = ?`)
+      .prepare(`SELECT u.id, u.name, u.username, u.avatar_color FROM users u WHERE u.${wholeFamily ? 'family_id' : 'id'} = ?${hidePrivateSql('u', viewer.userId, 'u.id')}`)
       .all(wholeFamily ? user.family_id : viewer.userId);
 
     const period = monthParamsOrCurrent(month, year);
     const totalOf = this.db.prepare(`
       SELECT COALESCE(SUM(${netAmountSql('t')}), 0) as total
       FROM transactions t
-      WHERE ${notDeletedSql('t')} AND t.user_id = ? AND t.type = ? AND ${inMonthSql(PAID_ON)}
+      WHERE ${notDeletedSql('t')} AND t.user_id = ? AND t.type = ? AND ${inMonthSql(PAID_ON)}${hidePrivateSql('t', viewer.userId)}
     `);
 
     let totalFamilyIncome = 0;

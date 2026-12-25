@@ -4,7 +4,7 @@
  */
 const { decryptField } = require('../core/crypto-utils');
 const { pad2 } = require('../helpers/dates');
-const { getViewerScope } = require('../helpers/queries');
+const { getViewerScope, hidePrivateSql } = require('../helpers/queries');
 const { maskCpf, maskEmail, maskPhone } = require('../../shared/pii-mask');
 
 const PII_MASKS = { cpf: maskCpf, email: maskEmail, phone: maskPhone, birth_date: () => null };
@@ -50,7 +50,7 @@ module.exports = (Base) => class extends Base {
       for (const m of members) exposePii(m, seesAll || Number(m.id) === Number(user.id));
 
       const familyRows = (table, columns) => this.db.prepare(
-        `SELECT ${columns} FROM ${table} WHERE user_id = ? OR user_id IN (SELECT id FROM users WHERE family_id = ?)`
+        `SELECT ${columns} FROM ${table} WHERE user_id = ? OR user_id IN (SELECT u.id FROM users u WHERE u.family_id = ?${hidePrivateSql('u', userId, 'u.id')})`
       ).all(userId, familyId);
 
       return {
@@ -75,6 +75,7 @@ module.exports = (Base) => class extends Base {
           transactions: familyRows('transactions', 'id, account_id, category_id, type, amount, description, date, is_paid, is_avulso'),
           categories: this.db.prepare('SELECT id, name, type, color, icon, is_default FROM categories WHERE user_id = ? OR user_id IS NULL').all(userId),
           budgets: familyRows('budgets', 'id, category_id, amount, month, year'),
+          house_contributions: this.db.prepare('SELECT kind, amount, description, date, status, note FROM house_contributions WHERE user_id = ?').all(userId),
           goals: familyRows('goals', 'id, name, target_amount, current_amount, deadline, color'),
           recurring: familyRows('recurring_items', 'id, name, amount, type, due_day, account_id, category_id')
         }
@@ -96,7 +97,9 @@ module.exports = (Base) => class extends Base {
       const seesAll = !!requester && canSeeMembersPii(requester);
       for (const u of users) exposePii(u, seesAll || Number(u.id) === Number(userId));
 
-      const userIds = users.map(u => u.id);
+      // O espaço reservado de um filho não sai na cópia de outra pessoa
+      const userIds = this.db.prepare(`SELECT u.id FROM users u WHERE u.${familyId ? 'family_id' : 'id'} = ?${hidePrivateSql('u', userId, 'u.id')}`)
+        .all(familyId || userId).map(u => u.id);
       const placeholders = userIds.map(() => '?').join(',');
       const rowsOf = (table) => this.db.prepare(`SELECT * FROM ${table} WHERE user_id IN (${placeholders})`).all(...userIds);
 

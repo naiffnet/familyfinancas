@@ -5,7 +5,7 @@
  */
 const crypto = require('crypto');
 const { roundMoney } = require('../helpers/money');
-const { notDeletedSql } = require('../helpers/queries');
+const { hidePrivateSql, notDeletedSql, ownerSql } = require('../helpers/queries');
 const { currentActor } = require('../core/actor-context');
 const withDedup = require('./db-dedup');
 
@@ -39,13 +39,13 @@ module.exports = (Base) => class extends withDedup(Base) {
     if (!uid || !familyId) return false;
     const editorId = this._syncEditorId();
     if (editorId && Number(uid) !== editorId) return false;
-    return !!this.db.prepare('SELECT 1 FROM users WHERE id = ? AND family_id = ?').get(uid, familyId);
+    return !!this.db.prepare(`SELECT 1 FROM users u WHERE u.id = ? AND u.family_id = ?${hidePrivateSql('u', uid, 'u.id')}`).get(uid, familyId);
   }
 
   _syncAccountInFamily(accountId, familyId) {
     if (!accountId || !familyId) return false;
     const editorId = this._syncEditorId();
-    return !!this.db.prepare('SELECT 1 FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND u.family_id = ? AND (? IS NULL OR u.id = ?)').get(accountId, familyId, editorId, editorId);
+    return !!this.db.prepare(`SELECT 1 FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND u.family_id = ? AND (? IS NULL OR u.id = ?)${hidePrivateSql('a', 0)}`).get(accountId, familyId, editorId, editorId);
   }
 
   _syncCategoryAllowed(categoryId, familyId) {
@@ -123,7 +123,7 @@ module.exports = (Base) => class extends withDedup(Base) {
       const nearbyTxs = this.db.prepare(`
         SELECT t.* FROM transactions t
         JOIN users u ON t.user_id = u.id
-        WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND ${notDeletedSql('t')}
+        WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND ${notDeletedSql('t')}${hidePrivateSql('t', userId)}
         AND abs(julianday(t.date) - julianday(?)) <= 3
       `).all(familyId, ownOnly, ownOnly, tx.date);
       for (const cand of nearbyTxs) {
@@ -280,7 +280,7 @@ module.exports = (Base) => class extends withDedup(Base) {
       serverChanges.categories = this.db.prepare(`
         SELECT c.* FROM categories c
         LEFT JOIN users u ON c.user_id = u.id
-        WHERE (c.user_id IS NULL OR (u.family_id = ? AND (? IS NULL OR u.id = ?))) AND julianday(c.updated_at) > julianday(?)
+        WHERE (c.user_id IS NULL OR (u.family_id = ? AND (? IS NULL OR u.id = ?))) AND julianday(c.updated_at) > julianday(?)${hidePrivateSql('c', userId)}
       `).all(familyId, ownOnly, ownOnly, since);
     })();
 
@@ -290,10 +290,11 @@ module.exports = (Base) => class extends withDedup(Base) {
   /** Consulta pronta (já com parâmetros) do que mudou na família; julianday() iguala os formatos de data. */
   _syncChangedSince(table, familyId, since, columns = 'x.*') {
     const ownOnly = this._onlyOwnUserId();
+    const owner = ownerSql(table === 'accounts' ? 'x' : 't').replaceAll('t.', 'x.');
     return this.db.prepare(`
       SELECT ${columns} FROM ${table} x
       JOIN users u ON x.user_id = u.id
-      WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND julianday(x.updated_at) > julianday(?)
+      WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND julianday(x.updated_at) > julianday(?)${hidePrivateSql('x', 0, owner)}
     `).bind(familyId, ownOnly, ownOnly, since);
   }
 
