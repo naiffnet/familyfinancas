@@ -39,3 +39,23 @@ jobs:
       - name: Auditoria de dependências (npm audit)
         run: npm audit --audit-level=high
         continue-on-error: true
+
+  # Publica no Fly.io só depois que os testes passam. Requer o secret FLY_API_TOKEN no repositório.
+  deploy:
+    needs: test-and-security
+    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main", "refs/heads/fix/security-lgpd"]'), github.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    concurrency: deploy-fly
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+
+      # --ha=false: uma única máquina (o SQLite fica em um só volume e não gera custo extra)
+      - name: Publicar no Fly.io
+        run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
