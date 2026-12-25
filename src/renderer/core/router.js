@@ -92,13 +92,13 @@ document.getElementById('modal-overlay').onclick = (e) => { if (e.target.id === 
 async function navigate(page) {
   if (page === 'settings') {
     // O proxy de lazy-proxies.js carrega o chunk na primeira abertura
-    await window.openSettingsModal('profile');
+    await window.openSettingsModal(MobileShell.isMobile ? null : 'profile');
     return;
   }
 
   if (page === 'families') {
     if (!State.user || (State.user.profile_type !== 1 && State.user.is_system_admin !== 1)) {
-      toast('Acesso restrito ao Administrador Geral (ADM Dono do APP).', 'warning');
+      toast('Esta tela é só para o administrador do app.', 'warning');
       return navigate('dashboard');
     }
   }
@@ -119,7 +119,7 @@ async function navigate(page) {
     pageEl.classList.add('active');
     const chunkName = ChunkLoader.PAGE_TO_CHUNK[page];
     if (chunkName && !ChunkLoader.isLoaded(chunkName) && !pageEl.innerHTML.trim()) {
-      pageEl.innerHTML = '<div style="padding:48px 20px;text-align:center;color:var(--text-muted);font-size:13px;">⚡ Carregando módulo...</div>';
+      pageEl.innerHTML = '<div style="padding:48px 20px;text-align:center;color:var(--text-muted);font-size:13px;">Carregando…</div>';
     }
   }
 
@@ -179,9 +179,9 @@ async function goToTransaction({ recurringId, txId, type = 'expense', month, yea
 function buildPeriodSelector(onUpdate) {
   const wrap = document.createElement('div');
   wrap.className = 'period-selector';
-  const prev = document.createElement('button'); prev.textContent = '‹';
+  const prev = document.createElement('button'); prev.textContent = '‹'; prev.setAttribute('aria-label', 'Mês anterior');
   const label = document.createElement('span'); label.className = 'period-label';
-  const next = document.createElement('button'); next.textContent = '›';
+  const next = document.createElement('button'); next.textContent = '›'; next.setAttribute('aria-label', 'Próximo mês');
   const update = () => { label.textContent = fmt.monthYear(State.currentMonth, State.currentYear); onUpdate(); };
   label.textContent = fmt.monthYear(State.currentMonth, State.currentYear);
   prev.onclick = () => { if (State.currentMonth === 1) { State.currentMonth = 12; State.currentYear--; } else State.currentMonth--; update(); };
@@ -215,19 +215,6 @@ const CLICK_ACTIONS = {
     e.preventDefault();
     if (data.topic) window.openManualTopic?.(data.topic);
   },
-  'mobile-quick-entry': (data) => window.openMobileQuickEntry(data.type || 'expense', data.cardId ? Number(data.cardId) : undefined),
-  'go-to-tx': (data) => goToTransaction({
-    recurringId: data.recurringId ? Number(data.recurringId) : '',
-    txId: Number(data.txId) || 0,
-    type: data.type || 'expense',
-    month: Number(data.month) || 0,
-    year: Number(data.year) || 0,
-  }),
-  'mobile-pay-tx': (data, e) => {
-    e.stopPropagation();
-    window.openPaymentModal(Number(data.txId) || 0, data.date || '', () => window.renderMobileAppDashboard());
-  },
-  'toggle-mobile-accounts': () => window.toggleMobileAccountsList(),
   'mqe-select-cat': (data) => window.MobileQuickEntry._selectCat(Number(data.catId) || 0),
   'mqe-open-full': () => window.MobileQuickEntry._openFullModal(),
   'mqe-close': () => window.MobileQuickEntry.close(),

@@ -28,87 +28,44 @@ async function renderSettingsUpdaterTab(bodyEl) {
   }
 
   bodyEl.innerHTML = `
-    <h3 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-      <span>🔄 Versão & Atualizações do Sistema</span>
-      <span class="badge badge-emerald" style="font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: 700; background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3);">
-        Versão Atual: v${H(updaterInfo.currentVersion || '1.0.0')}
-      </span>
-    </h3>
+    <div class="settings-tab-header">
+      <div>
+        <h3>Versão do app</h3>
+        <p>Suas contas e seus dados não mudam quando o app é atualizado.</p>
+      </div>
+    </div>
 
-    <!-- 1. Status e verificação -->
-    <div style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-surface); margin-bottom: 20px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-        <div style="display: flex; align-items: center; gap: 14px;">
-          <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); display: flex; align-items: center; justify-content: center; font-size: 22px;">
-            🚀
-          </div>
-          <div>
-            <div style="font-weight: 700; font-size: 15px; color: var(--text-primary);">
-              FinançasFamília Desktop
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              Canal Oficial de Distribuição: <strong>GitHub Releases</strong> (Produção)
-            </div>
-          </div>
+    <div class="settings-section-card">
+      <div class="st-row">
+        <div class="st-row-text">
+          <div class="st-title">Seu app está na versão ${H(updaterInfo.currentVersion || '1.0.0')}</div>
+          <div class="st-desc">Procure de vez em quando para receber melhorias.</div>
         </div>
-        <button class="btn btn-primary btn-sm" id="btn-check-updates" style="font-size: 12px; font-weight: 600; padding: 8px 18px; display: flex; align-items: center; gap: 6px;">
-          <span>🔍</span> Verificar Atualizações
-        </button>
+        <button class="btn btn-primary" id="btn-check-updates">Procurar versão nova</button>
       </div>
       <div id="updater-feedback-container" style="margin-top: 16px; display: none;"></div>
     </div>
 
-    <!-- 2. Proteção do banco de dados -->
-    <div style="padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid rgba(16,185,129,0.25); background: rgba(16,185,129,0.05); margin-bottom: 20px; display: flex; align-items: flex-start; gap: 14px;">
-      <div style="font-size: 24px; line-height: 1;">🛡️</div>
-      <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
-        <strong style="color: #34d399; font-size: 13px; display: block; margin-bottom: 2px;">Preservação Total dos Seus Dados:</strong>
-        Todas as atualizações do aplicativo substituem estritamente o código do programa. O seu banco de dados SQLite local (<code>financeiro.db</code>), suas contas e transações residem em diretório persistente isolado e <strong>nunca são alterados nem apagados</strong> durante updates.
-      </div>
-    </div>
-
-    <!-- 3. Rollback e histórico -->
-    <div style="padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-surface);">
-      <div style="font-weight: 700; font-size: 14px; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-        <span>⏪ Reversão de Versão (Rollback Seguro)</span>
-      </div>
-
-      <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
-        Caso você prefira o comportamento de uma versão anterior após uma atualização de layout ou recursos, você pode reverter o aplicativo para a versão anterior a qualquer momento.
-      </div>
+    <details class="more-options">
+      <summary>Voltar para a versão anterior</summary>
+      <p class="more-options-hint">Se algo não ficou bom depois de atualizar, dá para voltar. Seus dados continuam os mesmos.</p>
 
       ${updaterInfo.isSecurityUpdate ? `
-        <div style="padding: 14px 16px; border-radius: 8px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; font-size: 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-          <span style="font-size: 18px;">🔒</span>
-          <div>
-            <strong>Atualização Crítica de Segurança Ativa:</strong>
-            Esta versão inclui correções mandatórias de segurança ou conformidade com a LGPD. A reversão para versões vulneráveis foi desativada para proteger a integridade dos seus dados.
-          </div>
-        </div>
-        <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.5; cursor: not-allowed; font-size: 12px;">
-          ⏪ Voltar para Versão Anterior (Bloqueado por Segurança)
-        </button>
+        <p class="more-options-hint">🔒 Esta versão corrige a segurança do app. Por isso, não dá para voltar para a anterior.</p>
       ` : `
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-          <div style="font-size: 12px; color: var(--text-secondary);">
-            Ponto de Restauração: <strong>Snapshot Automático do SQLite criado antes de cada instalação.</strong>
-          </div>
-          <button class="btn btn-secondary btn-sm" id="btn-rollback-version" style="font-size: 12px; font-weight: 600; padding: 6px 16px; border-color: rgba(255,255,255,0.2);">
-            ⏪ Voltar para a Versão Anterior
-          </button>
-        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-rollback-version">Voltar para a versão anterior</button>
       `}
 
       ${updaterInfo.history && updaterInfo.history.length > 0 ? `
         <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px;">
-          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
-            Histórico Local de Instalações:
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+            Versões que você já usou
           </div>
           <div style="display: flex; flex-direction: column; gap: 6px;">
             ${updaterInfo.history.map((h, i) => `
-              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; padding: 6px 10px; background: rgba(255,255,255,0.02); border-radius: 4px; border: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; padding: 6px 10px; background: rgba(255,255,255,0.02); border-radius: 4px; border: 1px solid rgba(255,255,255,0.05);">
                 <span style="font-weight: 600; color: ${i === 0 ? '#34d399' : 'var(--text-secondary)'};">
-                  ${i === 0 ? '● (Atual) ' : '○ '}v${H(h.version)}
+                  ${i === 0 ? '● (Atual) ' : '○ '}${H(h.version)}
                 </span>
                 <span style="color: var(--text-muted); font-family: monospace;">
                   ${new Date(h.installedAt).toLocaleDateString('pt-BR')} ${new Date(h.installedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -118,7 +75,7 @@ async function renderSettingsUpdaterTab(bodyEl) {
           </div>
         </div>
       ` : ''}
-    </div>
+    </details>
   `;
 
   bindUpdaterEvents(bodyEl);
@@ -141,22 +98,22 @@ function bindUpdaterEvents(bodyEl) {
 
   btnCheck.onclick = async () => {
     btnCheck.disabled = true;
-    btnCheck.innerHTML = '<span>⏳</span> Verificando...';
+    btnCheck.innerHTML = 'Procurando...';
     feedback.style.display = 'block';
-    notice('59,130,246', 0.2, '#93c5fd', '<span>🔍</span> Consultando os servidores do GitHub Releases...');
+    notice('59,130,246', 0.2, '#93c5fd', '<span>🔍</span> Procurando versão nova...');
 
     try {
       const res = await window.api.updater.check();
       if (res && res.status === 'not-available') {
-        notice('16,185,129', 0.25, '#6ee7b7', `<span>✅</span> ${H(res.message || 'Você já está utilizando a versão mais recente!')}`);
+        notice('16,185,129', 0.25, '#6ee7b7', `<span>✅</span> ${H(res.message || 'Você já tem a versão mais nova.')}`);
       } else if (res && res.error) {
         errorNotice(`<span>⚠️</span> ${H(res.error)}`);
       }
     } catch (err) {
-      errorNotice(`Erro: ${H(err.message)}`);
+      errorNotice('Não deu para procurar agora. Confira a internet e tente de novo.');
     } finally {
       btnCheck.disabled = false;
-      btnCheck.innerHTML = '<span>🔍</span> Verificar Atualizações';
+      btnCheck.innerHTML = 'Procurar versão nova';
     }
   };
 
@@ -176,12 +133,12 @@ function bindUpdaterEvents(bodyEl) {
   // Não existe quando o rollback está bloqueado por segurança
   if (btnRollback) {
     btnRollback.onclick = async () => {
-      if (!confirm('Deseja realmente reverter para a versão anterior do FinançasFamília?\n\nSeus dados e lançamentos continuarão preservados.')) return;
+      if (!confirm('Voltar para a versão anterior do app?\n\nSeus dados continuam os mesmos.')) return;
       const res = await window.api.updater.rollback({ restoreDatabase: false });
       if (res.success) {
-        toast(res.message || 'Instrução de reversão enviada com sucesso.');
+        toast(res.message || 'Pronto! O app vai voltar para a versão anterior.');
       } else {
-        toast(res.error || 'Não foi possível reverter a versão.', 'error');
+        toast(res.error || 'Não deu para voltar. Tente de novo.', 'error');
       }
     };
   }
@@ -192,16 +149,16 @@ function showUpdateAvailable(feedback, data) {
     <div style="padding: 16px; border-radius: 8px; background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(59,130,246,0.12)); border: 1px solid rgba(16,185,129,0.3); margin-top: 10px;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
         <div style="font-weight: 700; font-size: 14px; color: #34d399; display: flex; align-items: center; gap: 6px;">
-          <span>✨ Nova Versão Disponível:</span> <strong>v${H(data.version)}</strong>
+          <span>Tem versão nova:</span> <strong>v${H(data.version)}</strong>
         </div>
-        ${data.isSecurityUpdate ? '<span class="badge badge-danger" style="font-size: 10px; padding: 2px 8px; border-radius: 12px; background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4);">🔒 Segurança Obrigatória</span>' : ''}
+        ${data.isSecurityUpdate ? '<span class="badge badge-danger" style="font-size: 12px; padding: 2px 8px; border-radius: 12px; background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4);">🔒 Melhora a segurança</span>' : ''}
       </div>
       <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; max-height: 100px; overflow-y: auto; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px; white-space: pre-wrap;">
-        ${H(releaseNotesToText(data.releaseNotes) || 'Melhorias gerais de estabilidade e novas funcionalidades.')}
+        ${H(releaseNotesToText(data.releaseNotes) || 'Melhorias no app.')}
       </div>
       <div id="updater-progress-area" style="display: none; margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
-          <span>Baixando atualização...</span>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">
+          <span>Baixando...</span>
           <span id="updater-progress-label">0%</span>
         </div>
         <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
@@ -209,7 +166,7 @@ function showUpdateAvailable(feedback, data) {
         </div>
       </div>
       <button class="btn btn-primary btn-sm" id="btn-download-update" style="font-size: 12px; font-weight: 700; padding: 8px 16px;">
-        ⬇️ Baixar e Preparar Instalação
+        Baixar versão nova
       </button>
     </div>
   `;
@@ -227,14 +184,14 @@ function showUpdateDownloaded(feedback, data) {
     <div style="padding: 16px; border-radius: 8px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); margin-top: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
       <div>
         <div style="font-weight: 700; font-size: 14px; color: #34d399;">
-          🎉 Atualização v${H(data.version)} Baixada com Sucesso!
+          Versão ${H(data.version)} pronta para instalar
         </div>
         <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
-          Um snapshot seguro do seu banco de dados SQLite será criado antes de reiniciar.
+          O app guarda uma cópia dos seus dados antes de instalar.
         </div>
       </div>
       <button class="btn btn-primary btn-sm" id="btn-apply-update" style="font-size: 12px; font-weight: 700; padding: 8px 18px; background: linear-gradient(135deg, #10b981, #059669);">
-        🚀 Instalar e Reiniciar Agora
+        Instalar e abrir de novo
       </button>
     </div>
   `;

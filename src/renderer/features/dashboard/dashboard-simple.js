@@ -1,13 +1,14 @@
 /**
  * src/renderer/features/dashboard/dashboard-simple.js
- * Tela inicial "Meu Mês" (PC/web) — versão simples para famílias sem formação financeira.
+ * Tela inicial "Meu Mês" (computador e celular) — simples, para famílias sem formação financeira.
  *
  * Princípios (pesquisa de mercado: Organizze, Mobills, apps "safe to spend", Monzo):
  *  1. Uma pergunta respondida no topo: "quanto ainda dá para gastar este mês?" (contas já descontadas).
  *  2. Status em palavras do dia a dia (Tranquilo / Atenção / Apertado), sem nota abstrata nem jargão (50-30-20).
  *  3. "Para fazer agora": só o que exige ação (contas atrasadas e vencendo), com pagamento em 1 clique.
- *  4. Contas e cartões em uma faixa compacta; detalhes ficam nas telas próprias.
+ *  4. Do geral ao detalhe com um toque: tipo de gasto abre os gastos dele; conta ou cartão abre o extrato.
  *  5. Poucos números, cada um com uma frase explicando o que significa.
+ *  6. "Próximo passo": uma sugestão por vez, com o motivo. O app sugere; quem decide é a pessoa.
  */
 
 const SIMPLE_STATUS = {
@@ -20,8 +21,9 @@ const SIMPLE_STATUS = {
 function renderSimpleHomeDashboard(contentDiv, opts) {
   const {
     members, activeMemberFilter, summary, monthly, txs, potentialDuplicates,
-    unpaidBills, openInvoices, activeMemberName, coach,
+    unpaidBills, openInvoices, activeMemberName, coach, budgets,
   } = opts;
+  const spending = _spendingByCategory(txs);
 
   contentDiv.innerHTML = `
     ${members.length > 1 ? _simpleMemberChips(members, activeMemberFilter) : ''}
@@ -34,18 +36,20 @@ function renderSimpleHomeDashboard(contentDiv, opts) {
     ${coach.hasAnyActivity ? '' : _simpleOnboarding()}
 
     <div class="sd-grid-top">
-      ${_simpleHero(coach)}
+      ${State.user.profile_type > 2 ? _simpleChildHero(coach, summary.accounts) : _simpleHero(coach, spending[0])}
       ${_simpleTodo({ summary, unpaidBills, openInvoices, potentialDuplicates })}
     </div>
 
-    ${_simpleAccountsStrip(summary)}
+    <div id="dash-alerts-expanded-container" style="display:none;margin-bottom:16px;"></div>
+
+    ${_simpleNextStep({ coach, budgets, topCategory: spending[0], bills: [...unpaidBills, ...openInvoices] })}
 
     <div class="sd-grid-bottom">
-      ${_simpleWhereMoneyWent(txs)}
+      ${_simpleWhereMoneyWent(spending)}
       ${_simpleMonthCompare(monthly)}
     </div>
 
-    <div id="dash-alerts-expanded-container" style="display:none;margin-bottom:16px;"></div>
+    ${_simpleAccountsStrip(summary)}
   `;
 }
 
@@ -64,20 +68,24 @@ function _simpleOnboarding() {
   return `
     <div class="sd-card sd-onboarding">
       <div class="sd-card-title">Comece por aqui — leva 2 minutos</div>
-      <p class="sd-muted">Conte ao app onde está seu dinheiro e quanto você recebe. Ele faz as contas sozinho.</p>
+      <p class="sd-muted">Conte ao app onde está seu dinheiro e quanto você recebe. Ele faz as contas para você.</p>
       <div class="sd-onb-steps">
         <button type="button" class="sd-onb-step" data-action="navigate" data-page="accounts"><b>1</b> Cadastrar banco ou cartão</button>
         <button type="button" class="sd-onb-step" data-action="quick-entry" data-type="income"><b>2</b> Informar o salário</button>
-        <button type="button" class="sd-onb-step" data-action="quick-entry" data-type="expense"><b>3</b> Lançar o primeiro gasto</button>
+        <button type="button" class="sd-onb-step" data-action="quick-entry" data-type="expense"><b>3</b> Anotar o primeiro gasto</button>
       </div>
     </div>`;
 }
 
 /** Recebe o diagnóstico de FinancialCoach.analyze(). */
-function _simpleHero({ projectedEndBalance: free, expectedIncome, paidExpense, pendingExpense, isCurrentMonth, safePerDay, daysRemaining, health }) {
+function _simpleHero({ projectedEndBalance: free, expectedIncome, paidExpense, pendingExpense, isCurrentMonth, safePerDay, daysRemaining, overdueTotal, health }, topCategory) {
   const status = SIMPLE_STATUS[health.level];
   const monthName = fmt.monthYear(State.currentMonth, State.currentYear).split(/\s|\//)[0].toLowerCase();
   const positive = free >= 0;
+  const isPast = daysRemaining === 0;
+  const question = isPast
+    ? `${positive ? 'Sobrou' : 'Faltou'} em ${monthName}`
+    : positive ? `Ainda dá para gastar em ${monthName}` : `Falta dinheiro para fechar ${monthName}`;
   const base = Math.max(1, expectedIncome, paidExpense + pendingExpense);
   const pctPaid = Math.min(100, (paidExpense / base) * 100);
   const pctPending = Math.min(100 - pctPaid, (pendingExpense / base) * 100);
@@ -85,20 +93,27 @@ function _simpleHero({ projectedEndBalance: free, expectedIncome, paidExpense, p
 
   const subline = positive
     ? (isCurrentMonth && safePerDay > 0
-        ? `Isso dá cerca de <strong class="money-num">${fmt.currency(safePerDay)}</strong> por dia nos próximos ${H(daysRemaining)} dias.`
+        ? `Cerca de <strong class="money-num">${fmt.currency(safePerDay)}</strong> por dia até o fim do mês.`
         : 'Já descontamos as contas que ainda faltam pagar.')
-    : `As contas do mês passam do que entrou. Evite gastos que não são essenciais até equilibrar.`;
+    : 'As contas do mês somam mais do que o dinheiro que entra.';
+  const biggest = topCategory
+    ? ` O maior gasto ${isPast ? 'foi' : 'até agora é'} <strong>${escapeHtml(topCategory.name)}</strong>: <strong class="money-num">${fmt.currency(topCategory.amount)}</strong>.`
+    : '';
 
   return `
     <section class="sd-card sd-hero sd-hero-${status.cls}" aria-label="Resumo do mês">
       <div class="sd-hero-top">
         <span class="sd-status sd-status-${status.cls}">${status.icon} ${status.label}</span>
-        <span class="sd-hero-hint">${escapeHtml(health.headline)}</span>
       </div>
 
-      <div class="sd-hero-question">${positive ? `Ainda dá para gastar em ${escapeHtml(monthName)}` : `Falta dinheiro para fechar ${escapeHtml(monthName)}`}</div>
+      <div class="sd-hero-question">${escapeHtml(question)}</div>
       <div class="sd-hero-value money-num ${positive ? '' : 'neg'}">${fmt.currency(Math.abs(free))}</div>
-      <div class="sd-hero-sub">${subline}</div>
+      <div class="sd-hero-sub">${subline}${biggest}</div>
+      ${overdueTotal > 0 && !isPast ? `
+        <div class="sd-hero-note">
+          <span>${positive ? 'Este valor ainda não desconta' : 'Além disso, há'} <strong class="money-num">${fmt.currency(overdueTotal)}</strong> de contas atrasadas de outros meses. Pague essas primeiro.</span>
+          <button type="button" class="sd-link" data-open-overdue>Ver contas atrasadas</button>
+        </div>` : ''}
 
       <div class="sd-meter" role="img" aria-label="Divisão do dinheiro do mês">
         <span class="sd-meter-paid" style="width:${pctPaid.toFixed(1)}%"></span>
@@ -106,16 +121,43 @@ function _simpleHero({ projectedEndBalance: free, expectedIncome, paidExpense, p
         <span class="sd-meter-free" style="width:${pctFree.toFixed(1)}%"></span>
       </div>
       <div class="sd-meter-legend">
-        <span><i class="sd-dot sd-bg-in"></i>Entrou <b class="money-num">${fmt.currency(expectedIncome)}</b></span>
+        <span>Entra no mês <b class="money-num">${fmt.currency(expectedIncome)}</b></span>
         <span><i class="sd-dot sd-bg-paid"></i>Já paguei <b class="money-num">${fmt.currency(paidExpense)}</b></span>
         <span><i class="sd-dot sd-bg-pending"></i>Falta pagar <b class="money-num">${fmt.currency(pendingExpense)}</b></span>
+        ${positive ? `<span><i class="sd-dot sd-bg-in"></i>Sobra <b class="money-num">${fmt.currency(free)}</b></span>` : ''}
       </div>
 
+      ${_simpleActions()}
+    </section>`;
+}
+
+/** Gastei, Recebi e Ler cupom. */
+function _simpleActions() {
+  return `
       <div class="sd-actions">
         <button type="button" class="sd-btn sd-btn-out" data-action="quick-entry" data-type="expense"><span aria-hidden="true">−</span> Gastei</button>
         <button type="button" class="sd-btn sd-btn-in" data-action="quick-entry" data-type="income"><span aria-hidden="true">+</span> Recebi</button>
         <button type="button" class="sd-btn sd-btn-ghost" data-action="open-scanner" title="Ler o QR Code do cupom fiscal">📷 Ler cupom</button>
+      </div>`;
+}
+
+/** Destaque dos filhos: quanto têm e quanto já gastaram, sem previsão nem alarme de adulto. */
+function _simpleChildHero({ paidIncome, paidExpense, pendingExpense }, accounts) {
+  const money = accounts.filter(a => a.type !== 'credit');
+  const balance = money.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
+  const careful = pendingExpense > balance || paidExpense > paidIncome;
+  const status = money.length && !careful ? SIMPLE_STATUS.safe : SIMPLE_STATUS.warning;
+  return `
+    <section class="sd-card sd-hero sd-hero-${status.cls}" aria-label="Seu dinheiro">
+      <div class="sd-hero-top"><span class="sd-status sd-status-${status.cls}">${status.icon} ${status.label}</span></div>
+      <div class="sd-hero-question">${money.length ? 'Você tem' : 'Você já gastou este mês'}</div>
+      <div class="sd-hero-value money-num">${fmt.currency(money.length ? balance : paidExpense)}</div>
+      <div class="sd-hero-sub">
+        ${money.length ? `Já gastou <strong class="money-num">${fmt.currency(paidExpense)}</strong> este mês.` : 'Peça a um responsável para cadastrar sua carteira e ver quanto você tem.'}
+        ${pendingExpense > 0 ? ` Ainda falta pagar <strong class="money-num">${fmt.currency(pendingExpense)}</strong>.` : ''}
+        ${paidExpense > paidIncome ? '<br>Você gastou mais do que recebeu este mês. Que tal esperar um pouco antes da próxima compra?' : ''}
       </div>
+      ${_simpleActions()}
     </section>`;
 }
 
@@ -125,7 +167,7 @@ function _simpleTodo({ summary, unpaidBills, openInvoices, potentialDuplicates }
   const in7Str = fmt.dateDb(in7);
 
   const invoiceItems = openInvoices.map(inv => ({
-    _invoice: true,
+    _invoice: inv.id,
     description: `Fatura do ${inv.card_name || 'cartão'}`,
     amount: Number(inv.amount) || 0,
     date: inv.due_date,
@@ -154,7 +196,7 @@ function _simpleTodo({ summary, unpaidBills, openInvoices, potentialDuplicates }
           <span class="sd-todo-when">${when}</span>
         </span>
         <span class="sd-todo-amt money-num">${fmt.currency(b.amount)}</span>
-        <button type="button" class="sd-pay" data-action="navigate" data-page="recurring" title="Abre Contas & Gastos, em Faturas dos cartões">Pagar</button>
+        <button type="button" class="sd-pay btn-dash-pay-invoice" data-invoice-id="${H(b._invoice)}">Pagar fatura</button>
       </li>`;
     }
     return `
@@ -170,13 +212,11 @@ function _simpleTodo({ summary, unpaidBills, openInvoices, potentialDuplicates }
       </li>`;
   };
 
-  const extras = [];
-  if (overdue.length) {
-    extras.push(`<button type="button" class="sd-todo-extra warn" id="pill-overdue">⚠️ ${overdue.length} conta${overdue.length > 1 ? 's' : ''} de meses anteriores em aberto · <b class="money-num">${fmt.currency(overdueTotal)}</b></button>`);
-  }
-  if (dupCount) {
-    extras.push(`<button type="button" class="sd-todo-extra" id="pill-dedup">🛡️ ${dupCount} lançamento${dupCount > 1 ? 's' : ''} parece${dupCount > 1 ? 'm' : ''} repetido${dupCount > 1 ? 's' : ''} · revisar</button>`);
-  }
+  const overdueBox = overdue.length ? `
+      <div class="sd-overdue">
+        <span>⚠️ Você tem ${overdue.length} conta${overdue.length > 1 ? 's' : ''} de outros meses sem pagar: <b class="money-num">${fmt.currency(overdueTotal)}</b>. Pague primeiro, para não crescer com juros.</span>
+        <button type="button" class="sd-pay" data-open-overdue>Ver e pagar</button>
+      </div>` : '';
 
   return `
     <section class="sd-card sd-todo" aria-label="Para fazer agora">
@@ -187,11 +227,12 @@ function _simpleTodo({ summary, unpaidBills, openInvoices, potentialDuplicates }
         </div>
         <button type="button" class="sd-link" data-action="navigate" data-page="recurring">Ver todas</button>
       </div>
+      ${overdueBox}
       ${shown.length
         ? `<ul class="sd-todo-list">${shown.map(row).join('')}</ul>`
-        : `<div class="sd-empty">✅ <strong>Tudo em dia!</strong><br>Nenhuma conta aberta neste mês.</div>`}
+        : `<div class="sd-empty">✅ <strong>Tudo em dia!</strong><br>Nenhuma conta para pagar neste mês.</div>`}
       ${rest > 0 ? `<button type="button" class="sd-link sd-more" data-action="navigate" data-page="recurring">+ ${rest} outra${rest > 1 ? 's' : ''} conta${rest > 1 ? 's' : ''} no mês</button>` : ''}
-      ${extras.length ? `<div class="sd-todo-extras">${extras.join('')}</div>` : ''}
+      ${dupCount ? `<div class="sd-todo-extras"><button type="button" class="sd-todo-extra" id="pill-dedup">🔍 ${dupCount === 1 ? '1 lançamento parece repetido' : `${dupCount} lançamentos parecem repetidos`} · conferir</button></div>` : ''}
     </section>`;
 }
 
@@ -215,7 +256,7 @@ function _simpleAccountsStrip(summary) {
       value = Number(acc.balance) || 0; label = 'Saldo hoje'; neg = value < 0;
     }
     return `
-      <button type="button" class="sd-acc wallet-card-clickable" data-is-credit="${isCard ? 1 : 0}" data-acc-id="${H(acc.id)}" data-bank-color="${H(b.color)}" data-acc-name="${escapeHtml(acc.name)}">
+      <button type="button" class="sd-acc" data-acc-id="${H(acc.id)}" title="${isCard ? 'Ver as compras deste cartão' : 'Ver o extrato desta conta'}" ${State.permissions?.allow_accounts === 0 ? 'disabled' : ''}>
         <span class="sd-acc-logo" style="background:${H(b.color)}">${H(b.abbr)}</span>
         <span class="sd-acc-text">
           <span class="sd-acc-name">${escapeHtml(acc.name)}${owner ? ` <small>· ${escapeHtml(owner)}</small>` : ''}</span>
@@ -230,50 +271,121 @@ function _simpleAccountsStrip(summary) {
       <div class="sd-card-head">
         <div>
           <div class="sd-card-title">Onde está o dinheiro</div>
-          <div class="sd-muted">Somando as contas: <b class="money-num">${fmt.currency(totalMoney)}</b>${cards.length ? ` · ${cards.length} cartão${cards.length > 1 ? 'ões' : ''}` : ''}</div>
+          <div class="sd-muted">Somando as contas: <b class="money-num">${fmt.currency(totalMoney)}</b>${cards.length ? ` · ${cards.length} ${cards.length > 1 ? 'cartões' : 'cartão'}` : ''}</div>
         </div>
-        <button type="button" class="sd-link" data-action="navigate" data-page="accounts">Gerenciar</button>
+        <button type="button" class="sd-link" data-action="navigate" data-page="accounts">Ver bancos</button>
       </div>
       <div class="sd-acc-row">${[...money, ...cards].map(item).join('')}</div>
     </section>`;
 }
 
-function _simpleWhereMoneyWent(txs) {
+/** Soma os gastos (ou entradas) do mês por tipo, do maior para o menor. */
+function _spendingByCategory(txs, type = 'expense') {
   const totals = {};
-  let total = 0;
   for (const t of txs) {
-    if (t.type !== 'expense') continue;
-    const amt = Number(t.amount) || 0;
-    if (amt <= 0) continue;
-    total += amt;
-    const key = t.category_name || 'Outros';
-    if (!totals[key]) totals[key] = { name: key, icon: t.category_icon || '💸', color: t.category_color || '#10b981', amount: 0 };
-    totals[key].amount += amt;
+    const amount = Number(t.amount) || 0;
+    if (t.type !== type || amount <= 0) continue;
+    const name = t.category_name || 'Outros';
+    totals[name] = totals[name] || { name, icon: t.category_icon || '💸', color: t.category_color || '#10b981', amount: 0, items: [] };
+    totals[name].amount += amount;
+    totals[name].items.push(t);
   }
-  const top = Object.values(totals).sort((a, b) => b.amount - a.amount).slice(0, 5);
-  const biggest = top[0];
+  return Object.values(totals).sort((a, b) => b.amount - a.amount);
+}
+
+/** Uma sugestão curta com o motivo e o botão para a tela certa. A regra fica em FinancialCoach.suggest(). */
+function _simpleNextStep({ coach, budgets, topCategory, bills }) {
+  const today = fmt.dateDb(new Date());
+  const late = bills.filter(b => {
+    const due = String(b.due_date || b.date || '').split(' ')[0];
+    return due && due < today;
+  });
+  const step = FinancialCoach.suggest({
+    coach, budgets, topCategory,
+    late: { count: late.length, total: late.reduce((sum, b) => sum + (Number(b.amount) || 0), 0) },
+    isChild: State.user.profile_type > 2,
+    canOpen: page => State.permissions?.['allow_' + page] !== 0,
+  });
+  if (!step) return '';
+
+  const target = step.category ? `data-spending-category="${H(step.category)}"`
+    : `data-action="navigate" data-page="${step.page}"`;
+  return `
+    <section class="sd-card sd-next" aria-label="Próximo passo">
+      <span class="sd-next-icon" aria-hidden="true">${step.icon}</span>
+      <div class="sd-next-text">
+        <div class="sd-card-title">Próximo passo</div>
+        <p>${escapeHtml(step.text)}</p>
+      </div>
+      ${step.button ? `<button type="button" class="sd-btn sd-btn-ghost" ${target}>${step.button}</button>` : ''}
+    </section>`;
+}
+
+function _simpleWhereMoneyWent(spending) {
+  const VISIBLE = 5;
+  const total = spending.reduce((sum, cat) => sum + cat.amount, 0);
+  const share = cat => Math.round((cat.amount / total) * 100);
 
   return `
     <section class="sd-card" aria-label="Para onde foi o dinheiro">
       <div class="sd-card-head">
         <div>
           <div class="sd-card-title">Para onde foi o dinheiro</div>
-          <div class="sd-muted">${biggest ? `O que mais pesou foi <b>${escapeHtml(biggest.name)}</b> (${total > 0 ? Math.round((biggest.amount / total) * 100) : 0}% dos gastos)` : 'Os maiores gastos do mês aparecem aqui'}</div>
+          <div class="sd-muted">${spending.length
+            ? `De cada R$ 100 gastos, R$ ${share(spending[0])} são de <b>${escapeHtml(spending[0].name)}</b>. Toque em um tipo para ver os gastos.`
+            : 'Os maiores gastos do mês aparecem aqui'}</div>
         </div>
         <button type="button" class="sd-link" data-action="navigate" data-page="budget">Limites</button>
       </div>
-      ${top.length ? `<ul class="sd-cats">${top.map(cat => {
-        const share = total > 0 ? Math.round((cat.amount / total) * 100) : 0;
-        return `
-          <li class="sd-cat">
-            <span class="sd-cat-icon" style="background:${H(cat.color)}22">${H(cat.icon)}</span>
-            <span class="sd-cat-body">
-              <span class="sd-cat-line"><span class="sd-cat-name">${escapeHtml(cat.name)}</span><b class="money-num">${fmt.currency(cat.amount)}</b></span>
-              <span class="sd-bar"><span style="width:${share}%;background:${H(cat.color)}"></span></span>
-            </span>
-          </li>`;
-      }).join('')}</ul>` : '<div class="sd-empty">Nenhum gasto lançado neste mês ainda.</div>'}
+      ${spending.length ? `<ul class="sd-cats">${spending.map((cat, i) => `
+          <li ${i >= VISIBLE ? 'hidden' : ''}>
+            <button type="button" class="sd-cat" data-spending-category="${H(cat.name)}">
+              <span class="sd-cat-icon" style="background:${H(cat.color)}22">${H(cat.icon)}</span>
+              <span class="sd-cat-body">
+                <span class="sd-cat-line"><span class="sd-cat-name">${escapeHtml(cat.name)}</span><b class="money-num">${fmt.currency(cat.amount)}</b></span>
+                <span class="sd-bar"><span style="width:${share(cat)}%;background:${H(cat.color)}"></span></span>
+              </span>
+              <span class="sd-cat-go" aria-hidden="true">›</span>
+            </button>
+          </li>`).join('')}</ul>
+        ${spending.length > VISIBLE ? `<button type="button" class="sd-link sd-more" id="sd-more-cats">Ver mais ${spending.length - VISIBLE}</button>` : ''}`
+        : '<div class="sd-empty">Nenhum gasto lançado neste mês ainda.</div>'}
     </section>`;
+}
+
+/** Os gastos de um tipo no mês, com a mesma soma da barra do Início e, se houver, o limite combinado. */
+function openCategorySpendingModal(name, txs, budgets, type = 'expense') {
+  const cat = _spendingByCategory(txs, type).find(c => c.name === name);
+  const budget = budgets.find(b => b.category_name === name && Number(b.amount) > 0);
+  const items = (cat?.items || []).sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+  const canOpenItem = State.permissions?.allow_recurring !== 0;
+
+  let limitText = '';
+  if (budget) {
+    const left = Number(budget.amount) - (Number(budget.spent) || 0);
+    limitText = `Limite combinado: <b class="money-num">${fmt.currency(budget.amount)}</b>. Contando o que já foi pago, ${left >= 0 ? 'ainda restam' : 'passou'} <b class="money-num">${fmt.currency(Math.abs(left))}</b>.`;
+  }
+
+  Modal.open(`${name} em ${fmt.monthYear(State.currentMonth, State.currentYear)}`, `
+    <div class="cat-spend">
+      <div class="cat-spend-total">${items.length} ${type === 'income' ? (items.length === 1 ? 'entrada' : 'entradas') : (items.length === 1 ? 'gasto' : 'gastos')}, somando <b class="money-num">${fmt.currency(cat?.amount || 0)}</b></div>
+      ${limitText ? `<p class="cat-spend-limit">${limitText}</p>` : ''}
+      ${items.length ? `<ul>${items.map(t => `
+        <li><button type="button" class="cat-spend-item" data-tx-id="${H(t.id)}" data-rec-id="${H(t.recurring_item_id || '')}" ${canOpenItem ? '' : 'disabled'}>
+          <span class="cat-spend-text">
+            <strong>${escapeHtml(t.description || name)}</strong>
+            <small>${[fmt.date(t.date), t.account_name, t.user_name && String(t.user_name).split(' ')[0]].filter(Boolean).map(H).join(' · ')}</small>
+          </span>
+          <span class="cat-spend-side"><b class="money-num">${fmt.currency(t.amount)}</b><small>${type === 'income' ? (t.is_paid ? 'Recebido' : 'A receber') : (t.is_paid ? 'Pago' : 'Falta pagar')}</small></span>
+        </button></li>`).join('')}</ul>` : '<p>Nada deste tipo no mês.</p>'}
+    </div>`);
+
+  document.querySelectorAll('.cat-spend-item').forEach(btn => {
+    btn.onclick = () => {
+      Modal.close();
+      goToTransaction({ recurringId: btn.dataset.recId, txId: btn.dataset.txId, type });
+    };
+  });
 }
 
 function _simpleMonthCompare(monthly) {

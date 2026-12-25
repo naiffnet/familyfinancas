@@ -89,13 +89,13 @@
     margin-bottom: 14px;
   }
   .qe-amount-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
   }
   .qe-cats-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -117,7 +117,7 @@
     background: var(--bg-raised);
     border: 1px solid var(--border);
     cursor: pointer;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
     transition: all 0.15s ease;
@@ -136,7 +136,7 @@
   }
   .qe-field label {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     margin-bottom: 4px;
@@ -153,8 +153,7 @@
     color: #ffffff;
     cursor: pointer;
   }
-  .submit-expense { background: linear-gradient(135deg, #ef4444, #dc2626); }
-  .submit-income  { background: linear-gradient(135deg, #10b981, #059669); }
+  .quick-entry-submit { background: linear-gradient(135deg, #10b981, #059669); }
 }
 
 /* ── Vale no PC e no celular ── */
@@ -166,7 +165,7 @@
   border: none;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-align: center;
   cursor: pointer;
@@ -175,6 +174,12 @@
 .qe-advanced-link:hover {
   color: var(--accent);
 }
+
+.qe-cat-name { text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+.qe-cats-note { margin: 6px 4px 8px; font-size: 13px; color: var(--text-secondary); }
+.qe-amount-error { font-size: 14px; font-weight: 700; color: var(--danger); }
+
+.qe-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--warning); border-radius: 12px; background: var(--warning-dim); font-size: 14px; color: var(--text-primary); }
 
 /* Parcelas */
 .qe-installments-row { display: flex !important; align-items: flex-end; gap: 10px; }

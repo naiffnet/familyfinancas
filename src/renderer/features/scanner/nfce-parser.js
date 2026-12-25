@@ -83,7 +83,11 @@ const UTILITIES_BY_TEXT = [
 const NOT_MERCHANT_TERMS = ['UNIDADE CONSUMIDORA', 'REFERÊNCIA', 'REFERENCIA', 'AGÊNCIA', 'AGENCIA', 'CÓDIGO', 'CODIGO', 'NOTA FISCAL', 'DANFE', 'DOCUMENTO AUXILIAR', 'EXTRATO', 'CONSUMIDOR', 'VALOR A PAGAR', 'TOTAL A PAGAR', 'FATURA DE ENERGIA', 'VIA DO CONSUMIDOR', 'EMISSÃO', 'EMISSAO', 'CHAVE DE ACESSO', 'CHAVE DE CONSULTA', 'PROTOCOLO', 'INFORMAÇÕES FISCAIS', 'ESTADO DO RIO GRANDE DO SUL', 'SECRETARIA DA FAZENDA'];
 
 // ── Utilitários ────────────────────────
-const todayUtcDate = () => new Date().toISOString().split('T')[0];
+// Data do próprio aparelho (em UTC viraria o dia seguinte depois das 21h)
+const todayLocalDate = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
 const onlyDigits = (str) => str.replace(/[^0-9]/g, '');
 const withInvoiceNumber = (name, nNF) => `${name}${nNF ? ` (#${nNF})` : ''}`;
 const merchantByCnpj = (cnpj) => MERCHANTS_BY_CNPJ_ROOT[onlyDigits(cnpj).substring(0, 8)];
@@ -132,7 +136,7 @@ function applyAccessKey(entry, key) {
 /** Sem data no documento: usa o vencimento, o dia 1º da competência ou, na competência atual, hoje. */
 function fillMissingDate(entry) {
   if (entry.date) return;
-  const today = todayUtcDate();
+  const today = todayLocalDate();
   const thisMonth = today.slice(0, 7);
   entry.date = entry.dueDate || (entry.competence && entry.competence !== thisMonth ? `${entry.competence}-01` : today);
   entry.competence = entry.competence || thisMonth;
@@ -240,7 +244,7 @@ function findPixInText(fullText) {
 function parsePixCode(text) {
   const pix = parsePixPayload(text);
   if (!pix) return null;
-  const today = todayUtcDate();
+  const today = todayLocalDate();
   return {
     type: 'expense', amount: pix.amount, date: today, competence: today.slice(0, 7),
     description: pix.receiver ? `PIX para ${pix.receiver}` : 'Pagamento PIX', suggestedCategory: 'Moradia',
@@ -264,7 +268,7 @@ function parseBoletoCode(text) {
     const cents = parseInt(digits.substring(4, 15), 10);
     if (cents > 0 && cents < 99999999) amount = cents / 100;
   }
-  const today = todayUtcDate();
+  const today = todayLocalDate();
   return {
     type: 'expense', amount, date: today, competence: today.slice(0, 7),
     description: isUtility ? 'Fatura de Concessionária' : 'Pagamento de Boleto',

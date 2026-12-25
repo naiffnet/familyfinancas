@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const SessionRepository = require('./session-repo');
 const { performAutoDailyBackup } = require('./autoBackup');
+const { currentActor } = require('./actor-context');
 const { roundMoney } = require('../helpers/money');
 const {
   getCardBillingCycle,
@@ -83,9 +84,15 @@ class DbCore {
     runMigrations(this.db);
     repairLegacyShiftedPayments(this.db);
     seedDefaultData(this.db);
+    this.protectStoredPersonalData();
     this.cleanDuplicateCategories();
     this.generateMonthlyRecurrences();
     performAutoDailyBackup(this.db, this.dbPath);
+    // Servidor ligado direto: sem isto a cópia só sairia ao reiniciar, e as antigas nunca seriam trocadas
+    if (!this._backupTimer) {
+      this._backupTimer = setInterval(() => performAutoDailyBackup(this.db, this.dbPath), 6 * 60 * 60 * 1000);
+      this._backupTimer.unref();
+    }
   }
 
   createSession(user) {
@@ -290,8 +297,21 @@ class DbCore {
     generateMonthlyRecurrences(this.db, month, year);
   }
 
+  /** Dentro de um pedido, quem assina o registro é a pessoa da sessão, nunca o id que veio nele. */
   logAudit(payload) {
-    logAuditRecord(this.db, payload);
+    const actor = currentActor();
+    if (!actor) {
+      logAuditRecord(this.db, payload);
+      return;
+    }
+    const target = payload.userId && this.db.prepare('SELECT family_id FROM users WHERE id = ?').get(payload.userId);
+    logAuditRecord(this.db, {
+      ...payload,
+      userId: actor.userId,
+      userName: null,
+      familyId: payload.familyId || (target ? target.family_id : actor.familyId),
+      ipAddress: actor.ip,
+    });
   }
 
   getAuditLogs(filters = {}) {

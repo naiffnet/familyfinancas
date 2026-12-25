@@ -112,7 +112,7 @@ function hubEditFormHtml(acc, users) {
           </div>
         </div>
 
-        <details class="ah-extra" ${(acc.overdraft_limit || acc.banricompras_limit || acc.credit_minuto_limit) ? 'open' : ''}>
+        <details class="more-options" ${(acc.overdraft_limit || acc.banricompras_limit || acc.credit_minuto_limit) ? 'open' : ''}>
           <summary>Limites extras do banco (opcional)</summary>
           <div class="form-row form-row-3">
             <div class="form-group">

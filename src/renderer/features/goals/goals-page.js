@@ -8,7 +8,7 @@ const GOAL_TYPES_SIMPLE = {
   emergency_fund: { label: '🛡️ Reserva para emergências' },
   dream: { label: '✨ Sonho ou viagem' },
   purchase: { label: '🚗 Compra grande' },
-  debt_payoff: { label: '💳 Quitar dívida' },
+  debt_payoff: { label: '💳 Pagar dívida' },
   investment: { label: '📈 Investimento' }
 };
 
@@ -18,6 +18,13 @@ const GOAL_STARTERS = [
   { name: 'Viagem da família', goal_type: 'dream', icon: '✈️', color: '#f59e0b' },
   { name: 'Carro ou moto', goal_type: 'purchase', icon: '🚗', color: '#ec4899' },
   { name: 'Reforma da casa', goal_type: 'purchase', icon: '🏠', color: '#10b981' }
+];
+
+const CHILD_GOAL_STARTERS = [
+  { name: 'Jogo', goal_type: 'purchase', icon: '🎮', color: '#8b5cf6' },
+  { name: 'Celular', goal_type: 'purchase', icon: '📱', color: '#3b82f6' },
+  { name: 'Passeio', goal_type: 'dream', icon: '🏖️', color: '#f59e0b' },
+  { name: 'Presente', goal_type: 'purchase', icon: '🎁', color: '#ec4899' }
 ];
 
 function _goalDeadlineText(g) {
@@ -84,7 +91,7 @@ function _goalSummary(goals) {
       <div class="gs-sum-item"><span>Falta juntar</span><b class="money-num">${fmt.currency(missing)}</b></div>
       <div class="gs-sum-item"><span>Separar por mês</span><b class="money-num">${fmt.currency(perMonth)}</b></div>
       <p class="gs-sum-caption">${active.length
-        ? `${active.length} ${active.length === 1 ? 'cofrinho em andamento' : 'cofrinhos em andamento'}${doneCount ? ` e ${doneCount} já ${doneCount === 1 ? 'conseguido' : 'conseguidos'} 🎉` : ''}. ${perMonth > 0 ? 'Separe esse valor logo que o salário cair, antes de gastar.' : ''}`
+        ? `${active.length} ${active.length === 1 ? 'cofrinho em andamento' : 'cofrinhos em andamento'}${doneCount ? ` e ${doneCount} já ${doneCount === 1 ? 'conseguido' : 'conseguidos'} 🎉` : ''}. ${perMonth > 0 ? 'Separe esse valor logo que o dinheiro entrar, antes de gastar.' : ''}`
         : 'Todos os cofrinhos chegaram lá! 🎉 Que tal criar o próximo sonho?'}</p>
     </section>`;
 }
@@ -93,7 +100,9 @@ async function renderGoals() {
   const page = document.getElementById('page-goals');
   const goals = await window.api.goals.getSimulations(State.user.id);
   const list = Array.isArray(goals) ? goals : [];
-  const hasEmergency = list.some(g => g.goal_type === 'emergency_fund' || /reserva|emerg[eê]ncia/i.test(g.name || ''));
+  const isChild = State.user.profile_type > 2;
+  const starterList = isChild ? CHILD_GOAL_STARTERS : GOAL_STARTERS;
+  const hasEmergency = isChild || list.some(g => g.goal_type === 'emergency_fund' || /reserva|emerg[eê]ncia/i.test(g.name || ''));
 
   const starters = (items) => `
     <div class="gs-starters">
@@ -111,9 +120,9 @@ async function renderGoals() {
     ${list.length === 0 ? `
       <div class="gs-empty">
         <div class="gs-empty-icon" aria-hidden="true">🐷</div>
-        <div class="gs-empty-title">Para o que a família quer juntar dinheiro?</div>
+        <div class="gs-empty-title">${isChild ? 'O que você quer comprar?' : 'Para o que a família quer juntar dinheiro?'}</div>
         <p>Escolha um começo rápido ou crie o seu. Você diz quanto quer juntar e até quando; o app calcula quanto guardar por mês.</p>
-        ${starters(GOAL_STARTERS)}
+        ${starters(starterList)}
         <button type="button" class="btn btn-secondary" id="btn-new-goal-empty">+ Criar outro cofrinho</button>
       </div>` : `
       ${_goalSummary(list)}
@@ -128,7 +137,7 @@ async function renderGoals() {
   const btnNewGoalEmpty = page.querySelector('#btn-new-goal-empty');
   if (btnNewGoalEmpty) btnNewGoalEmpty.onclick = () => openGoalModal(null);
   page.querySelectorAll('.gs-starter').forEach(btn => {
-    btn.onclick = () => openGoalModal(null, GOAL_STARTERS[Number(btn.dataset.starter)] || null);
+    btn.onclick = () => openGoalModal(null, starterList[Number(btn.dataset.starter)] || null);
   });
   page.querySelectorAll('.goal-deposit').forEach(btn => { btn.onclick = () => openGoalDepositModal(parseInt(btn.dataset.id), list); });
   page.querySelectorAll('.goal-edit').forEach(btn => { btn.onclick = () => openGoalModal(list.find(g => g.id === parseInt(btn.dataset.id))); });
@@ -159,19 +168,17 @@ function openGoalModal(goal, preset = null) {
       <div class="form-group"><label for="goal-deadline">Até quando? <small>(opcional)</small></label><input type="date" id="goal-deadline" value="${H(base.deadline || '')}"></div>
     </div>
 
-    <div class="form-group"><label for="goal-type">Tipo</label><select id="goal-type">${typeOptions}</select></div>
-
-    <details class="gs-more" ${base.yield_rate ? 'open' : ''}>
-      <summary>O dinheiro rende? <small>(opcional)</small></summary>
-      <div class="form-group" style="margin-top:10px">
-        <label for="goal-yield">Quanto rende por ano (%)</label>
+    <details class="more-options" ${base.yield_rate ? 'open' : ''}>
+      <summary>Mais opções</summary>
+      <div class="form-group"><label for="goal-type">Tipo de cofrinho</label><select id="goal-type">${typeOptions}</select></div>
+      <div class="form-group">
+        <label for="goal-yield">O dinheiro rende? Quanto por ano (%)</label>
         <input type="number" id="goal-yield" step="0.1" min="0" inputmode="decimal" placeholder="Ex: 6" value="${H(base.yield_rate || '')}">
         <small style="display:block;margin-top:6px;color:var(--text-muted)">Se o dinheiro fica na poupança ou numa conta que rende, coloque o % ao ano que o banco informa. Se não souber, deixe em branco.</small>
       </div>
-    </details>
-
-    <div class="form-group"><label>Ícone</label><div class="icon-picker" id="goal-icon-picker">${['🎯','🛡️','✈️','🚗','🏠','💊','📚','💍','🎓','🏖️','💻','🎸','🌍','📱','🐕','📈'].map(i => `<button type="button" class="icon-btn ${icon === i ? 'selected' : ''}" data-icon="${i}">${i}</button>`).join('')}</div></div>
+      <div class="form-group"><label>Desenho</label><div class="icon-picker" id="goal-icon-picker">${['🎯','🛡️','✈️','🚗','🏠','💊','📚','💍','🎓','🏖️','💻','🎸','🌍','📱','🐕','📈'].map(i => `<button type="button" class="icon-btn ${icon === i ? 'selected' : ''}" data-icon="${i}">${i}</button>`).join('')}</div></div>
     <div class="form-group"><label>Cor</label><div class="color-picker" id="goal-color-picker">${colorSwatchesHtml(color)}</div></div>
+    </details>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="goal-cancel">Cancelar</button>
       <button class="btn btn-primary" id="goal-save">${isEdit ? 'Salvar' : 'Criar cofrinho'}</button>
@@ -228,6 +235,7 @@ function openGoalDepositModal(goalId, goals) {
       <input type="number" id="dep-amount" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="${H(suggestion ? suggestion.toFixed(2) : '')}" autofocus>
       ${suggestion ? `<small style="display:block;margin-top:6px;color:var(--text-muted)">Sugestão do mês: ${fmt.currency(suggestion)}</small>` : ''}
     </div>
+    <p class="more-options-hint">Aqui você só anota o que separou. O saldo da conta não muda.</p>
     <div class="form-group"><label for="dep-note">Anotação <small>(opcional)</small></label><input type="text" id="dep-note" placeholder="Ex: Separei do salário"></div>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="dep-cancel">Cancelar</button>

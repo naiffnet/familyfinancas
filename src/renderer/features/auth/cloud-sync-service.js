@@ -30,11 +30,11 @@ const CloudSyncService = (() => {
 
     if (window.api.isElectron) {
       updateSyncUIStatus();
-      notify('Modo Desktop ativo: seus dados já estão salvos diretamente no banco SQLite local.', 'info');
+      notify('Seus dados já estão salvos neste computador.', 'info');
       return { success: true, noop: true, reason: 'local-desktop' };
     }
     if (!navigator.onLine) {
-      notify('Dispositivo offline. As alterações serão salvas localmente.', 'info');
+      notify('Sem internet agora. Tente de novo quando a conexão voltar.', 'info');
       updateSyncUIStatus();
       return { success: false, reason: 'offline' };
     }
@@ -58,7 +58,7 @@ const CloudSyncService = (() => {
           const status = await window.api.sync.getStatus(request);
           if (status && !status.hasChanges) {
             setLastSyncTimestamp(status.serverTime);
-            notify('Tudo atualizado com a nuvem (sem novas alterações).', 'info');
+            notify('Tudo salvo na internet.', 'info');
             return { success: true, changesApplied: 0, noop: true };
           }
         } catch (e) {
@@ -78,14 +78,14 @@ const CloudSyncService = (() => {
         + (result.serverChanges?.recurring?.length || 0)
         + (result.serverChanges?.accounts?.length || 0);
       notify(received > 0
-        ? `Sincronizado com a nuvem com sucesso! (${received} registros)`
-        : 'Sincronização com a nuvem concluída!', 'success');
+        ? 'Pronto! Chegaram novidades da família.'
+        : 'Tudo salvo na internet.', 'success');
 
-      if (received > 0 && MobileShell.isMobile) renderMobileAppDashboard(document.getElementById('page-dashboard'));
+      if (received > 0 && MobileShell.isMobile && State.currentPage === 'dashboard') renderDashboard();
       return { success: true, result };
     } catch (err) {
       console.warn('[CloudSync] Erro na sincronização:', err);
-      notify('Não foi possível sincronizar no momento. Dados mantidos localmente.', 'warning');
+      notify('Não deu para atualizar agora. Tente de novo daqui a pouco.', 'warning');
       return { success: false, error: err.message };
     } finally {
       _isSyncing = false;

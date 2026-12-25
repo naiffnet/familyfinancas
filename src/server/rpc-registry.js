@@ -3,6 +3,8 @@
  * Compilador unificado de domínios RPC.
  * Garante em tempo de inicialização que nenhuma rota não-pública fique sem política de autorização.
  */
+const { createAccessGate } = require('./access-gate');
+const { runAsActor } = require('../database/core/actor-context');
 const { PUBLIC_CHANNELS, isSameFamilyUser, isSystemAdminSession } = require('./security');
 const createIdentityRpc = require('./domains/identity.rpc');
 const createLedgerRpc = require('./domains/ledger.rpc');
@@ -59,6 +61,7 @@ function createRpcRegistry(db) {
   const handlers = {};
   const ownershipChecks = {};
   const argScopers = {};
+  const passesGate = createAccessGate(db);
 
   for (const [channel, spec] of Object.entries(domainSpecs)) {
     if (!spec || typeof spec.handler !== 'function') {
@@ -77,7 +80,8 @@ function createRpcRegistry(db) {
 
     const checkFn = compileAccessPolicy(db, channel, spec);
     if (checkFn) {
-      ownershipChecks[channel] = checkFn;
+      // A trava central confere todos os ids do pedido; a política do canal decide o resto.
+      ownershipChecks[channel] = (session, ...args) => passesGate(channel, session, args) && !!checkFn(session, ...args);
     } else {
       PUBLIC_CHANNELS.add(channel);
     }
@@ -116,4 +120,5 @@ module.exports = {
   buildHandlers,
   createOwnershipChecks,
   applyArgScope,
+  runAsActor,
 };

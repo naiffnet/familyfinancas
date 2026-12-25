@@ -21,11 +21,8 @@ const MobileShell = {
     document.body.classList.toggle('is-electron-env', isElectronApp);
     document.body.classList.toggle('is-web-env', !isElectronApp);
 
-    const userAgentMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    const screenMobile = window.matchMedia('(max-width: 768px)').matches;
-    const touchPointer = window.matchMedia('(pointer: coarse)').matches;
-
-    this.isMobile = userAgentMobile || screenMobile || (touchPointer && window.innerWidth <= 900);
+    // Só a largura decide, igual ao CSS: um tablet deitado com tela de celular ficava sem estilo
+    this.isMobile = window.matchMedia('(max-width: 768px)').matches;
     document.body.classList.toggle('is-mobile-env', this.isMobile);
     document.documentElement.classList.toggle('is-mobile-env', this.isMobile);
   },

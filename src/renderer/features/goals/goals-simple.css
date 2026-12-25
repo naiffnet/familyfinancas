@@ -36,7 +36,7 @@
 #page-goals .gs-card-title { flex: 1; min-width: 0; }
 #page-goals .gs-card-name { font-size: 16px; font-weight: 800; color: var(--text-primary); overflow-wrap: break-word; }
 #page-goals .gs-card-type { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
-#page-goals .gs-chip { flex-shrink: 0; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--accent-dim); color: var(--accent-light); }
+#page-goals .gs-chip { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--accent-dim); color: var(--accent-light); }
 #page-goals .gs-card-amount { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 #page-goals .gs-card-amount b { font-size: 24px; font-weight: 800; color: var(--text-primary); }
 #page-goals .gs-card-amount span { font-size: 13px; color: var(--text-secondary); }
@@ -72,13 +72,11 @@
 #page-goals .gs-starters .gs-starter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Modal: opções extras */
-.gs-more { margin: 4px 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); }
-.gs-more summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
-.gs-more summary small, .modal label small { font-weight: 400; color: var(--text-muted); }
+.modal label small { font-weight: 400; color: var(--text-muted); }
 
 @media (max-width: 640px) {
   #page-goals .gs-summary { gap: 8px 10px; padding: 14px; }
-  #page-goals .gs-sum-item span { font-size: 11.5px; }
+  #page-goals .gs-sum-item span { font-size: 12px; }
   #page-goals .gs-sum-item b { font-size: 15px; }
   #page-goals .gs-grid { grid-template-columns: 1fr; }
 }

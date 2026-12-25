@@ -31,7 +31,7 @@ function maskPhone(phone) {
   return d.length >= 4 ? `(**) *****-${d.slice(-4)}` : '***';
 }
 
-/** Devolve uma cópia do usuário com CPF, e-mail e telefone mascarados. */
+/** Devolve uma cópia do usuário com CPF, e-mail e telefone mascarados e sem a data de nascimento. */
 function maskUserPii(user) {
   if (!user) return user;
   return {
@@ -39,6 +39,7 @@ function maskUserPii(user) {
     cpf: maskCpf(user.cpf),
     email: maskEmail(user.email),
     phone: maskPhone(user.phone),
+    birth_date: null,
   };
 }
 

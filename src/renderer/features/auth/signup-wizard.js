@@ -3,19 +3,19 @@
  * Cadastro de família e responsável em 3 passos (marcação em app.html, #signup-wizard-overlay).
  */
 const SIGNUP_STEPS = {
-  1: { fill: '0%',   subtitle: 'Passo 1: Seus dados pessoais de cadastro',  back: '← Cancelar', next: 'Avançar →' },
-  2: { fill: '50%',  subtitle: 'Passo 2: Contatos e grupo familiar',        back: '← Voltar',   next: 'Avançar →' },
-  3: { fill: '100%', subtitle: 'Passo 3: Credenciais de acesso seguro',     back: '← Voltar',   next: 'Criar Conta 🎉' },
+  1: { fill: '0%',   subtitle: 'Passo 1 de 3: quem é você',  back: '← Cancelar', next: 'Continuar' },
+  2: { fill: '50%',  subtitle: 'Passo 2 de 3: contato e família',        back: '← Voltar',   next: 'Continuar' },
+  3: { fill: '100%', subtitle: 'Passo 3 de 3: crie seu nome de usuário e senha',     back: '← Voltar',   next: 'Criar conta' },
 };
 
 // Índice = pontuação da senha (0 = campo vazio)
 const PASSWORD_LEVELS = [
-  { width: '0%',   color: '#ef4444', label: 'Muito fraca' },
-  { width: '20%',  color: '#ef4444', label: 'Muito fraca 🔴' },
-  { width: '40%',  color: '#f59e0b', label: 'Fraca 🟡' },
-  { width: '60%',  color: '#fbbf24', label: 'Média 🟡' },
-  { width: '80%',  color: '#34d399', label: 'Forte 🟢' },
-  { width: '100%', color: '#10b981', label: 'Excelente ⚡🟢' },
+  { width: '0%',   color: '#ef4444', label: '' },
+  { width: '20%',  color: '#ef4444', label: 'muito fácil de descobrir' },
+  { width: '40%',  color: '#f59e0b', label: 'fácil de descobrir' },
+  { width: '60%',  color: '#fbbf24', label: 'mais ou menos' },
+  { width: '80%',  color: '#34d399', label: 'boa' },
+  { width: '100%', color: '#10b981', label: 'ótima' },
 ];
 
 let currentSignUpStep = 1;
@@ -70,17 +70,17 @@ function readSignUpForm() {
 
 function submitPersonalStep(form, err) {
   if (!form.firstName || !form.lastName || !form.cpf || !form.birthDate) {
-    err.textContent = 'Por favor, preencha todos os campos pessoais';
+    err.textContent = 'Preencha todos os campos com *';
     return;
   }
-  if (form.cpf.length < 14) { err.textContent = 'Por favor, digite um CPF válido'; return; }
+  if (form.cpf.length < 14) { err.textContent = 'Confira o CPF'; return; }
   showSignUpStep(2);
 }
 
 async function submitContactStep(form, err, nextBtn) {
-  if (!form.email || !form.phone) { err.textContent = 'Por favor, preencha o E-mail e o Celular'; return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { err.textContent = 'Por favor, digite um e-mail válido'; return; }
-  if (form.phone.length < 14) { err.textContent = 'Por favor, digite um celular válido'; return; }
+  if (!form.email || !form.phone) { err.textContent = 'Preencha o e-mail e o celular'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { err.textContent = 'Confira o e-mail'; return; }
+  if (form.phone.length < 14) { err.textContent = 'Confira o celular, com o DDD'; return; }
 
   if (form.familyName) {
     try {
@@ -102,14 +102,14 @@ async function submitContactStep(form, err, nextBtn) {
 
 async function submitCredentialsStep(form, err, nextBtn) {
   if (!form.username || !form.password || !form.recoveryQuestion || !form.recoveryAnswer) {
-    err.textContent = 'Por favor, preencha todos os campos do Passo 3';
+    err.textContent = 'Preencha todos os campos com *';
     return;
   }
   if (!form.acceptedTerms) {
-    err.textContent = 'Você deve aceitar os Termos de Uso e Política de Privacidade para cadastrar-se';
+    err.textContent = 'Marque a caixinha dos Termos de Uso e da Política de Privacidade para continuar';
     return;
   }
-  if (form.password.length < 8) { err.textContent = 'A senha deve possuir no mínimo 8 caracteres'; return; }
+  if (form.password.length < 8) { err.textContent = 'A senha precisa ter 8 letras ou números, ou mais'; return; }
 
   nextBtn.disabled = true;
   nextBtn.textContent = 'Processando...';
@@ -127,14 +127,13 @@ async function submitCredentialsStep(form, err, nextBtn) {
     password: form.password,
     recovery_question: form.recoveryQuestion,
     recovery_answer: form.recoveryAnswer,
-    accepted_terms_timestamp: new Date().toISOString(),
-    accepted_terms_version: 1,
+    accepted_terms: form.acceptedTerms,
   });
   nextBtn.disabled = false;
   nextBtn.textContent = SIGNUP_STEPS[3].next;
   if (!r.success) { err.textContent = r.error; return; }
 
-  toast('Família e conta criadas com sucesso!');
+  toast('Pronto! Sua conta foi criada.');
   const overlay = document.getElementById('signup-wizard-overlay');
   overlay.classList.remove('active');
   // Espera a transição do CSS, a menos que o assistente tenha sido reaberto
@@ -187,7 +186,7 @@ document.getElementById('wiz-password').oninput = (e) => {
   const text = document.getElementById('wiz-pass-strength-text');
   bar.style.width = width;
   bar.style.backgroundColor = color;
-  text.textContent = `Força: ${label}`;
+  text.textContent = label ? `Senha ${label}` : '';
   text.style.color = color;
 };
 

@@ -16,6 +16,8 @@ function monthParamsOrCurrent(month, year) {
   return monthParams(month || now.getMonth() + 1, year || now.getFullYear());
 }
 
+const CLASS_BY_TYPE = { savings: 'cdb_di', wallet: 'cash' };
+
 module.exports = (Base) => class extends Base {
   getCashflow(userId, month, year) {
     if (month && year) {
@@ -118,17 +120,17 @@ module.exports = (Base) => class extends Base {
     const groups = [
       {
         id: 'essential',
-        name: 'Necessidades / Essenciais',
+        name: 'Contas básicas',
         targetPct: 50,
         targetAmount: round2(baseIncome * 0.50),
         spent: round2(essentialSpent),
         currentPct: round1(essentialPct),
         status: essentialPct <= 50 ? 'safe' : essentialPct <= 60 ? 'warning' : 'danger',
-        desc: 'Moradia, Alimentação básica, Saúde, Transporte e Educação'
+        desc: 'Moradia, comida, saúde, transporte e escola'
       },
       {
         id: 'lifestyle',
-        name: 'Desejos / Estilo de Vida',
+        name: 'Lazer e compras',
         targetPct: 30,
         targetAmount: round2(baseIncome * 0.30),
         spent: round2(lifestyleSpent),
@@ -138,30 +140,30 @@ module.exports = (Base) => class extends Base {
       },
       {
         id: 'financial',
-        name: 'Poupança, Metas & Futuro',
+        name: 'Guardar para o futuro',
         targetPct: 20,
         targetAmount: round2(baseIncome * 0.20),
         spent: round2(financialSpent),
         currentPct: round1(financialPct),
         status: financialPct >= 20 ? 'safe' : financialPct >= 10 ? 'warning' : 'danger',
-        desc: 'Aportes em Metas, Reserva de Emergência e Investimentos'
+        desc: 'Cofrinhos, reserva para emergências e aplicações'
       }
     ];
 
     let overallStatus = 'safe';
-    let diagnosis = 'Excelente equilíbrio orçamentário! Sua família está seguindo o padrão 50-30-20.';
+    let diagnosis = 'Muito bem! O dinheiro da família está bem dividido este mês.';
 
     if (essentialPct > 55) {
       overallStatus = 'warning';
-      diagnosis = `Os gastos essenciais (${essentialPct.toFixed(0)}%) estão acima dos 50% recomendados. Considere renegociar contratos fixos (energia, internet, aluguel).`;
+      diagnosis = `As contas básicas estão pesando: de cada R$ 100 que entram, R$ ${essentialPct.toFixed(0)} vão para elas. Veja se dá para baixar internet, celular ou algum plano.`;
     }
     if (lifestylePct > 35) {
       overallStatus = 'danger';
-      diagnosis = `Os gastos com estilo de vida (${lifestylePct.toFixed(0)}%) ultrapassaram o teto de 30%. Vale a pena revisar lazer e assinaturas supérfluas.`;
+      diagnosis = `Os gastos com lazer e compras estão altos: de cada R$ 100 que entram, R$ ${lifestylePct.toFixed(0)} vão para eles. Escolha um para diminuir este mês.`;
     }
     if (financialPct < 10) {
       if (overallStatus !== 'danger') overallStatus = 'warning';
-      diagnosis += ' A poupança para metas está abaixo de 10% da renda. Tente poupar um pouco mais no início do mês.';
+      diagnosis += ' Sobrou pouco para guardar. Tente separar um valor pequeno assim que o dinheiro entrar.';
     }
 
     return {
@@ -186,12 +188,12 @@ module.exports = (Base) => class extends Base {
     `).all(...scope.params);
 
     const classNames = {
-      checking: { name: 'Conta Corrente / Caixa', icon: '🏦', color: '#3b82f6' },
-      cash: { name: 'Dinheiro Físico', icon: '💵', color: '#10b981' },
-      cdb_di: { name: 'Renda Fixa / CDI / Poupança', icon: '🛡️', color: '#8b5cf6' },
-      stocks_fii: { name: 'Renda Variável / Ações / FIIs', icon: '📈', color: '#f59e0b' },
-      crypto: { name: 'Criptoativos', icon: '🪙', color: '#06b6d4' },
-      real_estate: { name: 'Bens / Imóveis / Patrimônio Físico', icon: '🏠', color: '#ec4899' }
+      checking: { name: 'Conta do banco', icon: '🏦', color: '#3b82f6' },
+      cash: { name: 'Dinheiro na mão', icon: '💵', color: '#10b981' },
+      cdb_di: { name: 'Poupança e aplicações seguras', icon: '🛡️', color: '#8b5cf6' },
+      stocks_fii: { name: 'Aplicações que sobem e descem', icon: '📈', color: '#f59e0b' },
+      crypto: { name: 'Moedas digitais', icon: '🪙', color: '#06b6d4' },
+      real_estate: { name: 'Casa, carro e outros bens', icon: '🏠', color: '#ec4899' }
     };
 
     const allocationMap = {};
@@ -200,13 +202,15 @@ module.exports = (Base) => class extends Base {
 
     for (const acc of accounts) {
       if (acc.type === 'credit') {
-        const invoiceSum = this.db.prepare(`SELECT SUM(amount) as total FROM invoices WHERE card_account_id=? AND is_paid=0`).get(acc.id);
-        totalLiabilities += (invoiceSum.total || 0);
+        // Mesmo valor do Início e de Bancos & Cartões: inclui faturas atrasadas e parcelas futuras
+        totalLiabilities += this._creditCardUsage(acc, monthParamsOrCurrent()).credit_used;
       } else {
         const bal = Number(acc.balance || 0);
         if (bal >= 0) {
           totalAssets += bal;
-          const aClass = acc.asset_class || 'checking';
+          // Sem classe escolhida (padrão 'checking'), vale o tipo da conta
+          const chosen = acc.asset_class || 'checking';
+          const aClass = chosen === 'checking' ? (CLASS_BY_TYPE[acc.type] || chosen) : chosen;
           allocationMap[aClass] = (allocationMap[aClass] || 0) + bal;
         } else {
           totalLiabilities += Math.abs(bal);
@@ -225,14 +229,14 @@ module.exports = (Base) => class extends Base {
       };
     }).filter(d => d.amount > 0);
 
-    let diversificationDiagnosis = 'Patrimônio distribuído com boa segurança.';
+    let diversificationDiagnosis = 'Seu dinheiro está bem dividido.';
     const cdbPct = distribution.find(d => d.key === 'cdb_di')?.percentage || 0;
     const checkingPct = distribution.find(d => d.key === 'checking')?.percentage || 0;
 
     if (checkingPct > 50) {
-      diversificationDiagnosis = 'Mais de 50% do patrimônio está parado em conta corrente. Considere aplicar em Renda Fixa ou CDI com liquidez diária.';
+      diversificationDiagnosis = 'Mais da metade do dinheiro está na conta do banco. Que tal separar uma parte num cofrinho para emergências?';
     } else if (cdbPct > 70) {
-      diversificationDiagnosis = 'Excelente perfil conservador! Mais de 70% do patrimônio alocado em segurança e liquidez.';
+      diversificationDiagnosis = 'A maior parte do dinheiro está em lugares seguros.';
     }
 
     return {
@@ -248,9 +252,12 @@ module.exports = (Base) => class extends Base {
     const user = this.db.prepare('SELECT family_id FROM users WHERE id = ?').get(userId);
     if (!user) return { members: [], settlements: [], totalIncome: 0, totalExpenses: 0, mode };
 
+    // Sem permissão para ver a família, a divisão mostra só a própria pessoa
+    const viewer = getViewerScope(this, userId);
+    const wholeFamily = viewer.kind !== 'own' && !!user.family_id;
     const members = this.db
-      .prepare(`SELECT id, name, username, avatar_color FROM users WHERE ${user.family_id ? 'family_id' : 'id'} = ?`)
-      .all(user.family_id || userId);
+      .prepare(`SELECT id, name, username, avatar_color FROM users WHERE ${wholeFamily ? 'family_id' : 'id'} = ?`)
+      .all(wholeFamily ? user.family_id : viewer.userId);
 
     const period = monthParamsOrCurrent(month, year);
     const totalOf = this.db.prepare(`

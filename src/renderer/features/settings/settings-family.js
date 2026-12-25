@@ -34,6 +34,8 @@ function renderSettingsFamilyTab(bodyEl, { currentFamily, users }) {
       </div>
     </div>
 
+    ${State.permissions.can_edit_all === 1 ? '<button type="button" class="btn btn-secondary" id="btn-family-add-user" style="align-self:flex-start;margin-bottom:14px">+ Adicionar pessoa da família</button>' : ''}
+
     <div class="settings-section-card" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
         <div style="flex:1 1 260px;">
@@ -67,19 +69,21 @@ function renderSettingsFamilyTab(bodyEl, { currentFamily, users }) {
     }
   };
 
+  const addUserBtn = document.getElementById('btn-family-add-user');
+  if (addUserBtn) addUserBtn.onclick = () => openRegisterModal();
+
   document.getElementById('btn-settings-open-lan').onclick = () => { Modal.close(); openLanConnectModal(); };
 
   document.getElementById('save-family-name').onclick = async () => {
     const name = document.getElementById('family-name-input').value.trim();
     if (!name) { toast('Informe o nome da família', 'error'); return; }
-    const { id, quota_users, quota_accounts } = currentFamily;
-    const res = await window.api.families.update({ id, name, quota_users, quota_accounts });
+    const res = await window.api.families.update({ id: currentFamily.id, name });
     if (res && res.success) {
       State.familyName = name;
       toast('Nome da família salvo!');
       openSettingsModal('family');
     } else {
-      toast(res?.error || 'Erro ao atualizar família', 'error');
+      toast(res?.error || 'Não deu para salvar o nome', 'error');
     }
   };
 }

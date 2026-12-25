@@ -41,11 +41,9 @@ function attachRealtimeDuplicateChecker({ amountInput, dateInput, descInput, acc
         const cand = res.candidate;
         const color = res.score >= 90 ? '#ef4444' : '#f59e0b';
         const isIncome = type === 'income';
-        const badgeText = res.score >= 95 
-          ? (isIncome ? '🚨 Duplicata de Receita Quase Certa' : '🚨 Duplicata Quase Certa')
-          : (res.score >= 80 
-              ? (isIncome ? '⚠️ Receita Similar Encontrada' : '⚠️ Alta Similaridade')
-              : (isIncome ? '🔍 Receita Parecida' : '🔍 Lançamento Parecido'));
+        const badgeText = res.score >= 95 ? '🚨 Parece que você já lançou isto'
+          : res.score >= 80 ? '⚠️ Talvez você já tenha lançado isto'
+          : '🔍 Existe um lançamento parecido';
 
         containerEl.style.display = 'block';
         containerEl.style.border = `1.5px solid ${color}`;
@@ -54,13 +52,13 @@ function attachRealtimeDuplicateChecker({ amountInput, dateInput, descInput, acc
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
             <div>
               <div style="font-weight:700; color:${color}; display:flex; align-items:center; gap:6px; margin-bottom:3px;">
-                <span>${badgeText} (${H(res.score)}%)</span>
+                <span>${badgeText}</span>
               </div>
               <div style="line-height:1.5; color:var(--text-secondary); font-size:12px;">
-                Atenção: Já existe ${isIncome ? 'uma receita' : 'um lançamento'} similar de <strong>${H(cand.user_name || 'um familiar')}</strong> em <strong>${H(fmt.date(cand.date))}</strong> na conta <strong>${H(cand.account_name || 'Não informada')}</strong> no valor de <strong style="color:var(--text-primary)">${fmt.currency(cand.amount)}</strong> (<em>${H(cand.description || 'Sem descrição')}</em>).
+                <strong>${H(cand.description || (isIncome ? 'Entrada' : 'Gasto'))}</strong>, ${fmt.currency(cand.amount)}, em ${H(fmt.date(cand.date))}, por ${H(cand.user_name || 'alguém da família')}. Se for outro, pode salvar.
               </div>
             </div>
-            <button type="button" class="btn btn-sm" id="btn-dismiss-modal-dup" style="padding:2px 8px; font-size:11px; border-radius:6px; border:1px solid ${color}66; color:var(--text-muted); background:transparent; cursor:pointer;" title="Ignorar aviso">
+            <button type="button" class="btn btn-sm" id="btn-dismiss-modal-dup" style="padding:2px 8px; font-size:12px; border-radius:6px; border:1px solid ${color}66; color:var(--text-muted); background:transparent; cursor:pointer;" title="Fechar aviso" aria-label="Fechar aviso">
               ✕
             </button>
           </div>

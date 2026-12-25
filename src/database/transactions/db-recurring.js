@@ -230,6 +230,13 @@ module.exports = (Base) => class extends Base {
     return { success: true };
   }
 
+  /** Devolve às contas o valor líquido já pago. Compra de cartão só sai da conta pela fatura. */
+  _returnPaidAmount(tx) {
+    const account = this.db.prepare('SELECT type FROM accounts WHERE id = ?').get(tx.account_id);
+    if (tx.type !== 'transfer' && account?.type === 'credit') return;
+    this._applyBalanceEffects(this._txBalanceEffects(tx), -1);
+  }
+
   deleteRecurringItem(id, fromDate) {
     const item = this.db.prepare('SELECT * FROM recurring_items WHERE id = ?').get(id);
     this.db.transaction(() => {
@@ -253,12 +260,7 @@ module.exports = (Base) => class extends Base {
           WHERE recurring_item_id = ? AND date >= ?
         `).all(id, fromDate);
 
-        for (const t of txsToDelete) {
-          if (t.is_paid && t.type !== 'transfer') {
-            const d = t.type === 'income' ? -t.amount : t.amount;
-            this.db.prepare('UPDATE accounts SET balance = ROUND(COALESCE(balance, 0) + ?, 2) WHERE id = ?').run(d, t.account_id);
-          }
-        }
+        for (const t of txsToDelete) this._returnPaidAmount(t);
 
         this.db.prepare(`
           DELETE FROM transactions 
@@ -286,17 +288,14 @@ module.exports = (Base) => class extends Base {
       const tx = this.db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
       if (!tx) return;
 
-      if (tx.is_paid && tx.type !== 'transfer') {
-        const d = tx.type === 'income' ? -tx.amount : tx.amount;
-        this.db.prepare('UPDATE accounts SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(d, tx.account_id);
-      }
+      this._returnPaidAmount(tx);
 
       const item = this.db.prepare('SELECT * FROM recurring_items WHERE id = ?').get(itemId || tx.recurring_item_id);
 
       // 1. Marcar o lançamento original como postergado (is_avulso = 2) para impedir regeneração no mês original
       this.db.prepare(`
         UPDATE transactions 
-        SET is_avulso = 2, amount = 0, is_paid = 0, description = '[POSTERGADA] ' || description
+        SET is_avulso = 2, amount = 0, penalty_amount = 0, discount_amount = 0, is_paid = 0, description = '[POSTERGADA] ' || description
         WHERE id = ?
       `).run(txId);
 
@@ -342,8 +341,9 @@ module.exports = (Base) => class extends Base {
 
   getSubscriptionRadar(userId) {
     if (!userId) return { subscriptions: [], totalMonthly: 0, totalAnnual: 0 };
-    const user = this.db.prepare('SELECT family_id, profile_type FROM users WHERE id = ?').get(userId);
-    if (!user) return { subscriptions: [], totalMonthly: 0, totalAnnual: 0 };
+    const viewer = getViewerScope(this, userId);
+    if (!viewer.user) return { subscriptions: [], totalMonthly: 0, totalAnnual: 0 };
+    const scope = scopeSql({ ...viewer, kind: viewer.kind === 'own' ? 'own' : 'family' }, ['u.family_id'], ['ri.user_id']);
 
     const items = this.db.prepare(`
       SELECT ri.*, c.name as category_name, c.color as category_color, c.icon as category_icon,
@@ -352,10 +352,10 @@ module.exports = (Base) => class extends Base {
       LEFT JOIN categories c ON ri.category_id = c.id
       LEFT JOIN accounts a ON ri.account_id = a.id
       LEFT JOIN users u ON ri.user_id = u.id
-      WHERE (u.family_id = ? OR ri.user_id = ?) AND ri.type = 'expense'
+      WHERE ri.type = 'expense'${scope.sql}
       AND (ri.repeat_months IS NULL OR ri.repeat_months <= 1)
       ORDER BY ri.amount DESC
-    `).all(user.family_id, userId);
+    `).all(...scope.params);
 
     let totalMonthly = 0;
     const subscriptions = items.map(item => {

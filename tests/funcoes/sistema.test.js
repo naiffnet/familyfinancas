@@ -64,7 +64,8 @@ describe('Duplicados e sincronização', () => {
     assert.strictEqual((await ana.call('server:getInfo')).lanEnabled, true);
     await ok(ana.call('server:setLanEnabled', { enabled: false }));
     assert.strictEqual((await ana.call('server:getInfo')).lanEnabled, false);
-    assert.ok((await ana.call('server:getMetrics')).sqlite);
+    assert.ok((await ana.call('server:getMetrics')).denied, 'números do servidor são só do administrador');
+    assert.ok((await app.user('Adm', { admin: true }).call('server:getMetrics')).sqlite);
   });
 });
 
@@ -110,12 +111,12 @@ describe('Uma família nunca alcança os dados de outra', () => {
       'goals:addDeposit': { goal_id: b.meta, amount: 1 }, 'permissions:get': beto.id, 'permissions:update': { targetUserId: beto.id },
       'sync:mergeTransactions': { primaryTxId: ana.tx, duplicateTxId: b.tx }, 'sync:mergeBatch': { pairs: [{ primaryTxId: ana.tx, duplicateTxId: b.tx }] },
       'sync:dismissDuplicate': { primaryTxId: ana.tx, duplicateTxId: b.tx }, 'logs:getByFamily': beto.familyId,
-      'auth:updateUser': { id: beto.id }, 'auth:deleteUser': beto.id, 'auth:deleteSelf': beto.id, 'auth:exportMyData': beto.id, 'auth:updatePositions': { positions: [{ id: beto.id }] },
+      'auth:updateUser': { id: beto.id }, 'families:update': { id: beto.familyId, name: 'x' }, 'auth:deleteUser': beto.id, 'auth:deleteSelf': beto.id, 'auth:exportMyData': beto.id, 'auth:updatePositions': { positions: [{ id: beto.id }] },
     };
     for (const [canal, dados] of Object.entries(rotas)) assert.deepStrictEqual(await ana.call(canal, dados), { denied: true }, canal);
 
     // Rota nova precisa entrar na lista acima ou aqui (públicas, só do administrador ou presas à família da sessão).
-    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'server:getMetrics'];
+    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'auth:acceptTerms'];
     const semTeste = Object.entries(app.registry.definitions)
       .filter(([canal, { access }]) => !['public', 'system-admin'].includes(access) && !rotas[canal] && !outras.includes(canal)).map(([canal]) => canal);
     assert.deepStrictEqual(semTeste, []);

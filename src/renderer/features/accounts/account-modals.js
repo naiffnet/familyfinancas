@@ -3,38 +3,29 @@
  * Cadastro/edição de conta ou cartão e transferência entre contas.
  */
 
-const ACCOUNT_ASSET_CLASSES = {
-  checking: '🏦 Conta Corrente / Caixa',
-  cash: '💵 Dinheiro Físico',
-  cdb_di: '🛡️ Renda Fixa / CDI / Poupança',
-  stocks_fii: '📈 Renda Variável / Ações / FIIs',
-  crypto: '🪙 Criptoativos',
-  real_estate: '🏠 Bens / Imóveis / Patrimônio'
-};
-
 async function openAccountModal(acc) {
   const isEdit = !!acc;
   if (isEdit && !canEditOwned(acc)) {
-    toast('Você não tem permissão para editar esta conta', 'error');
+    toast('Você só pode ver esta conta', 'error');
     return;
   }
   const users = await window.api.auth.getUsers();
   let selectedColor = acc?.color || '#10b981';
 
-  Modal.open(isEdit ? 'Editar Conta / Cartão' : 'Nova Conta / Cartão', `
+  Modal.open(isEdit ? 'Editar conta ou cartão' : 'Adicionar banco ou cartão', `
     <div class="form-group">
-      <label>Nome de Identificação</label>
-      <input type="text" id="acc-name" placeholder="Ex: Flash Jenny, VR Banrisul, Nubank..." value="${H(acc?.name || '')}">
+      <label>Que nome quer dar?</label>
+      <input type="text" id="acc-name" placeholder="Ex: Nubank, conta do banco, vale-alimentação" value="${H(acc?.name || '')}">
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Tipo de Conta / Cartão</label>
+        <label>Tipo</label>
         <select id="acc-type">
           ${catalogOptionsHtml(ACCOUNT_TYPES, acc?.type)}
         </select>
       </div>
       <div class="form-group">
-        <label>Banco / Operadora</label>
+        <label>Banco</label>
         <select id="acc-bank">
           ${catalogOptionsHtml(BANKS, acc?.bank, bankOptionLabel)}
         </select>
@@ -42,82 +33,77 @@ async function openAccountModal(acc) {
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Perfil / Titular</label>
+        <label>De quem é?</label>
         <select id="acc-user-id">
-          ${optionsHtml(users, acc ? acc.user_id : State.user.id, u => `${H(u.name)} (@${H(u.username)})`)}
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Classe Patrimonial de Ativo</label>
-        <select id="acc-asset-class">
-          ${catalogOptionsHtml(ACCOUNT_ASSET_CLASSES, acc?.asset_class || 'checking')}
+          ${optionsHtml(users, acc ? acc.user_id : State.user.id, u => H(u.name))}
         </select>
       </div>
     </div>
 
-    <!-- Conta corrente / poupança / carteira -->
+    <!-- Conta de banco, poupança, carteira -->
     <div id="acc-debit-fields">
-      <div class="form-row">
-        <div class="form-group">
-          <label>Saldo inicial (R$)</label>
-          <input type="number" id="acc-balance" step="0.01" placeholder="0,00" value="${H(acc?.balance || 0)}">
-        </div>
-        <div class="form-group">
-          <label>Agência</label>
-          <input type="text" id="acc-agency" placeholder="0001" value="${H(acc?.agency || '')}">
-        </div>
-      </div>
       <div class="form-group">
-        <label>Número da conta</label>
-        <input type="text" id="acc-account-number" placeholder="00000-0" value="${H(acc?.account_number || '')}">
+        <label>Quanto tem hoje? (R$)</label>
+        <input type="number" id="acc-balance" step="0.01" placeholder="0,00" value="${H(acc?.balance || 0)}">
       </div>
-
-      <div style="background: var(--bg-surface); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-top: 12px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
-          📋 Limites Integrados da Conta (Opcional)
+      ${moreOptionsHtml(`
+        <div class="form-group">
+          <label>Onde o dinheiro fica</label>
+          <select id="acc-asset-class">${catalogOptionsHtml(HUB_ASSET_CLASSES, acc?.asset_class || 'checking')}</select>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label style="font-size: 12px;">🔴 Cheque Especial (R$)</label>
+            <label>Agência</label>
+            <input type="text" id="acc-agency" placeholder="0001" value="${H(acc?.agency || '')}">
+          </div>
+          <div class="form-group">
+            <label>Número da conta</label>
+            <input type="text" id="acc-account-number" placeholder="00000-0" value="${H(acc?.account_number || '')}">
+          </div>
+        </div>
+        <div class="more-options-title">Dinheiro extra que o banco empresta</div>
+        <p class="more-options-hint">Não é seu saldo. O app só guarda o limite para você acompanhar.</p>
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label>Cheque especial (R$)</label>
             <input type="number" id="acc-overdraft" step="0.01" min="0" placeholder="0,00" value="${H(acc?.overdraft_limit || '')}">
           </div>
           <div class="form-group">
-            <label style="font-size: 12px;">🛍️ Banricompras (R$)</label>
+            <label>Banricompras (R$)</label>
             <input type="number" id="acc-banricompras" step="0.01" min="0" placeholder="0,00" value="${H(acc?.banricompras_limit || '')}">
           </div>
-        </div>
-        <div class="form-group" style="margin-bottom:0">
-          <label style="font-size: 12px;">⚡ Crédito Minuto (R$)</label>
-          <input type="number" id="acc-credit-minuto" step="0.01" min="0" placeholder="0,00" value="${H(acc?.credit_minuto_limit || '')}">
-        </div>
-      </div>
+          <div class="form-group">
+            <label>Crédito Minuto (R$)</label>
+            <input type="number" id="acc-credit-minuto" step="0.01" min="0" placeholder="0,00" value="${H(acc?.credit_minuto_limit || '')}">
+          </div>
+        </div>`, !!(acc?.overdraft_limit || acc?.banricompras_limit || acc?.credit_minuto_limit))}
     </div>
 
-    <!-- Cartão benefício / voucher -->
+    <!-- Vale (alimentação, refeição…) -->
     <div id="acc-benefit-fields">
       <div class="form-row">
         <div class="form-group">
-          <label>Modalidade do Benefício</label>
+          <label>Tipo de vale</label>
           <select id="acc-benefit-type">
             ${catalogOptionsHtml(BENEFIT_TYPES, acc?.benefit_type || 'va')}
           </select>
         </div>
         <div class="form-group">
-          <label>Saldo atual no cartão (R$)</label>
+          <label>Quanto tem hoje? (R$)</label>
           <input type="number" id="acc-benefit-balance" step="0.01" placeholder="0,00" value="${H(acc?.type === 'voucher' ? (acc.balance || 0) : '')}">
         </div>
       </div>
       <div class="form-row form-row-3">
         <div class="form-group">
-          <label>Recarga mensal (R$)</label>
+          <label>Quanto entra por mês (R$)</label>
           <input type="number" id="acc-benefit-credit" step="0.01" placeholder="Ex: 800,00" value="${H(acc?.benefit_monthly_credit || '')}">
         </div>
         <div class="form-group">
-          <label>Dia da recarga</label>
-          <input type="number" id="acc-benefit-day" min="1" max="31" placeholder="Dia 01" value="${H(acc?.benefit_credit_day || 1)}">
+          <label>Dia em que entra</label>
+          <input type="number" id="acc-benefit-day" min="1" max="31" placeholder="1" value="${H(acc?.benefit_credit_day || 1)}">
         </div>
         <div class="form-group">
-          <label>Final do Cartão (Opcional)</label>
+          <label>4 últimos números</label>
           <input type="text" id="acc-card-last-digits" maxlength="4" placeholder="Ex: 4321" value="${H(acc?.card_last_digits || '')}">
         </div>
       </div>
@@ -127,29 +113,29 @@ async function openAccountModal(acc) {
     <div id="acc-credit-fields">
       <div class="form-row form-row-3">
         <div class="form-group">
-          <label>Limite (R$)</label>
+          <label>Limite do cartão (R$)</label>
           <input type="number" id="acc-limit" placeholder="0,00" value="${H(acc?.credit_limit || '')}">
         </div>
         <div class="form-group">
-          <label>Fecha dia</label>
+          <label>Dia que a fatura fecha</label>
           <input type="number" id="acc-closing" min="1" max="31" placeholder="15" value="${H(acc?.closing_day || '')}">
         </div>
         <div class="form-group">
-          <label>Vence dia</label>
+          <label>Dia que a fatura vence</label>
           <input type="number" id="acc-due" min="1" max="31" placeholder="22" value="${H(acc?.due_day || '')}">
         </div>
       </div>
     </div>
 
     <div class="form-group" style="margin-top:12px">
-      <label>Cor de destaque</label>
+      <label>Cor</label>
       <div class="color-picker" id="acc-color-picker">
         ${colorSwatchesHtml(selectedColor)}
       </div>
     </div>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="acc-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="acc-save">${isEdit ? 'Salvar' : 'Criar conta / cartão'}</button>
+      <button class="btn btn-primary" id="acc-save">${isEdit ? 'Salvar' : 'Adicionar'}</button>
     </div>
   `);
 
@@ -195,26 +181,27 @@ async function openAccountModal(acc) {
 
     const res = await (isEdit ? window.api.accounts.update(data) : window.api.accounts.create(data));
     if (res && res.error) {
-      toast(`Erro ao ${isEdit ? 'atualizar' : 'criar'} conta: ${res.error}`, 'error');
+      toast(`Não deu para salvar: ${res.error}`, 'error');
       return;
     }
-    toast(`Conta / cartão ${isEdit ? 'atualizado' : 'criado'} com sucesso!`);
+    toast('Salvo!');
     Modal.close();
     renderAccounts();
   };
 }
 
 function openTransferModal(accounts) {
-  Modal.open('Transferência entre Contas', `
-    <div class="form-group"><label>Da conta</label><select id="tf-from">${optionsHtml(accounts, null, a => `${H(a.name)} (${fmt.currency(a.balance)})`)}</select></div>
-    <div class="form-group"><label>Para a conta</label><select id="tf-to">${optionsHtml(accounts)}</select></div>
+  Modal.open('Passar dinheiro entre contas', `
+    <p class="more-options-hint">Isso não conta como gasto. O app só anota: a transferência é feita no seu banco.</p>
+    <div class="form-group"><label>Saiu de</label><select id="tf-from">${optionsHtml(accounts, null, a => `${H(a.name)} (${fmt.currency(a.balance)})`)}</select></div>
+    <div class="form-group"><label>Entrou em</label><select id="tf-to"><option value="">Escolha…</option>${optionsHtml(accounts)}</select></div>
     <div class="form-row">
       <div class="form-group"><label>Valor (R$)</label><input type="number" id="tf-amount" step="0.01" min="0" placeholder="0,00"></div>
       <div class="form-group"><label>Data</label><input type="date" id="tf-date" value="${fmt.todayUtc()}"></div>
     </div>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="tf-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="tf-save">Transferir</button>
+      <button class="btn btn-primary" id="tf-save">Passar</button>
     </div>
   `);
   document.getElementById('tf-cancel').onclick = Modal.close;
@@ -223,10 +210,12 @@ function openTransferModal(accounts) {
     const to = parseInt(document.getElementById('tf-to').value);
     const amount = parseFloat(document.getElementById('tf-amount').value);
     const date = document.getElementById('tf-date').value;
-    if (from === to) { toast('Selecione contas diferentes', 'error'); return; }
+    if (!to) { toast('Escolha a conta onde o dinheiro entrou', 'error'); return; }
+    if (from === to) { toast('Escolha duas contas diferentes', 'error'); return; }
     if (!amount || amount <= 0) { toast('Informe o valor', 'error'); return; }
-    await window.api.accounts.transfer({ from_account_id: from, to_account_id: to, amount, date, user_id: State.user.id });
-    toast('Transferência realizada');
+    const res = await window.api.accounts.transfer({ from_account_id: from, to_account_id: to, amount, date, user_id: State.user.id });
+    if (res?.error) { toast(res.error, 'error'); return; }
+    toast('Dinheiro passado de uma conta para a outra!');
     Modal.close();
     renderAccounts();
   };

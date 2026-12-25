@@ -1,5 +1,5 @@
 /* ============================================================
-   dashboard-simple.css — Tela inicial "Meu Mês" simples (PC/web)
+   dashboard-simple.css — Tela inicial "Meu Mês" simples (computador e celular)
    Usa só os tokens do tema (funciona no claro e no escuro).
    ============================================================ */
 
@@ -59,7 +59,6 @@
 #page-dashboard .sd-status-warn { background: var(--warning-dim); color: var(--warning); }
 #page-dashboard .sd-status-bad { background: var(--danger-dim); color: var(--danger); }
 #page-dashboard .sd-status-neutral { background: var(--bg-raised); color: var(--text-secondary); }
-#page-dashboard .sd-hero-hint { font-size: 13px; color: var(--text-secondary); }
 #page-dashboard .sd-hero-question { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
 #page-dashboard .sd-hero-value {
   font-size: clamp(36px, 4.4vw, 52px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
@@ -97,6 +96,21 @@
 #page-dashboard .sd-btn-in { background: var(--accent); color: #fff; }
 #page-dashboard .sd-btn-ghost { background: var(--bg-raised); color: var(--text-primary); border-color: var(--border-light); flex-grow: 0; }
 
+/* Aviso de contas de outros meses, que não entram no valor do destaque */
+#page-dashboard .sd-hero-note, #page-dashboard .sd-overdue {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px;
+  padding: 12px 14px; margin-bottom: 16px; border-radius: var(--radius-sm);
+  background: var(--warning-dim); border: 1px solid var(--warning); font-size: 14px; line-height: 1.45; color: var(--text-primary);
+}
+#page-dashboard .sd-hero-note span, #page-dashboard .sd-overdue span { flex: 1 1 220px; }
+
+/* Próximo passo */
+#page-dashboard .sd-next { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; border-color: var(--accent); }
+#page-dashboard .sd-next-icon { font-size: 26px; }
+#page-dashboard .sd-next-text { flex: 1 1 240px; min-width: 0; }
+#page-dashboard .sd-next p { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+#page-dashboard .sd-next .sd-btn { flex: 0 1 auto; padding: 0 18px; }
+
 /* Para fazer agora */
 #page-dashboard .sd-todo { display: flex; flex-direction: column; }
 #page-dashboard .sd-todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -126,7 +140,6 @@
   text-align: left; font-size: 13px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer;
   background: var(--bg-raised); color: var(--text-primary); border: 1px dashed var(--border-light);
 }
-#page-dashboard .sd-todo-extra.warn { background: var(--warning-dim); border-color: var(--warning); }
 
 /* Onde está o dinheiro */
 #page-dashboard .sd-accounts { margin-bottom: 16px; }
@@ -140,20 +153,25 @@
 }
 #page-dashboard .sd-acc:hover { border-color: var(--border-light); background: var(--bg-hover); }
 #page-dashboard .sd-acc-logo {
-  width: 36px; height: 36px; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 800;
+  width: 36px; height: 36px; border-radius: 10px; color: #fff; font-size: 12px; font-weight: 800;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 #page-dashboard .sd-acc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #page-dashboard .sd-acc-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #page-dashboard .sd-acc-name small { font-weight: 500; color: var(--text-muted); }
-#page-dashboard .sd-acc-label { font-size: 11.5px; color: var(--text-muted); }
+#page-dashboard .sd-acc-label { font-size: 12px; color: var(--text-muted); }
 #page-dashboard .sd-acc-val { grid-column: 1 / -1; font-size: 18px; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
 #page-dashboard .sd-acc-val.neg { color: var(--danger); }
 #page-dashboard .sd-acc-val.is-invoice { color: var(--warning); }
 
 /* Para onde foi o dinheiro */
-#page-dashboard .sd-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-#page-dashboard .sd-cat { display: flex; align-items: center; gap: 12px; }
+#page-dashboard .sd-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#page-dashboard .sd-cat {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 6px; text-align: left; cursor: pointer;
+  background: none; border: 0; border-radius: var(--radius-sm); color: inherit; font: inherit;
+}
+#page-dashboard .sd-cat:hover { background: var(--bg-hover); }
+#page-dashboard .sd-cat-go { color: var(--text-muted); font-size: 20px; }
 #page-dashboard .sd-cat-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
 #page-dashboard .sd-cat-body { flex: 1; min-width: 0; }
 #page-dashboard .sd-cat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; margin-bottom: 5px; color: var(--text-primary); }
@@ -173,7 +191,7 @@
 #page-dashboard .sd-spark-col.current .sd-spark-bars span { opacity: 1; }
 #page-dashboard .sd-spark-bars .in { background: var(--accent); }
 #page-dashboard .sd-spark-bars .out { background: var(--danger); }
-#page-dashboard .sd-spark-lbl { font-size: 11.5px; color: var(--text-muted); text-transform: capitalize; }
+#page-dashboard .sd-spark-lbl { font-size: 12px; color: var(--text-muted); text-transform: capitalize; }
 #page-dashboard .sd-spark-col.current .sd-spark-lbl { color: var(--text-primary); font-weight: 800; }
 
 /* Começo */
@@ -188,6 +206,37 @@
   background: var(--accent); color: #fff; font-size: 12px; margin-right: 8px;
 }
 
+/* Celular e tablet em pé: os mesmos blocos, um embaixo do outro */
+@media (max-width: 768px) {
+  #page-dashboard .fintech-topbar { margin-bottom: 14px; gap: 12px; }
+  #page-dashboard .fintech-greeting { font-size: 20px; }
+  #page-dashboard .fintech-topbar-right { width: 100%; }
+  #page-dashboard .fintech-segmented-tabs, #page-dashboard #dash-period-wrapper { width: 100%; }
+  #page-dashboard .fintech-seg-btn { flex: 1; min-height: 44px; font-size: 14px !important; }
+  #page-dashboard .fintech-util-pill { flex: 1; min-height: 44px; justify-content: center; font-size: 14px !important; }
+  #page-dashboard .sd-card { padding: 16px; }
+  #page-dashboard .sd-link { min-height: 44px; font-size: 14px !important; }
+  #page-dashboard .sd-members { flex-wrap: nowrap; overflow-x: auto; }
+  #page-dashboard .dash-filter-chip { min-height: 44px; flex-shrink: 0; font-size: 14px !important; }
+  #page-dashboard #dashboard-tabs[hidden] { display: none; }
+  #page-dashboard .sd-actions .sd-btn-ghost { flex: 1 1 100%; }
+  #page-dashboard .sd-todo-item { flex-wrap: wrap; }
+  #page-dashboard .sd-todo-text { flex: 1 1 110px; }
+  #page-dashboard .sd-todo-name { white-space: normal; }
+  #page-dashboard .sd-pay { flex: 1 1 100%; min-height: 44px; font-size: 14px !important; }
+  #page-dashboard .sd-acc-row { grid-template-columns: minmax(0, 1fr); }
+  #page-dashboard .sd-acc { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  #page-dashboard .sd-acc-val { grid-column: auto; font-size: 16px; }
+  #page-dashboard .sd-next .sd-btn { flex: 1 1 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #page-dashboard .sd-meter > span, #page-dashboard .sd-btn { transition: none; }
 }
+
+/* Tablet em pé: cabe tudo numa linha */
+@media (min-width: 560px) and (max-width: 768px) {
+  #page-dashboard .sd-pay { flex: 0 0 120px; }
+  #page-dashboard .sd-actions .sd-btn-ghost { flex: 1 1 130px; }
+}
+#page-dashboard #dashboard-tabs[hidden] { display: none; }

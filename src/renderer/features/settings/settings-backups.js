@@ -66,7 +66,7 @@ function renderSettingsBackupsTab(bodyEl, { showTab }) {
 
     <!-- Formatos e detalhes técnicos -->
     <details class="st-more">
-      <summary>Outros formatos e detalhes técnicos</summary>
+      <summary>Mais opções</summary>
       <div class="st-more-body">
         <div class="st-more-item">
           <div><strong>Lista simples (.csv)</strong><span>Texto separado por ponto e vírgula; abre em qualquer planilha.</span></div>
@@ -88,7 +88,7 @@ function renderSettingsBackupsTab(bodyEl, { showTab }) {
           </div>
         </div>
         <div class="st-more-item st-metrics">
-          <div class="st-more-head"><strong>Saúde do banco de dados</strong><button class="btn btn-secondary btn-sm" id="btn-refresh-metrics">🔄 Atualizar</button></div>
+          <div class="st-more-head"><strong>Detalhes técnicos do app</strong><button class="btn btn-secondary btn-sm" id="btn-refresh-metrics">🔄 Atualizar</button></div>
           <div id="sqlite-metrics-content" style="font-size: 12px; color: var(--text-muted);">Carregando…</div>
         </div>` : ''}
       </div>
@@ -147,11 +147,11 @@ function bindExportButtons() {
     };
   };
 
-  bindExport('btn-export-month', 'exportExcel', month, XLSX, 'Planilha do mês baixada!', 'Erro ao exportar: ', 'Erro: ');
-  bindExport('btn-export-year', 'exportExcel', year, XLSX, 'Planilha do ano baixada!', 'Erro ao exportar: ', 'Erro: ');
-  bindExport('btn-export-csv-month', 'exportCsv', month, CSV, 'Lista do mês baixada!', 'Erro ao exportar CSV: ');
-  bindExport('btn-export-csv-year', 'exportCsv', year, CSV, 'Lista do ano baixada!', 'Erro ao exportar CSV: ');
-  bindExport('btn-export-json', 'exportJson', () => ({}), JSON_FILE, 'Arquivo de dados baixado!', 'Erro ao exportar JSON: ');
+  bindExport('btn-export-month', 'exportExcel', month, XLSX, 'Planilha do mês baixada!', 'Não deu para baixar: ');
+  bindExport('btn-export-year', 'exportExcel', year, XLSX, 'Planilha do ano baixada!', 'Não deu para baixar: ');
+  bindExport('btn-export-csv-month', 'exportCsv', month, CSV, 'Lista do mês baixada!', 'Não deu para baixar: ');
+  bindExport('btn-export-csv-year', 'exportCsv', year, CSV, 'Lista do ano baixada!', 'Não deu para baixar: ');
+  bindExport('btn-export-json', 'exportJson', () => ({}), JSON_FILE, 'Arquivo de dados baixado!', 'Não deu para baixar: ');
 }
 
 /** Baixar, conferir e recuperar o arquivo .db (os botões só existem para o admin do sistema). */
@@ -174,7 +174,7 @@ function bindDatabaseCopyButtons() {
         toast('Não deu para baixar a cópia', 'error');
       }
     } catch (err) {
-      toast('Erro na exportação: ' + err.message, 'error');
+      toast('Não deu para baixar: ' + err.message, 'error');
     }
   };
 
@@ -189,18 +189,12 @@ function bindDatabaseCopyButtons() {
     try {
       const res = await window.api.backup.testIntegrity({ fileData, filename: file.name });
       if (res && res.success) {
-        const summaryStr = Object.entries(res.tableCounts || {}).map(([k, v]) => `• ${k}: ${v} registros`).join('\n');
-        alert(`🔍 DIAGNÓSTICO DE INTEGRIDADE SQLITE:\n\n` +
-              `✅ Status: Arquivo 100% íntegro!\n` +
-              `📦 Tamanho: ${res.sizeFormatted}\n` +
-              `🛡️ PRAGMA integrity_check: ${res.integrityResult}\n\n` +
-              `📊 Contagem de Registros:\n${summaryStr}\n\n` +
-              `Este arquivo é seguro e válido para restauração.`);
+        alert(`✅ Esta cópia está inteira (${res.sizeFormatted}). Pode ser usada para recuperar os dados.`);
       } else {
-        alert('❌ Falha no teste de integridade: ' + (res?.error || 'Arquivo corrompido ou formato SQLite inválido.'));
+        alert('❌ Esta cópia está com problema: ' + (res?.error || 'o arquivo não é uma cópia do app.'));
       }
     } catch (err) {
-      alert('Erro ao testar integridade: ' + err.message);
+      alert('Não deu para conferir: ' + err.message);
     }
     testInput.value = '';
   };
@@ -221,10 +215,10 @@ function bindDatabaseCopyButtons() {
         alert('Pronto! Os dados da cópia foram recuperados. O app vai recarregar.');
         window.location.reload();
       } else {
-        alert('Erro ao restaurar: ' + (res.error || 'Erro desconhecido.'));
+        alert('Não deu para recuperar: ' + (res.error || 'Erro desconhecido.'));
       }
     } catch (err) {
-      alert('Erro ao restaurar: ' + err.message);
+      alert('Não deu para recuperar: ' + err.message);
     }
   };
 }
@@ -233,7 +227,7 @@ async function loadSqliteMetrics() {
   const container = document.getElementById('sqlite-metrics-content');
   const tile = (label, value, color, size = 14) => `
     <div style="padding: 10px; border-radius: var(--radius-sm); background: var(--bg-raised); border: 1px solid var(--border);">
-      <div style="font-size: 11px; color: var(--text-muted);">${label}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">${label}</div>
       <div style="font-size: ${size}px; font-weight: 700; color: ${color}; margin-top: 2px;">${value}</div>
     </div>`;
   try {
@@ -247,9 +241,9 @@ async function loadSqliteMetrics() {
       ['📊', 'Lançamentos', tableCounts.transactions],
       ['💳', 'Faturas', tableCounts.invoices],
       ['🏦', 'Contas', tableCounts.accounts],
-      ['🔄', 'Recorrências', tableCounts.recurring_items],
-      ['🛡️', 'Logs Auditoria', tableCounts.audit_logs],
-      ['👥', 'Usuários', tableCounts.users],
+      ['🔄', 'Contas de todo mês', tableCounts.recurring_items],
+      ['🛡️', 'Registros de quem mudou', tableCounts.audit_logs],
+      ['👥', 'Pessoas', tableCounts.users],
     ];
     container.innerHTML = `
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
@@ -258,7 +252,7 @@ async function loadSqliteMetrics() {
         ${tile('Memória do Processo', `${H(proc.memoryRssMb)} (Heap: ${H(proc.memoryHeapUsedMb)})`, '#c084fc')}
         ${tile('Uptime do Sistema', `${Math.floor(proc.uptimeSeconds / 60)} min (${H(proc.uptimeSeconds)}s)`, 'var(--text-primary)')}
       </div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted); background: var(--bg-base); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); background: var(--bg-base); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
         ${counts.map(([icon, label, total]) => `<span>${icon} <strong>${label}:</strong> ${Number(total) || 0}</span>`).join('<span>•</span>')}
       </div>
     `;

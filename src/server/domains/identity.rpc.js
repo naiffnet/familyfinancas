@@ -40,10 +40,26 @@ function scopeViewerOnly(session, args) {
 }
 
 module.exports = function createIdentityRpc(db) {
+  /** Ninguém além de um administrador mexe na conta de um administrador. */
+  const isAdminAccount = (id) => {
+    const user = db.getUserById(id);
+    return !!user && (user.profile_type === 1 || user.is_system_admin === 1);
+  };
+  const canManageMember = (session, id) => {
+    if (isSystemAdminSession(session)) return true;
+    return session.profileType === 2 && isSameFamilyUser(db, id, session.familyId) && !isAdminAccount(id);
+  };
+
   return {
     'auth:login': {
       access: 'public',
       handler: (d) => db.login(d.username, d.password),
+    },
+    // Quem foi cadastrado pelo responsável aceita os termos por conta própria no primeiro acesso
+    'auth:acceptTerms': {
+      access: 'authenticated',
+      scopeArgs: scopeViewerOnly,
+      handler: (d) => db.acceptTerms(d[SESSION_VIEWER].userId),
     },
     'auth:logout': {
       access: 'public',
@@ -60,7 +76,7 @@ module.exports = function createIdentityRpc(db) {
           delete payload.quota_users;
           delete payload.quota_accounts;
         }
-        return db.register(payload);
+        return db.registerWithConsent(payload);
       },
     },
     'auth:getUsers': {
@@ -85,29 +101,34 @@ module.exports = function createIdentityRpc(db) {
             if (session.profileType > 2 && requestedType !== Number(session.profileType)) return false;
           }
         }
-        if (Number(d.id) === Number(session.userId)) return true;
-        if (isSysAdmin) return true;
-        if (session.profileType === 2) {
-          return isSameFamilyUser(db, d.id, session.familyId);
-        }
-        return false;
+        return Number(d.id) === Number(session.userId) || canManageMember(session, d.id);
       },
-      handler: (d) => db.updateUser(d),
+      scopeArgs: scopeViewerOnly,
+      handler: async (d) => {
+        // Trocar a própria senha ou a forma de recuperá-la exige a senha atual: uma sessão
+        // esquecida aberta não basta para tomar a conta.
+        const changesSecret = !!d.password || d.recovery_answer !== undefined || d.recovery_question !== undefined;
+        if (changesSecret && Number(d.id) === Number(d[SESSION_VIEWER]?.userId)
+          && !await db.verifyPassword(d.id, d.current_password)) {
+          return { success: false, wrongPassword: true, error: 'Senha atual incorreta.' };
+        }
+        return db.updateUser(d);
+      },
     },
     'auth:deleteUser': {
       access: 'custom',
-      canAccess: (session, id) => {
-        if (session.profileType === 1 || session.profileType === 2) {
-          return isSameFamilyUser(db, id, session.familyId);
-        }
-        return false;
-      },
+      canAccess: canManageMember,
       handler: (id) => db.deleteUser(id),
     },
     'auth:deleteSelf': {
       access: 'custom',
       canAccess: (session, id) => id === session.userId,
-      handler: (userId) => db.deleteUserAccount(userId),
+      handler: async (userId, password) => {
+        if (!await db.verifyPassword(userId, password)) {
+          return { success: false, wrongPassword: true, error: 'Senha incorreta.' };
+        }
+        return db.deleteUserAccount(userId);
+      },
     },
     'auth:updatePositions': {
       access: 'custom',
@@ -115,7 +136,7 @@ module.exports = function createIdentityRpc(db) {
         if (session.profileType !== 1 && session.profileType !== 2) return false;
         if (!d || !Array.isArray(d.positions)) return false;
         for (const p of d.positions) {
-          if (!isSameFamilyUser(db, p.id, session.familyId)) return false;
+          if (!p || !isSameFamilyUser(db, p.id, session.familyId)) return false;
         }
         return true;
       },
@@ -146,15 +167,12 @@ module.exports = function createIdentityRpc(db) {
     },
     'permissions:get': {
       access: 'custom',
-      canAccess: (session, userId) => isSameFamilyUser(db, userId, session.familyId),
-      handler: (userId) => db.getUserPermissions(userId),
+      canAccess: (session, d) => Number(payloadUserId(d)) === session.userId || canManageMember(session, payloadUserId(d)),
+      handler: (d) => db.getUserPermissions(payloadUserId(d)),
     },
     'permissions:update': {
       access: 'custom',
-      canAccess: (session, d) => {
-        if (session.profileType !== 1 && session.profileType !== 2) return false;
-        return isSameFamilyUser(db, d.targetUserId, session.familyId);
-      },
+      canAccess: (session, d) => !!d && canManageMember(session, d.targetUserId),
       handler: (data) => db.updateUserPermissions(data),
     },
     'families:getAll': {
@@ -165,7 +183,10 @@ module.exports = function createIdentityRpc(db) {
         if (!viewer) return []; // fail-closed se chamado fora do despachante
         const all = db.getFamilies();
         if (isSystemAdminSession(viewer)) return all;
-        return Array.isArray(all) ? all.filter(f => Number(f.id) === Number(viewer.familyId)) : [];
+        const own = Array.isArray(all) ? all.filter(f => Number(f.id) === Number(viewer.familyId)) : [];
+        // Quem não vê a família inteira recebe o nome e as cotas, sem os totais dela
+        if (db.familyRights(viewer).canViewAll) return own;
+        return own.map(({ account_count, transaction_count, total_expense, ...basic }) => basic);
       },
     },
     'families:create': {
@@ -173,8 +194,12 @@ module.exports = function createIdentityRpc(db) {
       handler: (d) => db.createFamily(d),
     },
     'families:update': {
-      access: 'system-admin',
-      handler: (d) => db.updateFamily(d),
+      access: 'custom',
+      // O responsável muda só o nome da própria família; as cotas são do administrador
+      canAccess: (session, d) => !!d && (isSystemAdminSession(session)
+        || (session.profileType === 2 && !!d.id && Number(d.id) === Number(session.familyId))),
+      scopeArgs: scopeViewerOnly,
+      handler: (d) => db.updateFamily(isSystemAdminSession(d[SESSION_VIEWER]) ? d : { id: d.id, name: d.name }),
     },
     'families:delete': {
       access: 'system-admin',

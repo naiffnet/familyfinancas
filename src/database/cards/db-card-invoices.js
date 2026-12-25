@@ -3,15 +3,10 @@
  * Ciclo de vida da fatura de cartão: fechamento do mês, pagamento total ou parcial,
  * renegociação, reabertura e recálculo. Antecipação de parcelas fica em db-card-installments.js.
  */
-const { cardClosingDay, clampedDateString, getCardBillingCycle, pad2, shiftMonth, toLocalDateString } = require('../helpers/dates');
+const { cardClosingDay, cardInvoiceDueDate, getCardBillingCycle, pad2, shiftMonth, toLocalDateString } = require('../helpers/dates');
 const { netAmount, round2, roundMoney } = require('../helpers/money');
-const { notDeletedSql } = require('../helpers/queries');
+const { getViewerScope, notDeletedSql, scopeSql } = require('../helpers/queries');
 const withCardInstallments = require('./db-card-installments');
-
-/** Vencimento no mês da fatura; cartão sem dia de vencimento usa 10. */
-function invoiceDueDate(year, month, dueDay) {
-  return clampedDateString(year, month, Math.max(1, parseInt(dueDay, 10) || 10));
-}
 
 const invoiceRef = (inv) => `${pad2(inv.month)}/${inv.year}`;
 
@@ -52,21 +47,22 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
   }
 
   getCardInvoices(userId, month, year) {
-    const user = this.db.prepare('SELECT family_id FROM users WHERE id = ?').get(userId);
-    if (!user) return [];
-    const familyId = user.family_id;
+    // Cartões da família para quem pode ver tudo; os demais veem só os próprios
+    const viewer = getViewerScope(this, userId);
+    if (!viewer.user) return [];
+    const scope = scopeSql({ ...viewer, kind: viewer.kind === 'own' ? 'own' : 'family' }, ['u.family_id'], ['a.user_id']);
 
     const creditAccounts = this.db.prepare(`
       SELECT a.*
       FROM accounts a
       JOIN users u ON a.user_id = u.id
-      WHERE u.family_id = ? AND a.type = 'credit'
-    `).all(familyId);
+      WHERE a.type = 'credit'${scope.sql}
+    `).all(...scope.params);
 
     // Cria a fatura do mês (só se houver compras) ou atualiza a que ainda está em aberto
     for (const acc of creditAccounts) {
       const { txs, totalAmount } = this._cycleInvoiceTransactions(acc, month, year);
-      const dueDateStr = invoiceDueDate(year, month, acc.due_day);
+      const dueDateStr = cardInvoiceDueDate(acc.closing_day, acc.due_day, month, year);
 
       const existingInvoice = this.db.prepare(`
         SELECT id, is_paid FROM invoices WHERE card_account_id = ? AND month = ? AND year = ?
@@ -96,9 +92,9 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
       JOIN accounts a ON i.card_account_id = a.id
       JOIN users u ON a.user_id = u.id
       LEFT JOIN accounts pa ON i.payment_account_id = pa.id
-      WHERE u.family_id = ? AND i.month = ? AND i.year = ?
+      WHERE i.month = ? AND i.year = ?${scope.sql}
       ORDER BY i.due_date ASC
-    `).all(familyId, month, year);
+    `).all(month, year, ...scope.params);
   }
 
   payCardInvoice({ invoiceId, paymentAccountId, paymentDate, penaltyAmount = 0, discountAmount = 0, userId }) {
@@ -109,6 +105,7 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
     const penalty = parseFloat(penaltyAmount) || 0;
     const discount = parseFloat(discountAmount) || 0;
     const netTotal = roundMoney(inv.amount + penalty - discount);
+    if (netTotal < 0) return { success: false, error: 'O desconto não pode ser maior que o valor da fatura.' };
     const payDate = paymentDate || toLocalDateString(new Date());
 
     const cardAcc = this.db.prepare('SELECT name FROM accounts WHERE id = ?').get(inv.card_account_id);
@@ -192,6 +189,10 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
       const next = shiftMonth(inv.year, inv.month);
       startM = firstInstallmentMonth ? parseInt(firstInstallmentMonth, 10) : next.month;
       startY = firstInstallmentYear ? parseInt(firstInstallmentYear, 10) : next.year;
+    }
+
+    if (!(startM >= 1 && startM <= 12) || !(startY >= 2000 && startY <= 2100)) {
+      return { success: false, error: 'Escolha um mês válido para a primeira parcela.' };
     }
 
     const payDate = downPaymentDate || toLocalDateString(new Date());
@@ -350,12 +351,11 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
         WHERE id = ?
       `).run(invoiceId);
 
+      // Multa e desconto de cada compra (ex.: parcela adiantada) são dela, não do pagamento: ficam
       this.db.prepare(`
         UPDATE transactions
         SET is_paid = 0,
-            payment_date = NULL,
-            penalty_amount = 0,
-            discount_amount = 0
+            payment_date = NULL
         WHERE invoice_id = ?
       `).run(invoiceId);
     })();
@@ -383,6 +383,8 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
     if (!inv) return { success: false, error: 'Fatura não encontrada' };
     const cardAcc = this.db.prepare('SELECT * FROM accounts WHERE id = ?').get(inv.card_account_id);
     if (!cardAcc) return { success: false, error: 'Cartão não encontrado' };
+    // Fatura paga guarda o valor que saiu da conta; mudar aqui faria a reabertura devolver outro valor
+    if (inv.is_paid) return { success: true, amount: inv.amount };
 
     const { txs, totalAmount } = this._cycleInvoiceTransactions(cardAcc, inv.month, inv.year);
     this.db.prepare('UPDATE invoices SET amount = ? WHERE id = ?').run(totalAmount, invoiceId);

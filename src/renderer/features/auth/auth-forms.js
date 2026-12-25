@@ -23,9 +23,9 @@ async function initLoginScreen() {
     // Etapa 2.6: não chamar auth:getUsers antes do login (evita 401 e enumeração de membros).
     const familyName = localStorage.getItem('financeiro_family_name');
     list.innerHTML = `
-      <div style="text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 8px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;">
-        <span>🔒 Dispositivo vinculado à <strong>${H(familyName || 'Família')}</strong></span>
-        <button id="btn-change-family" style="background:none; border:none; color: var(--accent-light); cursor: pointer; text-decoration: underline; font-weight: 600; font-family: inherit; font-size: 11px; padding:0;">Alterar</button>
+      <div style="text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 8px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;">
+        <span>🔒 Este aparelho é da <strong>${H(familyName || 'Família')}</strong></span>
+        <button id="btn-change-family" style="background:none; border:none; color: var(--accent-light); cursor: pointer; text-decoration: underline; font-weight: 600; font-family: inherit; font-size: 12px; padding:0;">Trocar</button>
       </div>
     `;
     document.getElementById('btn-change-family').onclick = () => {
@@ -36,8 +36,7 @@ async function initLoginScreen() {
   } else {
     list.innerHTML = `
       <div style="text-align: center; padding: 16px; font-size: 12px; color: var(--text-muted); background: rgba(255,255,255,0.01); border: 1px dashed var(--border); border-radius: var(--radius-sm); margin-bottom: 12px; line-height: 1.5;">
-        🔒 <strong>Conexão Segura e Isolada</strong><br>
-        Faça login manualmente uma vez para vincular este dispositivo à sua família.
+        Entre uma vez e este aparelho fica lembrado.
       </div>
     `;
   }
@@ -60,18 +59,24 @@ document.getElementById('go-recover').onclick = (e) => {
 
 document.getElementById('recovery-go-back').onclick = (e) => { e.preventDefault(); toggleRecoveryForm(false); };
 
+function btnReset(id, label) {
+  const btn = document.getElementById(id);
+  btn.disabled = false;
+  btn.textContent = label;
+}
+
 // Passo 1 da recuperação: carregar a pergunta secreta do usuário
 document.getElementById('rec-verify-user-btn').onclick = async () => {
   const username = document.getElementById('rec-username').value.trim();
   const errEl = document.getElementById('recovery-error');
   errEl.textContent = '';
-  if (!username) { errEl.textContent = 'Digite seu usuário'; return; }
+  if (!username) { errEl.textContent = 'Digite seu nome de usuário'; return; }
 
   try {
     const btn = document.getElementById('rec-verify-user-btn');
-    btn.disabled = true; btn.textContent = 'Verificando...';
+    btn.disabled = true; btn.textContent = 'Procurando...';
     const r = await window.api.auth.getRecoveryQuestion(username);
-    btn.disabled = false; btn.textContent = 'Verificar Usuário';
+    btn.disabled = false; btn.textContent = 'Continuar';
     if (!r.success) { errEl.textContent = r.error; return; }
 
     document.getElementById('rec-question-text').textContent = r.question;
@@ -79,7 +84,8 @@ document.getElementById('rec-verify-user-btn').onclick = async () => {
     document.getElementById('recovery-step-2').classList.remove('hidden');
   } catch (err) {
     console.error(err);
-    errEl.textContent = 'Erro de rede ou servidor';
+    btnReset('rec-verify-user-btn', 'Continuar');
+    errEl.textContent = 'Sem internet. Tente de novo.';
   }
 };
 
@@ -93,22 +99,23 @@ document.getElementById('recovery-form').onsubmit = async (e) => {
   errEl.textContent = '';
 
   if (!answer || !newPassword) { errEl.textContent = 'Preencha a resposta e a nova senha'; return; }
-  if (newPassword.length < 8) { errEl.textContent = 'A nova senha deve ter no mínimo 8 caracteres'; return; }
+  if (newPassword.length < 8) { errEl.textContent = 'A nova senha precisa ter 8 letras ou números, ou mais'; return; }
 
   try {
     const btn = document.getElementById('rec-reset-btn');
-    btn.disabled = true; btn.textContent = 'Processando...';
+    btn.disabled = true; btn.textContent = 'Salvando...';
     const r = await window.api.auth.resetPasswordWithAnswer({ username, answer, newPassword });
-    btn.disabled = false; btn.textContent = 'Redefinir Senha';
+    btn.disabled = false; btn.textContent = 'Salvar senha nova';
     if (!r.success) { errEl.textContent = r.error; return; }
 
-    toast('Senha redefinida com sucesso! Faça login.');
+    toast('Senha nova salva! Agora é só entrar.');
     toggleRecoveryForm(false);
     document.getElementById('login-username').value = username;
     document.getElementById('login-password').value = '';
     document.getElementById('login-password').focus();
   } catch (err) {
     console.error(err);
-    errEl.textContent = 'Erro de conexão';
+    btnReset('rec-reset-btn', 'Salvar senha nova');
+    errEl.textContent = 'Sem internet. Tente de novo.';
   }
 };

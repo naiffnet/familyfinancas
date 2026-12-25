@@ -7,7 +7,7 @@ TERMOS DE USO
 
 FinançasFamília — Plataforma de Gestão Financeira Familiar
 
-Versão 1.0 — Vigente a partir de 15 de julho de 2026
+Versão 2.0 — Vigente a partir de 25 de dezembro de 2026
 
 Estes Termos de Uso ("Termos") regulam a relação entre 59.229.350 WILLIAM ROBERTSON BICA NAIFF, inscrito(a) no CNPJ/CPF sob o nº CNPJ sob o nº 59.229.350/0001-77, com sede/domicílio em Rua Antenor Pereira, nº 13/100, Bairro Itai, Eldorado do Sul/RS, CEP 92990-000 ("FinançasFamília", "nós" ou "Prestador"), e a pessoa física ou o grupo familiar que utiliza o aplicativo e/ou o serviço web FinançasFamília ("Usuário" ou "você"). Ao criar uma conta ou utilizar o serviço de qualquer forma, você declara que leu, compreendeu e aceitou integralmente estes Termos e a Política de Privacidade, que o integra por referência.
 
@@ -15,7 +15,7 @@ CLÁUSULA 1ª — DEFINIÇÕES
 
 Serviço/Plataforma: o aplicativo FinançasFamília, disponibilizado nas versões web e/ou desktop, incluindo todas as suas funcionalidades de controle financeiro pessoal e familiar.
 
-Usuário: pessoa física, maior de 18 (dezoito) anos ou emancipada, que cria e mantém uma conta na Plataforma.
+Usuário: pessoa física que utiliza a Plataforma, seja a maior de 18 (dezoito) anos ou emancipada que cria a conta da família, seja a pessoa cadastrada por ela no Grupo Familiar.
 
 Grupo Familiar/Família: conjunto de contas de Usuários vinculadas entre si dentro da Plataforma para compartilhamento de dados financeiros, conforme a Cláusula 6ª.
 
@@ -47,7 +47,7 @@ O Prestador poderá adotar mecanismos de verificação e segurança adicionais (
 
 CLÁUSULA 5ª — DA IDADE MÍNIMA E DE MENORES DE IDADE
 
-O cadastro como titular de conta (Administrador ou membro com acesso próprio de login) é restrito a maiores de 18 (dezoito) anos ou emancipados nos termos da lei civil brasileira. Perfis eventualmente destinados à visualização por menores de idade dentro do Grupo Familiar, quando essa funcionalidade existir, somente poderão ser criados e geridos por um Administrador da Família maior de idade, responsável legal pelo uso feito por esse perfil, na forma do art. 14 da LGPD.
+A criação de uma conta de família é restrita a maiores de 18 (dezoito) anos ou emancipados nos termos da lei civil brasileira. Crianças e adolescentes somente podem usar a Plataforma com perfil criado e gerido por um Administrador da Família que seja seu pai, sua mãe ou seu responsável legal, o qual, no ato do cadastro, autoriza de forma específica o tratamento dos dados do menor, na forma do art. 14 da LGPD, e responde pelo uso feito por esse perfil.
 
 Caso o Prestador identifique cadastro de titular de conta com idade inferior à mínima permitida, poderá suspender ou encerrar a conta e excluir os dados coletados, sem prejuízo de comunicação aos responsáveis legais quando identificáveis.
 
@@ -148,24 +148,53 @@ Estes Termos, juntamente com a Política de Privacidade, constituem o acordo int
 
 const PRIVACY_POLICY_TEXT = `POLÍTICA DE PRIVACIDADE — LGPD
 
-1. Tratamento de Dados Pessoais
-Coletamos os seus dados cadastrais (Nome, CPF, Data de Nascimento, E-mail, Telefone) com a finalidade exclusiva de realizar a sua identificação, garantir a segurança do acesso e viabilizar a recuperação de senha. Coletamos também os lançamentos financeiros inseridos voluntariamente por você para compor os relatórios de gastos da sua família.
+Versão 2.0 — Vigente a partir de 25 de dezembro de 2026
+
+1. Quais dados usamos e para quê
+- Cadastro (nome, CPF, data de nascimento, e-mail e telefone): identificar você e proteger o acesso. De quem é cadastrado pelo responsável da família pedimos só nome, usuário e senha.
+- Senha, pergunta e resposta de segurança: entrar no app e recuperar o acesso.
+- Dados financeiros que você digita ou importa (contas, cartões, lançamentos, metas e limites): montar os relatórios da sua família. O app não acessa o seu banco.
+- Registros de uso (o que foi feito, por quem, quando e o endereço IP): segurança e histórico da família.
 
 2. Base Legal para o Tratamento
 Em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018), tratamos seus dados pessoais com base em duas hipóteses:
 - Consentimento (Art. 7º, I): manifestado ao aceitar a caixinha de seleção no momento do cadastro.
 - Execução de Contrato (Art. 7º, V): necessário para a prestação das funcionalidades de controle financeiro contratadas por você.
+Para crianças e adolescentes, com a autorização específica do pai, da mãe ou do responsável legal (Art. 14), dada por quem faz o cadastro.
 
-3. Segurança e Armazenamento
-Os dados são armazenados de forma estruturada e segura em nossa base de dados, com aplicação de técnicas modernas de proteção e criptografia de senhas (bcrypt).
+3. Onde os dados ficam e como são protegidos
+- No programa instalado, os dados ficam no computador da família.
+- No site, ficam em um servidor em São Paulo, hospedado pela Fly.io, empresa com sede nos Estados Unidos, que os guarda em nosso nome.
+CPF, e-mail, telefone, data de nascimento e pergunta de segurança são gravados com criptografia. A senha e a resposta de segurança são gravadas de um jeito que não permite lê-las de volta (bcrypt). Os lançamentos financeiros não são criptografados campo a campo, mas só podem ser vistos por quem tem acesso à família. Quem administra o serviço pode ter acesso técnico ao banco de dados para manutenção e só o usa para esse fim. Nenhum sistema é totalmente imune a falhas; se houver um incidente que possa causar risco a você, avisaremos.
 
-4. Não Compartilhamento
-Seus dados financeiros e cadastrais pertencem exclusivamente a você e ao seu grupo familiar. O FinançasFamília não vende, aluga nem compartilha qualquer dado pessoal ou financeiro com terceiros para fins comerciais.
+4. Quem pode ver seus dados
+Você e, conforme as permissões que o responsável da família definir, as pessoas da sua família. O responsável vê os dados de todos os membros. O FinançasFamília não vende, não aluga e não usa seus dados para propaganda. Fora da família, só o provedor de hospedagem citado acima os armazena, ou uma autoridade, quando a lei obrigar.
 
-5. Direitos dos Titulares de Dados (Art. 18)
-Você possui pleno controle sobre seus dados e pode exercer os seguintes direitos diretamente no painel do app:
+5. Por quanto tempo guardamos
+Enquanto a conta existir. Ao apagar a conta, seus dados saem do app na hora e o que resta nos registros técnicos fica sem o seu nome. As cópias de segurança automáticas são substituídas em cerca de 7 dias de uso; as do provedor de hospedagem seguem o prazo dele. Registros técnicos do servidor são apagados após 12 meses.
+
+6. O que fica no seu aparelho
+Um cookie necessário para manter você conectado, que é apagado ao sair, e algumas preferências (tema e nome da família). Não usamos cookies de propaganda nem de rastreamento.
+
+7. Direitos dos Titulares de Dados (Art. 18)
+Você pode exercer os seguintes direitos diretamente no app:
 - Direito de Acesso e Retificação: visualizar e atualizar seus dados no menu de configurações do perfil.
-- Direito de Exclusão ("Direito ao Esquecimento"): apagar definitivamente todos os seus dados cadastrais e registros de transações por meio do botão "Excluir Minha Conta" em Configurações.`;
+- Direito de Exclusão ("Direito ao Esquecimento"): apagar definitivamente todos os seus dados cadastrais e registros de transações em Configurações → Seus dados e privacidade → Apagar minha conta.
+- Direito de Portabilidade: baixar uma cópia dos seus dados em Configurações → Seus dados e privacidade → Baixar meus dados.
+- Retirar o consentimento, fazer perguntas ou reclamar: fale com o encarregado abaixo. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).
+
+8. Encarregado pelos dados (DPO)
+William Robertson Bica Naiff — dpo@financasfamilia.com.br
+
+9. Mudanças nesta política
+Quando algo importante mudar, o app mostra a nova versão e pede o seu aceite antes de você continuar.`;
+
+/** Abre um texto legal por cima da tela atual (marcação em app.html). */
+function showLegalText(title, text) {
+  document.getElementById('lgpd-modal-title').textContent = title;
+  document.getElementById('lgpd-modal-content').textContent = text;
+  document.getElementById('lgpd-modal-overlay').style.display = 'flex';
+}
 
 function initLgpdModals() {
   const overlay = document.getElementById('lgpd-modal-overlay');
@@ -176,9 +205,7 @@ function initLgpdModals() {
   const bindLink = (linkId, title, text) => {
     document.getElementById(linkId).onclick = (e) => {
       e.preventDefault();
-      document.getElementById('lgpd-modal-title').textContent = title;
-      document.getElementById('lgpd-modal-content').textContent = text;
-      overlay.style.display = 'flex';
+      showLegalText(title, text);
     };
   };
   // Tela de login e assistente de cadastro

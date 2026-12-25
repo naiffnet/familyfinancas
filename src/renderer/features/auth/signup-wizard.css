@@ -26,15 +26,16 @@
 
 .signup-wizard-card {
   width: 100%;
-  max-width: 520px;
-  background: rgba(16, 21, 35, 0.85);
+  max-width: 440px;
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-lg);
   box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.6), 
               0 0 40px rgba(16, 185, 129, 0.08);
   padding: 32px;
   position: relative;
-  overflow: hidden;
+  max-height: 100vh;
+  overflow: hidden auto;
   transform: translateY(30px) scale(0.96);
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
@@ -78,10 +79,7 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  background: linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
   margin-bottom: 6px;
 }
 
@@ -158,7 +156,7 @@
 .wizard-step-node-label {
   position: absolute;
   bottom: -22px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-muted);
@@ -178,7 +176,6 @@
   position: relative;
   z-index: 1;
   min-height: 240px;
-  overflow: hidden;
 }
 
 .wizard-pane {
@@ -220,7 +217,7 @@
 }
 
 .password-strength-text {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-align: right;
   transition: color 0.3s ease;
@@ -280,3 +277,8 @@
   transform: none !important;
   box-shadow: none !important;
 }
+
+/* Aceite dos termos: caixinha e texto lado a lado, sem corte */
+.wiz-terms { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 10px; }
+.wiz-terms input { width: 22px; height: 22px; margin: 0; cursor: pointer; }
+.wiz-terms label { font-size: 14px; line-height: 1.5; color: var(--text-secondary); cursor: pointer; }

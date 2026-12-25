@@ -23,8 +23,8 @@ async function renderRecurring() {
       <div><h2 class="page-title">Contas & Gastos</h2><p class="page-subtitle">Tudo o que sai e entra no mês. Marque ✓ quando pagar ou receber.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary" id="btn-scan-nfce-planning" title="Ler o QR Code do cupom fiscal"><span>📷</span> Ler cupom</button>
-        <button class="btn btn-secondary" id="btn-new-recurring" title="Conta ou renda que se repete todo mês">+ Conta fixa</button>
-        <button class="btn btn-primary" id="btn-new-avulso">+ Lançar</button>
+        <button class="btn btn-secondary" id="btn-new-recurring" title="Uma conta ou renda que se repete">${PLANNING_COPY[currentTab].addFixed}</button>
+        <button class="btn btn-primary" id="btn-new-avulso">+ Anotar</button>
       </div>
     </div>
     <div class="report-tabs" id="rec-tabs">
@@ -32,7 +32,7 @@ async function renderRecurring() {
       <button class="report-tab ${currentTab === 'income' ? 'active' : ''}" data-tab="income">${PLANNING_COPY.income.tab}</button>
     </div>
     <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;" id="rec-controls-wrap">
-      <div style="flex:1;min-width:250px;position:relative">
+      <div style="flex:1 1 250px;position:relative">
         <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text-muted);pointer-events:none">🔍</span>
         <input type="text" id="rec-search-input" class="search-control-input" placeholder="Procurar por nome, valor, conta ou tipo de gasto…">
       </div>
@@ -67,6 +67,7 @@ async function renderRecurring() {
       tabs.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       State.currentRecurringTab = btn.dataset.tab;
+      document.getElementById('btn-new-recurring').textContent = PLANNING_COPY[btn.dataset.tab].addFixed;
       loadPlanningTab(State.currentRecurringTab, accounts, categories);
     };
   });
@@ -121,8 +122,6 @@ async function loadPlanningTab(tab, accounts, categories) {
 
     if (tab === 'expense' && State.highlightCardId) {
       applyTransactionCardHighlight();
-    } else if (tab === 'income' && State.highlightAccountId) {
-      applyTransactionAccountHighlight();
     }
   };
 
@@ -165,7 +164,7 @@ function setupDragAndDrop(container, api) {
         await api.updatePositions(State.user.id, positions);
       } catch (err) {
         console.error('Erro ao salvar nova ordenação:', err);
-        toast('Erro ao salvar a ordenação');
+        toast('Não deu para salvar a ordem', 'error');
       }
     });
   });
@@ -193,7 +192,7 @@ function renderRecurringList(container, items, monthlyTxs, type, accounts, categ
 
   container.innerHTML = `
     <div style="margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-size:12px;color:var(--text-muted);margin-left:auto">${items.length} item(s) cadastrado(s)</span>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:auto">${items.length} ${items.length === 1 ? 'conta' : 'contas'}</span>
     </div>
     <div class="recurring-list" id="recurring-list"></div>`;
 
@@ -254,7 +253,7 @@ function recurringRowHtml(item, tx, type) {
     },
   });
   const statusBadge = entryStatusBadge(situation, {
-    paidLabel: '✓ Pago',
+    paidLabel: type === 'income' ? '✓ Recebido' : '✓ Pago',
     cardBadge: isCardEntry(item) && cardInvoiceBadge(dueStr, item.account_id, 'parcela'),
     pendingLabel: `Dia ${H(item.due_day)}`,
   });
@@ -264,10 +263,10 @@ function recurringRowHtml(item, tx, type) {
       ${tx
         ? entryCheckButton({ canEdit, isPaid, type, cssClass: 'rec-toggle-paid', idAttr: `data-tx-id="${tx.id}"` })
         : '<button class="transaction-check-btn disabled" title="Indisponível" disabled></button>'}
-      <div class="transaction-category-icon" style="background:${H(item.color)}22;font-size:20px">${H(item.icon)}</div>
+      <div class="transaction-category-icon" style="background:${H(item.color)}22;font-size:20px">${H(item.icon || item.cat_icon || '📋')}</div>
       <div class="transaction-info">
         <div class="transaction-desc" style="display:flex;align-items:center;gap:6px">
-          ${item.is_priority ? '<span title="Prioritário" style="font-size:14px">⭐</span>' : ''}
+          ${item.is_priority ? '<span title="Importante" style="font-size:14px">⭐</span>' : ''}
           ${H(tx ? tx.description : item.name)}
           ${competenceTag(tx)}
           ${canEdit ? '' : ENTRY_LOCK_ICON}
@@ -281,7 +280,7 @@ function recurringRowHtml(item, tx, type) {
       <div class="transaction-actions">
         ${hasPixCode(tx) || hasPixCode(item) ? entryPixButton('rec-pix', tx ? tx.id : item.id) : ''}
         ${canEdit ? `
-          <button class="btn btn-ghost btn-sm btn-icon rec-priority" data-id="${item.id}" title="${item.is_priority ? 'Remover prioridade' : 'Marcar como prioritário'}">${item.is_priority ? '★' : '☆'}</button>
+          <button class="btn btn-ghost btn-sm btn-icon rec-priority" data-id="${item.id}" title="${item.is_priority ? 'Tirar dos importantes' : 'Marcar como importante'}">${item.is_priority ? '★' : '☆'}</button>
           <button class="btn btn-ghost btn-sm btn-icon rec-edit" data-id="${item.id}" title="Editar">✏️</button>
           <button class="btn btn-danger btn-sm btn-icon rec-delete" data-id="${item.id}" title="Excluir">🗑</button>
         ` : ENTRY_LOCK_LABEL}
@@ -292,7 +291,7 @@ function recurringRowHtml(item, tx, type) {
 function renderAvulsosList(container, txs, accounts, categories, tabType) {
   container.innerHTML = `
     <div style="margin-bottom:8px;display:flex;align-items:center;gap:8px">
-      <span style="font-size:12px;color:var(--text-muted);margin-left:auto">${txs.length} lançamento(s)</span>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:auto">${txs.length} ${txs.length === 1 ? 'lançamento' : 'lançamentos'}</span>
     </div>
     <div class="transactions-list" id="avulso-list"></div>`;
 
@@ -336,9 +335,9 @@ function avulsoRowHtml(t) {
     interestRule: t,
   });
   const statusBadge = entryStatusBadge(situation, {
-    paidLabel: `✓ Pago${situation.payStr ? ` (${fmt.date(situation.payStr)})` : ''}`,
+    paidLabel: `✓ ${t.type === 'income' ? 'Recebido' : 'Pago'}${situation.payStr ? ` (${fmt.date(situation.payStr)})` : ''}`,
     cardBadge: t.type === 'expense' && State.planningCards?.has(t.account_id) && cardInvoiceBadge(t.date, t.account_id, 'compra'),
-    pendingLabel: 'Pendente',
+    pendingLabel: t.type === 'income' ? 'A receber' : 'Falta pagar',
   });
   const nextBusinessDay = !isPaid && isWeekendOrHoliday(t.date) ? fmt.date(getNextBusinessDay(t.date)) : null;
 
@@ -354,7 +353,7 @@ function avulsoRowHtml(t) {
           ${competenceTag(t)}
           ${canEdit ? '' : ENTRY_LOCK_ICON}
         </div>
-        <div class="transaction-meta">${H(fmt.date(t.date))}${nextBusinessDay ? ` <span style="font-size:10.5px;color:#60a5fa;font-weight:600" title="Vence em fim de semana ou feriado. Prorroga para o 1º dia útil: ${nextBusinessDay}">📅 Prorroga: ${nextBusinessDay}</span>` : ''} • ${entryAccountLabel(t)} ${t.category_name ? `• ${H(t.category_name)}` : ''}</div>
+        <div class="transaction-meta">${H(fmt.date(t.date))}${nextBusinessDay && !State.planningCards?.has(t.account_id) ? ` <span style="font-size:12px;color:var(--info);font-weight:600" title="Cai em fim de semana ou feriado. Dá para pagar sem juros até ${nextBusinessDay}">📅 Pague até ${nextBusinessDay}</span>` : ''} • ${entryAccountLabel(t)} ${t.category_name ? `• ${H(t.category_name)}` : ''}</div>
       </div>
       ${entryAmountColumn(situation, t.type, statusBadge)}
       <div class="transaction-actions">

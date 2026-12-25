@@ -8,6 +8,8 @@ describe('Dados iguais em todas as telas', () => {
   const app = createApp();
   const ana = app.user('Ana');
   const bia = app.user('Bia', { familyId: ana.familyId });
+  // Bia lança na conta conjunta da Ana: só quem pode ver a família consegue
+  app.db.updateUserPermissions({ targetUserId: bia.id, can_view_all: 1 });
   const p = { userId: ana.id, month, year };
   let corrente; let cartao; let moradia; let lazer;
   const lancar = (quem, account_id, type, amount, category_id, extra = {}) => ok(quem.call('transactions:create', {

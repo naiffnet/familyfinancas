@@ -5,8 +5,9 @@
 const { ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { createRpcRegistry, applyArgScope, canRegisterIntoFamily, PUBLIC_CHANNELS } = require('../server/core');
-const { checkLoginLock, recordLoginAttempt, loginAttemptKey } = require('../server/security');
+const { createRpcRegistry, applyArgScope, runAsActor, canRegisterIntoFamily, PUBLIC_CHANNELS } = require('../server/core');
+const { validateRpcArgs } = require('../server/rpc-validators');
+const { checkLoginLock, recordAttemptResult, loginAttemptKey } = require('../server/security');
 const { isTrustedSender: isTrustedSenderFor } = require('./electron-security');
 
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
@@ -74,12 +75,18 @@ function registerDesktopIpc(db, { onLanChange }) {
     }
   }
 
+  function assertValidArgs(channel, args) {
+    const invalid = validateRpcArgs(channel, args);
+    if (invalid) throw new Error(invalid);
+  }
+
   for (const [channel, fn] of Object.entries(handlers)) {
     ipcMain.handle(channel, async (event, ...args) => {
       assertTrustedSender(event);
       if (db._isRestoring) {
         throw new Error('Banco de dados em restauração. O aplicativo será reiniciado.');
       }
+      assertValidArgs(channel, args);
       refreshActiveSession();
 
       if (channel === 'auth:register') {
@@ -91,8 +98,8 @@ function registerDesktopIpc(db, { onLanChange }) {
 
       if (!PUBLIC_CHANNELS.has(channel)) {
         assertChannelAccess(channel, args);
-        args = applyArgScope(argScopers, channel, activeSession, args);
       }
+      args = applyArgScope(argScopers, channel, activeSession, args);
 
       if (channel === 'auth:logout') {
         if (activeSessionToken) {
@@ -104,7 +111,7 @@ function registerDesktopIpc(db, { onLanChange }) {
 
       // Proteção contra força bruta no desktop: mesma chave e mensagem do Express
       // (login e redefinição por pergunta secreta; origem local fixa 'ipc').
-      const attemptKey = loginAttemptKey(channel, args);
+      const attemptKey = loginAttemptKey(channel, args, activeSession);
       if (attemptKey) {
         const lockCheck = checkLoginLock(attemptKey, 'ipc');
         if (!lockCheck.allowed) {
@@ -115,11 +122,9 @@ function registerDesktopIpc(db, { onLanChange }) {
         }
       }
 
-      const res = await fn(...args);
+      const res = await runAsActor(activeSession, () => fn(...args));
 
-      if (attemptKey) {
-        recordLoginAttempt(attemptKey, !!(res && res.success), 'ipc');
-      }
+      recordAttemptResult(channel, attemptKey, res, 'ipc');
 
       if (channel === 'auth:login' && res && res.success) {
         activeSessionToken = db.createSession(res.user);
@@ -135,9 +140,10 @@ function registerDesktopIpc(db, { onLanChange }) {
     ipcMain.removeHandler(channel);
     ipcMain.handle(channel, async (event, payload) => {
       assertTrustedSender(event);
+      assertValidArgs(channel, [payload]);
       refreshActiveSession();
       assertChannelAccess(channel, [payload]);
-      return fn(payload);
+      return runAsActor(activeSession, () => fn(payload));
     });
   }
 

@@ -31,9 +31,9 @@
   border-radius: var(--radius) var(--radius) 0 0;
 }
 
-.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .kpi-value { font-size: 26px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; }
-.kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 
 /* Gráficos */
 .chart-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
@@ -58,11 +58,11 @@
 }
 .transaction-info { flex: 1; min-width: 0; }
 .transaction-desc { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transaction-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.transaction-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .transaction-amount { font-size: 15px; font-weight: 700; text-align: right; }
 .transaction-amount.income { color: var(--accent-light); }
 .transaction-amount.expense { color: #f87171; }
-.transaction-status { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+.transaction-status { font-size: 12px; padding: 2px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
 .status-paid { background: var(--accent-dim); color: var(--accent-light); }
 .status-paid-early { background: var(--accent-dim); color: var(--accent-light); }
 .status-paid-discount { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
@@ -139,9 +139,11 @@
 
 /* Checkbox fixes to prevent stretching */
 input[type="checkbox"] {
-  width: auto !important;
-  height: auto !important;
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0;
   margin: 0;
+  vertical-align: middle;
   cursor: pointer;
 }
 
@@ -192,6 +194,24 @@ input[type="checkbox"] {
 .modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
 .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--border); }
+
+/* Aceite dos termos no primeiro acesso (app-session.js) e caixinhas de autorização */
+.terms-gate {
+  position: fixed; inset: 0; z-index: 9000; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-base, #0a0f1a); overflow-y: auto;
+}
+.terms-gate-box {
+  width: 460px; max-width: 100%; margin: auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg);
+}
+.terms-gate-box h2 { margin: 0; font-size: 20px; color: var(--text-primary); }
+.terms-gate-box p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.terms-gate-links, .terms-gate-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.terms-gate-actions .btn { flex: 1 1 120px; justify-content: center; min-height: 44px; }
+.terms-gate-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--text-secondary); cursor: pointer; }
+.terms-gate-check input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; }
 
 /* Linhas de formulário (a base .form-row fica em 03-dnd-mobile-menu.css) */
 .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
@@ -317,7 +337,7 @@ input[type="checkbox"] {
 }
 
 .choice-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
   line-height: 1.4;
 }

@@ -43,7 +43,8 @@ describe('Família e usuários', () => {
   });
 
   test('cadastro público cria família e ignora cotas enviadas por quem não é administrador', async () => {
-    const eva = { name: 'Eva', username: 'eva_nova', password: PASSWORD, familyName: 'Lima', quota_users: 999 };
+    const eva = { name: 'Eva', username: 'eva_nova', password: PASSWORD, familyName: 'Lima', quota_users: 999, accepted_terms: true };
+    assert.strictEqual((await app.call('auth:register', null, { ...eva, accepted_terms: undefined })).success, false, 'sem aceitar os termos');
     const { userId } = await ok(app.call('auth:register', null, eva));
     const familia = app.db.getUserById(userId).family_id;
     assert.notStrictEqual((await adm.call('families:getAll')).find(f => f.id === familia).quota_users, 999);
@@ -53,7 +54,9 @@ describe('Família e usuários', () => {
   test('recuperar senha exige a resposta certa e derruba sessões antigas', async () => {
     const token = app.db.createSession(app.db.getUserById(ana.id));
     assert.strictEqual((await ana.call('auth:getRecoveryQuestion', ana.username)).question, 'Cor?');
-    assert.strictEqual((await ana.call('auth:getRecoveryQuestion', 'ninguem')).success, false);
+    const inventada = await ana.call('auth:getRecoveryQuestion', 'ninguem');
+    assert.ok(inventada.success && inventada.question, 'a tela não revela quem tem conta');
+    assert.deepStrictEqual(await ana.call('auth:getRecoveryQuestion', 'ninguem'), inventada);
     const trocar = (answer) => ana.call('auth:resetPasswordWithAnswer', { username: ana.username, answer, newPassword: 'NovaSenha123' });
     assert.strictEqual((await trocar('verde')).success, false);
     assert.ok(app.db.getSession(token));
@@ -98,7 +101,8 @@ describe('Família e usuários', () => {
     assert.ok((await ana.call('auth:deleteSelf', beto.id)).denied);
     await ok(ana.call('auth:deleteUser', filho.id));
     assert.ok(!app.db.getUserById(filho.id));
-    await ok(beto.call('auth:deleteSelf', beto.id));
+    assert.strictEqual((await beto.call('auth:deleteSelf', beto.id)).success, false, 'exige a senha');
+    await ok(beto.call('auth:deleteSelf', beto.id, PASSWORD));
     assert.ok(!app.db.getUserById(beto.id));
   });
 });

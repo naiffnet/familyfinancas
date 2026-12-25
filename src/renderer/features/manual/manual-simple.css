@@ -28,6 +28,7 @@
   background: var(--accent-dim); color: var(--accent-light); font-weight: 800; font-size: 14px;
 }
 #page-manual .hs-step-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+#page-manual .hs-step-body .btn { max-width: 100%; white-space: normal; }
 #page-manual .hs-step-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
 #page-manual .hs-step-body p { margin: 0 0 4px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
 

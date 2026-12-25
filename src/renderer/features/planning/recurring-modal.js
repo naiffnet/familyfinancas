@@ -8,7 +8,7 @@ function showScannedFields(prefix, fields) {
   const infoBox = document.getElementById(`${prefix}-scanned-info`);
   if (!infoBox) return;
   infoBox.style.display = 'block';
-  document.getElementById(`${prefix}-scanned-text`).innerHTML = `✅ <strong>QR Code Lido:</strong> ${fields.map(H).join(' • ')}`;
+  document.getElementById(`${prefix}-scanned-text`).innerHTML = `✅ <strong>Preenchemos para você:</strong> ${fields.map(H).join(' • ')}`;
 }
 
 async function openRecurringModal(item, accounts, categories, type) {
@@ -42,7 +42,7 @@ async function openRecurringModal(item, accounts, categories, type) {
 
   const isEdit = !!item;
   if (isEdit && !canEditOwned(item)) {
-    toast('Você não tem permissão para editar este item', 'error');
+    toast('Você só pode ver este lançamento', 'error');
     return;
   }
   const filteredCats = categories.filter(c => c.type === type || c.type === 'both');
@@ -62,14 +62,14 @@ async function openRecurringModal(item, accounts, categories, type) {
   let icon = item?.icon || (type === 'income' ? '💰' : '📋');
   let color = item?.color || '#10b981';
 
-  Modal.open(isEdit ? 'Editar Item Recorrente' : `Nova ${type === 'income' ? 'Receita' : 'Despesa'} Fixa`, `
+  Modal.open(`${isEdit ? 'Editar' : 'Nova'} ${type === 'income' ? 'renda' : 'conta'} de todo mês`, `
     <div style="margin-bottom: 14px;">
       <button type="button" class="btn btn-outline" id="rec-scan-qr" style="width: 100%; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: var(--accent-light); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 8px; font-size: 13px;">
-        <span>📷</span> Escanear Fatura / QR Code / Pix
+        <span>📷</span> Ler cupom, boleto ou PIX
       </button>
     </div>
-    <div id="rec-scanned-info" style="display:none; margin-bottom:12px; padding:8px 12px; border-radius:6px; background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.3); font-size:11.5px; color:#38bdf8; animation:fadeIn 0.25s ease;">
-      <div id="rec-scanned-text">⚡ Dados extraídos da fatura!</div>
+    <div id="rec-scanned-info" style="display:none; margin-bottom:12px; padding:8px 12px; border-radius:6px; background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.3); font-size:12px; color:#38bdf8; animation:fadeIn 0.25s ease;">
+      <div id="rec-scanned-text">⚡ Leitura feita!</div>
     </div>
     <div id="rec-dup-warning" style="display:none; margin-bottom:12px; padding:10px 14px; border-radius:8px; font-size:12px; animation:fadeIn 0.25s ease;"></div>
     <div class="form-group">
@@ -90,101 +90,68 @@ async function openRecurringModal(item, accounts, categories, type) {
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Categoria</label>
+        <label>${type === 'income' ? 'Tipo de entrada' : 'Tipo de gasto'}</label>
         <select id="rec-category">
-          <option value="">Sem categoria</option>
+          <option value="">Sem tipo</option>
           ${optionsHtml(filteredCats, item?.category_id, c => `${H(c.icon)} ${H(c.name)}`)}
         </select>
       </div>
       <div class="form-group">
-        <label>Conta / Cartão</label>
+        <label>${type === 'income' ? 'Entra em' : 'Paga com'}</label>
         <select id="rec-account">
-          <option value="">Selecione...</option>
+          <option value="">Escolha…</option>
           ${optionsHtml(accounts, item?.account_id, a => `${H(a.name)} (${H(ACCOUNT_TYPES[a.type])})`)}
         </select>
       </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label title="Mês em que a primeira cobrança/lançamento será gerada">📅 Mês de Vencimento <span style="font-size:11px;opacity:0.65;font-weight:400">(1ª ocorrência)</span></label>
-        <input type="month" id="rec-start-month" value="${H(startMonthVal)}" title="Mês e ano em que este item começa a ser cobrado/gerado">
-      </div>
-      <div class="form-group">
-        <label title="Mês ao qual este item se refere — ex: conta de luz de março, paga em abril">📋 Mês de Referência <span style="font-size:11px;opacity:0.65;font-weight:400">(competência)</span></label>
-        <input type="month" id="rec-competence-month" value="${H(competenceMonthVal)}" title="Mês de consumo/competência a que este item se refere. Pode ser diferente do mês de vencimento.">
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group" style="flex:1">
-        <label>Repetir por quantos meses? <span style="font-size:11px;opacity:0.65;font-weight:400">(0 ou vazio = indefinido)</span></label>
-        <input type="number" id="rec-repeat-months" min="0" placeholder="Repetir indefinidamente" value="${H(item?.repeat_months || '')}">
-      </div>
-    </div>
-    <div class="form-row" id="row-start-installment" style="display: ${item?.repeat_months > 0 ? 'flex' : 'none'};">
-      <div class="form-group">
-        <label>Esta é qual parcela no mês de início? (Padrão: 1)</label>
-        <input type="number" id="rec-start-installment" min="1" placeholder="Ex: se já pagou 4 parcelas, coloque 5" value="${H(item?.start_installment || 1)}">
-      </div>
-    </div>
-    <div class="form-group">
-      <label><input type="checkbox" id="rec-priority" ${item?.is_priority ? 'checked' : ''}> ⭐ Marcar como prioritário (destaque no dashboard)</label>
     </div>
     ${!isEdit ? `
     <div class="form-group">
       <label><input type="checkbox" id="rec-paid"> ${type === 'income' ? '💰 Já foi recebida este mês' : '💸 Já foi paga este mês'}</label>
     </div>
     ` : ''}
-    <!-- SEÇÃO DE JUROS E PREVISIBILIDADE CONTRATUAL -->
-    <div style="background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-        <span style="font-size: 12px; font-weight: 700; color: var(--text-primary);">📈 Regra de Juros / Encargos (Opcional)</span>
-        <span style="font-size: 11px; color: var(--text-muted);">Para projeção de valor atualizado</span>
-      </div>
-      <div class="form-row" style="margin-bottom: 8px;">
-        <div class="form-group" style="flex: 1.2;">
-          <label style="font-size: 11px; color: var(--text-muted);">Taxa de Juros</label>
-          <input type="number" step="0.001" min="0" id="rec-interest-rate" placeholder="Ex: 0.033 ou 2.0" value="${H(item?.interest_rate || '')}">
+    ${moreOptionsHtml(`
+      <div class="form-row">
+        <div class="form-group">
+          <label>Começa em</label>
+          <input type="month" id="rec-start-month" value="${H(startMonthVal)}">
         </div>
-        <div class="form-group" style="flex: 1.5;">
-          <label style="font-size: 11px; color: var(--text-muted);">Periodicidade dos Juros</label>
-          <select id="rec-interest-type" style="width: 100%; padding: 8px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);">
-            <option value="daily" ${(item?.interest_type === 'daily' || !item?.interest_type) ? 'selected' : ''}>% ao Dia (ex: 0,033% a.d. mora)</option>
-            <option value="monthly" ${item?.interest_type === 'monthly' ? 'selected' : ''}>% ao Mês (ex: 2,0% a.m.)</option>
-            <option value="yearly" ${item?.interest_type === 'yearly' ? 'selected' : ''}>% ao Ano (ex: 15% a.a.)</option>
-            <option value="installment" ${item?.interest_type === 'installment' ? 'selected' : ''}>Fixo por Parcela</option>
-            <option value="contract" ${item?.interest_type === 'contract' ? 'selected' : ''}>Fixo por Contrato</option>
-          </select>
+        <div class="form-group">
+          <label>É de qual mês?</label>
+          <input type="month" id="rec-competence-month" value="${H(competenceMonthVal)}" title="Exemplo: a luz de março que vence em abril se refere a março">
         </div>
       </div>
-      <div class="form-row" style="margin-bottom: 0;">
-        <div class="form-group" style="flex: 1;">
-          <label style="font-size: 11px; color: var(--text-muted);">Multa Fixa por Atraso (%)</label>
-          <input type="number" step="0.01" min="0" id="rec-penalty-fixed-rate" placeholder="Ex: 2.0" value="${H(item?.penalty_fixed_rate || '')}">
+      <div class="form-group">
+        <label>Por quantos meses? (deixe vazio se não tem fim)</label>
+        <input type="number" id="rec-repeat-months" min="0" placeholder="Sem fim" value="${H(item?.repeat_months || '')}">
+      </div>
+      <div class="form-group" id="row-start-installment" style="display: ${item?.repeat_months > 0 ? 'block' : 'none'};">
+        <label>A primeira que vai aparecer é qual parcela?</label>
+        <input type="number" id="rec-start-installment" min="1" placeholder="Se já pagou 4, coloque 5" value="${H(item?.start_installment || 1)}">
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="rec-priority" ${item?.is_priority ? 'checked' : ''}> ⭐ Conta importante (aparece com estrela)</label>
+      </div>
+      ${lateFeesFieldsHtml('rec', item)}
+      <div class="form-group">
+        <label>Anotação</label>
+        <input type="text" id="rec-notes" placeholder="O que quiser lembrar" value="${H(item?.notes || '')}">
+      </div>
+      <div class="form-group">
+        <label>Desenho</label>
+        <div class="icon-picker" id="rec-icon-picker">
+          ${(type === 'income' ? ICONS_INCOME : ICONS_EXPENSE).map(ic =>
+            `<button type="button" class="icon-btn ${icon === ic ? 'selected' : ''}" data-icon="${ic}">${ic}</button>`
+          ).join('')}
         </div>
       </div>
-    </div>
-
-    <div class="form-group">
-      <label>Observação (opcional)</label>
-      <input type="text" id="rec-notes" placeholder="Anotação sobre este item..." value="${H(item?.notes || '')}">
-    </div>
-    <div class="form-group">
-      <label>Ícone</label>
-      <div class="icon-picker" id="rec-icon-picker">
-        ${(type === 'income' ? ICONS_INCOME : ICONS_EXPENSE).map(ic =>
-          `<button class="icon-btn ${icon === ic ? 'selected' : ''}" data-icon="${ic}">${ic}</button>`
-        ).join('')}
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Cor</label>
-      <div class="color-picker" id="rec-color-picker">
-        ${colorSwatchesHtml(color)}
-      </div>
-    </div>
+      <div class="form-group">
+        <label>Cor</label>
+        <div class="color-picker" id="rec-color-picker">${colorSwatchesHtml(color)}</div>
+      </div>`,
+      isEdit && !!(item.repeat_months || item.interest_rate || item.penalty_fixed_rate || item.competence_offset))}
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="rec-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="rec-save">${isEdit ? 'Salvar' : 'Adicionar'}</button>
+      <button class="btn btn-primary" id="rec-save">Salvar</button>
     </div>
   `);
 
@@ -207,11 +174,11 @@ async function openRecurringModal(item, accounts, categories, type) {
       if (parsed.amount > 0) fill('rec-amount', parsed.amount, `Valor: ${fmt.currency(parsed.amount)}`);
       const day = parseInt((parsed.dueDate || parsed.date || '').split('-')[2], 10);
       if (day >= 1 && day <= 31) fill('rec-due-day', day, `Dia: ${day}`);
-      if (parsed.competence) fill('rec-competence-month', parsed.competence, `Competência: ${parsed.competence}`);
+      if (parsed.competence) fill('rec-competence-month', parsed.competence, `Mês: ${fmtCompetence(parsed.competence)}`);
       if (parsed.suggestedCategory) {
         const suggested = parsed.suggestedCategory.toLowerCase();
         const matchCat = filteredCats.find(c => c.name.toLowerCase().includes(suggested) || suggested.includes(c.name.toLowerCase()));
-        if (matchCat) fill('rec-category', matchCat.id, `Categoria: ${matchCat.name}`);
+        if (matchCat) fill('rec-category', matchCat.id, `Tipo: ${matchCat.name}`);
       }
       const notesEl = document.getElementById('rec-notes');
       if (notesEl && (parsed.pixCode || parsed.notes)) {
@@ -220,7 +187,7 @@ async function openRecurringModal(item, accounts, categories, type) {
       }
 
       showScannedFields('rec', updated);
-      toast(`✅ Dados da fatura aplicados! (${updated.join(', ')})`, 'success');
+      toast('✅ Pronto! Confira os campos e salve.', 'success');
     });
   };
 
@@ -229,10 +196,10 @@ async function openRecurringModal(item, accounts, categories, type) {
 
   const repeatMonthsInput = document.getElementById('rec-repeat-months');
   repeatMonthsInput.oninput = () => {
-    document.getElementById('row-start-installment').style.display = parseInt(repeatMonthsInput.value) > 0 ? 'flex' : 'none';
+    document.getElementById('row-start-installment').style.display = parseInt(repeatMonthsInput.value) > 0 ? 'block' : 'none';
   };
 
-  // A competência acompanha o mês de vencimento até alguém mexer nela
+  // O mês de referência acompanha o mês de vencimento até alguém mexer nela
   const startMonthInput = document.getElementById('rec-start-month');
   const compMonthInput = document.getElementById('rec-competence-month');
   let compManuallyChanged = isEdit && item.competence_offset !== 0 && item.competence_offset !== undefined;
@@ -272,7 +239,7 @@ async function openRecurringModal(item, accounts, categories, type) {
       const account_id = parseInt(document.getElementById('rec-account').value) || null;
       if (!name) { toast('Informe o nome', 'error'); return; }
       if (!amount || amount <= 0) { toast('Informe um valor', 'error'); return; }
-      if (!account_id) { toast('Selecione uma conta', 'error'); return; }
+      if (!account_id) { toast('Escolha a conta', 'error'); return; }
 
       const startMonth = document.getElementById('rec-start-month').value;
       const competenceMonth = document.getElementById('rec-competence-month')?.value || startMonth;
@@ -285,7 +252,7 @@ async function openRecurringModal(item, accounts, categories, type) {
         competence_offset = (cy - sy) * 12 + (cm - sm);
       }
 
-      // Anota a competência na observação quando ela difere do mês de vencimento
+      // Anota o mês de referência na observação quando ele difere do mês de vencimento
       let notesVal = document.getElementById('rec-notes').value;
       if (competenceMonth && competenceMonth !== startMonth && !notesVal.includes('Ref.:')) {
         const [cy, cm] = competenceMonth.split('-');
@@ -316,12 +283,12 @@ async function openRecurringModal(item, accounts, categories, type) {
         toast(res.error, 'error');
         return;
       }
-      toast(isEdit ? 'Item atualizado' : 'Item adicionado! Gerado para este mês.');
+      toast(isEdit ? 'Salvo!' : 'Salvo! Já aparece neste mês.');
       Modal.close();
       renderRecurring();
     } catch (err) {
       console.error(err);
-      toast('Erro ao salvar item recorrente: ' + err.message, 'error');
+      toast('Não deu para salvar: ' + err.message, 'error');
     }
   };
 }
@@ -345,61 +312,61 @@ function openEditMonthTransactionModal(tx, item, accounts, categories, type) {
   let scannedPixCode = tx.pix_code || (item && item.pix_code) || null;
   let currentNotes = tx.notes || (item && item.notes) || '';
 
-  Modal.open(`Editar Lançamento do Mês (${MONTHS[State.currentMonth - 1]} / ${State.currentYear})`, `
+  Modal.open(`Editar só ${fmt.monthYear(State.currentMonth, State.currentYear)}`, `
     <div style="margin-bottom: 14px;">
       <button type="button" class="btn btn-outline" id="mod-tx-scan-qr" style="width: 100%; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: var(--accent-light); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 8px; font-size: 13px;">
-        <span>📷</span> Escanear Fatura / QR Code / Pix
+        <span>📷</span> Ler cupom, boleto ou PIX
       </button>
     </div>
-    <div id="mod-tx-scanned-info" style="display: ${scannedPixCode ? 'block' : 'none'}; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); font-size: 11.5px; color: #38bdf8; animation: fadeIn 0.25s ease;">
+    <div id="mod-tx-scanned-info" style="display: ${scannedPixCode ? 'block' : 'none'}; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); font-size: 12px; color: #38bdf8; animation: fadeIn 0.25s ease;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-        <span id="mod-tx-scanned-text">${scannedPixCode ? '⚡ Chave/Código PIX vinculado à fatura' : '⚡ Dados atualizados via QR Code!'}</span>
-        ${scannedPixCode ? `<span class="badge badge-cyan" style="font-size: 10px; padding: 2px 6px;">PIX Anexado</span>` : ''}
+        <span id="mod-tx-scanned-text">${scannedPixCode ? '⚡ Esta conta tem código PIX' : '⚡ Leitura feita!'}</span>
+        ${scannedPixCode ? `<span class="badge badge-cyan" style="font-size: 12px; padding: 2px 6px;">PIX guardado</span>` : ''}
       </div>
     </div>
     <div id="mod-tx-dup-warning" style="display:none; margin-bottom:12px; padding:10px 14px; border-radius:8px; font-size:12px; animation:fadeIn 0.25s ease;"></div>
     <div class="form-row">
       <div class="form-group">
-        <label>Valor deste Mês (R$)</label>
+        <label>Valor deste mês (R$)</label>
         <input type="number" id="mod-tx-amount" step="0.01" min="0" placeholder="0,00" value="${H(amountVal)}">
       </div>
       <div class="form-group">
-        <label>Data de Vencimento</label>
+        <label>Vence em</label>
         <input type="date" id="mod-tx-date" value="${H(dateVal)}">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Descrição</label>
-        <input type="text" id="mod-tx-desc" placeholder="Descrição" value="${H(descVal)}">
+        <label>Nome</label>
+        <input type="text" id="mod-tx-desc" placeholder="Ex: Conta de luz" value="${H(descVal)}">
       </div>
       <div class="form-group">
-        <label>Mês de Referência / Consumo</label>
-        <input type="month" id="mod-tx-competence" value="${H(defaultComp)}" title="Selecione o mês/ano de consumo a que se refere esta fatura">
+        <label>É de qual mês?</label>
+        <input type="month" id="mod-tx-competence" value="${H(defaultComp)}" title="Exemplo: a luz de março que vence em abril se refere a março">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Conta / Cartão</label>
+        <label>${type === 'income' ? 'Entra em' : 'Paga com'}</label>
         <select id="mod-tx-account">
-          <option value="">Selecione...</option>
+          <option value="">Escolha…</option>
           ${optionsHtml(accounts, accountVal)}
         </select>
       </div>
       <div class="form-group">
-        <label>Categoria</label>
+        <label>${type === 'income' ? 'Tipo de entrada' : 'Tipo de gasto'}</label>
         <select id="mod-tx-category">
-          <option value="">Sem Categoria</option>
+          <option value="">Sem tipo</option>
           ${optionsHtml(categories.filter(c => c.type === type || c.type === 'both'), categoryVal, c => `${H(c.icon)} ${H(c.name)}`)}
         </select>
       </div>
     </div>
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;margin-bottom:16px;">
-      🔒 <em>Esta alteração afeta <strong>exclusivamente a parcela deste mês</strong>. O mês de consumo (referência) fica discriminado junto do vencimento.</em>
+      🔒 <em>A mudança vale <strong>só para este mês</strong>. Os outros meses continuam iguais.</em>
     </p>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="mod-tx-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="mod-tx-save">Salvar este Mês</button>
+      <button class="btn btn-primary" id="mod-tx-save">Salvar este mês</button>
     </div>
   `);
 
@@ -420,17 +387,17 @@ function openEditMonthTransactionModal(tx, item, accounts, categories, type) {
       const targetDate = parsed.dueDate || parsed.date;
       if (targetDate) fill('mod-tx-date', targetDate, `Vencimento: ${fmt.date(targetDate)}`);
       const targetComp = parsed.competence || (targetDate ? targetDate.slice(0, 7) : null);
-      if (targetComp) fill('mod-tx-competence', targetComp, `Competência: ${targetComp}`);
+      if (targetComp) fill('mod-tx-competence', targetComp, `Mês: ${fmtCompetence(targetComp)}`);
       if (parsed.pixCode) {
         scannedPixCode = parsed.pixCode;
-        updatedFields.push('Chave PIX');
+        updatedFields.push('código PIX');
       }
       if (parsed.notes) {
         currentNotes = (currentNotes ? currentNotes + '\n' : '') + parsed.notes;
       }
 
       showScannedFields('mod-tx', updatedFields);
-      toast(`✅ Fatura escaneada com sucesso! (${updatedFields.join(', ')})`, 'success');
+      toast('✅ Pronto! Confira os campos e salve.', 'success');
     });
   };
 
@@ -459,7 +426,7 @@ function openEditMonthTransactionModal(tx, item, accounts, categories, type) {
       return;
     }
     if (!description) {
-      toast('Informe a descrição', 'error');
+      toast('Informe o nome', 'error');
       return;
     }
 
@@ -482,12 +449,12 @@ function openEditMonthTransactionModal(tx, item, accounts, categories, type) {
         toast(res.error, 'error');
         return;
       }
-      toast(`Lançamento do mês atualizado com sucesso!`);
+      toast('Salvo!');
       Modal.close();
       renderRecurring();
     } catch (err) {
       console.error(err);
-      toast('Erro ao atualizar lançamento do mês: ' + err.message, 'error');
+      toast('Não deu para salvar: ' + err.message, 'error');
     }
   };
 }

@@ -84,6 +84,31 @@ function getCardBillingCycle(closingDay, dueDay, month, year) {
   };
 }
 
+/**
+ * Vencimento da fatura do mês/ano: o primeiro dia de vencimento DEPOIS do fechamento.
+ * Fecha 10 e vence 20 → mesmo mês; fecha 28 e vence 5 → dia 5 do mês seguinte.
+ */
+function cardInvoiceDueDate(closingDay, dueDay, month, year) {
+  const due = Math.max(1, parseInt(dueDay, 10) || 10);
+  const m = parseInt(month, 10);
+  const y = parseInt(year, 10);
+  const at = due > cardClosingDay(closingDay, dueDay) ? { year: y, month: m } : shiftMonth(y, m);
+  return clampedDateString(at.year, at.month, due);
+}
+
+/** Mês/ano da fatura em que entra uma compra feita na data informada (YYYY-MM-DD). */
+function cardInvoiceMonthOf(closingDay, dueDay, dateStr) {
+  const day = String(dateStr).slice(0, 10);
+  const [y, m] = day.split('-').map(n => parseInt(n, 10));
+  return day > getCardBillingCycle(closingDay, dueDay, m, y).end ? shiftMonth(y, m) : { year: y, month: m };
+}
+
+/** Vencimento dessa fatura. */
+function cardPurchaseDueDate(closingDay, dueDay, dateStr) {
+  const ref = cardInvoiceMonthOf(closingDay, dueDay, dateStr);
+  return cardInvoiceDueDate(closingDay, dueDay, ref.month, ref.year);
+}
+
 module.exports = {
   pad2,
   toLocalDateString,
@@ -96,4 +121,7 @@ module.exports = {
   monthsSinceCreation,
   cardClosingDay,
   getCardBillingCycle,
+  cardInvoiceDueDate,
+  cardInvoiceMonthOf,
+  cardPurchaseDueDate,
 };

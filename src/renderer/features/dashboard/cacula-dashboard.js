@@ -1,110 +1,98 @@
 /**
  * src/renderer/features/dashboard/cacula-dashboard.js
- * Experiência gamificada de educação financeira para o perfil Filho Caçula.
+ * Tela única da criança pequena: quanto tem, quanto já gastou, o combinado com os pais e os últimos gastos.
  */
 // ── FILHO CAÇULA DASHBOARD & QUICK EXPENSE ──────────────────────────────────
 async function renderCaculaDashboard(page) {
-  // Add cacula-layout class to body to hide sidebar and style it
   document.body.classList.add('cacula-layout');
 
-  const [summary, budgets] = await Promise.all([
-    window.api.dashboard.getSummary({ userId: State.user.id, month: State.currentMonth, year: State.currentYear }),
-    window.api.budgets.getAll({ userId: State.user.id, month: State.currentMonth, year: State.currentYear })
+  const period = { userId: State.user.id, month: State.currentMonth, year: State.currentYear };
+  const [summary, budgets, txs] = await Promise.all([
+    window.api.dashboard.getSummary(period),
+    window.api.budgets.getAll(period),
+    window.api.reports.getCashflow(period).catch(() => [])
   ]);
 
   const totalSpent = summary.expense || 0;
-  const proposedLimit = budgets.reduce((acc, b) => acc + b.amount, 0) || 100;
-  const percentage = proposedLimit > 0 ? Math.round((totalSpent / proposedLimit) * 100) : 0;
+  const limit = budgets.reduce((acc, b) => acc + b.amount, 0);
+  const percentage = limit > 0 ? Math.round((totalSpent / limit) * 100) : 0;
+  const wallets = summary.accounts.filter(a => a.type !== 'credit');
+  const balance = wallets.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
+  const lastExpenses = (Array.isArray(txs) ? txs : []).filter(t => t.type === 'expense').slice(0, 5);
 
-  let feedbackIcon = '🎈';
-  let feedbackMessage = 'Parabéns! Você está economizando super bem! Continue assim! 🚀';
-  let feedbackClass = 'feedback-good';
-  let colorGradient = '#10b981';
-
-  if (percentage > 50 && percentage <= 85) {
-    feedbackIcon = '⚠️';
-    feedbackMessage = 'Atenção! Você já usou mais da metade do seu dinheirinho. Planeje seus próximos gastos! 🧐';
-    feedbackClass = 'feedback-warn';
-    colorGradient = '#f59e0b';
-  } else if (percentage > 85 && percentage <= 100) {
-    feedbackIcon = '🚨';
-    feedbackMessage = 'Cuidado! Você está bem pertinho do seu limite. Pense bem antes de gastar! 🛒';
-    feedbackClass = 'feedback-danger';
-    colorGradient = '#ef4444';
-  } else if (percentage > 100) {
-    feedbackIcon = '😱';
-    feedbackMessage = 'Ops! Você passou do limite proposto! Vamos conversar com seus pais para planejar melhor? 🤝';
-    feedbackClass = 'feedback-over';
-    colorGradient = '#ec4899';
-  }
+  const [icon, message, cls, color] =
+    limit <= 0         ? ['🤝', 'Peça aos seus pais para combinar um limite com você.', 'feedback-good', '#10b981']
+    : percentage > 100 ? ['😮', 'Passou do combinado. Converse com seus pais.', 'feedback-over', '#ec4899']
+    : percentage > 85  ? ['🚨', 'Está quase no fim do combinado. Pense bem antes de gastar!', 'feedback-danger', '#ef4444']
+    : percentage > 50  ? ['🧐', 'Você já usou mais da metade do combinado.', 'feedback-warn', '#f59e0b']
+    : percentage > 25  ? ['🙂', 'Você está indo bem!', 'feedback-good', '#10b981']
+    :                    ['🚀', 'Muito bem! Você gastou pouco este mês.', 'feedback-good', '#10b981'];
 
   page.innerHTML = `
     <div class="cacula-dashboard-container">
       <div class="cacula-header">
         <div class="cacula-avatar-badge">${renderAvatarHtml(State.user, 72)}</div>
         <h2 class="cacula-welcome">Olá, ${H(State.user.name.split(' ')[0])}! 👋</h2>
-        <p class="cacula-subtitle">Aprender a cuidar do seu dinheirinho é super divertido!</p>
+        ${wallets.length ? `<p class="cacula-balance">Você tem <strong>${fmt.currency(balance)}</strong></p>` : ''}
       </div>
-      
+
       <div class="cacula-hero-button-section">
         <button class="cacula-hero-btn" id="btn-cacula-quick-expense">
-          <span class="cacula-btn-icon">⚡</span>
-          <span class="cacula-btn-text">Registrar um Gasto</span>
+          <span class="cacula-btn-icon">✏️</span>
+          <span class="cacula-btn-text">Anotar um gasto</span>
         </button>
       </div>
 
+      ${limit > 0 ? `
       <div class="cacula-progress-section">
         <div class="cacula-radial-progress-wrapper">
           <svg class="cacula-radial-svg" viewBox="0 0 100 100">
             <circle class="cacula-radial-bg" cx="50" cy="50" r="40"></circle>
-            <circle class="cacula-radial-fill" cx="50" cy="50" r="40" style="stroke-dasharray: 251.2; stroke-dashoffset: ${251.2 - (251.2 * Math.min(percentage, 100) / 100)}; stroke: ${colorGradient};"></circle>
+            <circle class="cacula-radial-fill" cx="50" cy="50" r="40" style="stroke-dasharray: 251.2; stroke-dashoffset: ${251.2 - (251.2 * Math.min(percentage, 100) / 100)}; stroke: ${color};"></circle>
           </svg>
           <div class="cacula-radial-text-wrap">
             <span class="cacula-radial-percentage">${percentage}%</span>
-            <span class="cacula-radial-label">Utilizado</span>
+            <span class="cacula-radial-label">já gasto</span>
           </div>
         </div>
-        <div class="cacula-radial-description">
-          Você já gastou <strong>${fmt.currency(totalSpent)}</strong> de <strong>${fmt.currency(proposedLimit)}</strong> propostos.
-        </div>
-      </div>
+      </div>` : ''}
 
       <div class="cacula-cards-grid">
         <div class="cacula-card card-expense">
           <span class="cacula-card-emoji">💸</span>
           <div class="cacula-card-info">
-            <span class="cacula-card-title">Total Gasto</span>
+            <span class="cacula-card-title">Já gastou</span>
             <span class="cacula-card-val">${fmt.currency(totalSpent)}</span>
           </div>
         </div>
-        
+        ${limit > 0 ? `
         <div class="cacula-card card-limit">
           <span class="cacula-card-emoji">🎯</span>
           <div class="cacula-card-info">
-            <span class="cacula-card-title">Limite Proposto</span>
-            <span class="cacula-card-val">${fmt.currency(proposedLimit)}</span>
+            <span class="cacula-card-title">Combinado com seus pais</span>
+            <span class="cacula-card-val">${fmt.currency(limit)}</span>
           </div>
-        </div>
+        </div>` : ''}
       </div>
 
-      <div class="cacula-feedback-card ${feedbackClass}">
-        <span class="cacula-feedback-icon">${feedbackIcon}</span>
-        <span class="cacula-feedback-message">${feedbackMessage}</span>
+      <div class="cacula-feedback-card ${cls}">
+        <span class="cacula-feedback-icon">${icon}</span>
+        <span class="cacula-feedback-message">${message}</span>
       </div>
-      
+
+      ${lastExpenses.length ? `
+      <div class="cacula-last">
+        <h3>Com o que você gastou</h3>
+        ${lastExpenses.map(t => `<div><span>${H(t.description || 'Gasto')}</span><strong>${fmt.currency(t.amount)}</strong></div>`).join('')}
+      </div>` : ''}
+
       <div style="text-align: center; margin-top: 24px;">
-        <button class="btn btn-secondary btn-sm" id="btn-cacula-logout" style="padding: 8px 16px;">⏻ Sair do Aplicativo</button>
+        <button class="btn btn-secondary" id="btn-cacula-logout">Sair</button>
       </div>
     </div>
   `;
 
-  document.getElementById('btn-cacula-logout').onclick = () => {
-    State.user = null;
-    document.body.classList.remove('cacula-layout');
-    document.getElementById('app').classList.add('hidden');
-    document.getElementById('login-screen').classList.remove('hidden');
-    initLoginScreen();
-  };
+  document.getElementById('btn-cacula-logout').onclick = logout;
 
   document.getElementById('btn-cacula-quick-expense').onclick = () => {
     openCaculaQuickExpenseModal(summary.accounts);
@@ -114,15 +102,15 @@ async function renderCaculaDashboard(page) {
 function openCaculaQuickExpenseModal(accounts) {
   const debitAccounts = accounts.filter(a => a.type !== 'credit');
   if (debitAccounts.length === 0) {
-    toast('Nenhuma conta disponível para gastos. Fale com seus pais!', 'error');
+    toast('Peça aos seus pais para criar sua carteira no app.', 'error');
     return;
   }
   const defaultAccount = debitAccounts[0];
 
-  Modal.open('⚡ Registrar Gasto', `
+  Modal.open('Anotar um gasto', `
     <div style="text-align: center; margin-bottom: 16px;">
       <span style="font-size: 48px;">🍦</span>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px;">Qual foi a diversão ou lanche de hoje?</p>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px;">O que você comprou?</p>
     </div>
     
     <div class="form-group">
@@ -145,7 +133,7 @@ function openCaculaQuickExpenseModal(accounts) {
 
     <div class="modal-footer" style="padding: 0; border: none; margin-top: 16px;">
       <button class="btn btn-secondary" id="cacula-expense-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="cacula-expense-save">Confirmar Gasto! 🚀</button>
+      <button class="btn btn-primary" id="cacula-expense-save">Salvar</button>
     </div>
   `);
 
@@ -164,7 +152,7 @@ function openCaculaQuickExpenseModal(accounts) {
   document.getElementById('cacula-expense-save').onclick = async () => {
     const amountVal = parseFloat(document.getElementById('cacula-expense-amount').value);
     if (isNaN(amountVal) || amountVal <= 0) {
-      toast('Por favor, infoorme um valor correto!', 'error');
+      toast('Digite quanto custou.', 'error');
       return;
     }
 
@@ -194,11 +182,11 @@ function openCaculaQuickExpenseModal(accounts) {
 
     const r = await window.api.transactions.create(payload);
     if (r.success) {
-      toast('Gasto registrado! Você é demais! 🌟');
+      toast('Anotado! 🌟');
       Modal.close();
       renderDashboard();
     } else {
-      toast('Erro ao registrar gasto: ' + (r.error || 'Erro desconhecido'), 'error');
+      toast('Não deu para salvar: ' + (r.error || 'tente de novo'), 'error');
     }
   };
 }

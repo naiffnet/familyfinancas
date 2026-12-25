@@ -18,9 +18,10 @@
 /* Modo Sidebar Compacta em notebooks pequenos / tablets paisagem (769px - 1080px) */
 @media (min-width: 769px) and (max-width: 1080px) {
   :root {
-    --sidebar-w: 76px;
+    --sidebar-w: 100px;
   }
-  .sidebar .nav-label,
+  .sidebar-brand-texts,
+  .sidebar-section-label,
   .sidebar .sidebar-user-info {
     display: none !important;
   }
@@ -29,9 +30,20 @@
     padding: 10px 6px;
     gap: 6px;
   }
+  .sidebar-nav { padding: 4px 6px; }
+  .sidebar-primary-cta { min-height: 40px; gap: 0; padding: 8px 4px; }
+  .sidebar-primary-cta svg { display: none; }
   .sidebar .nav-item {
+    flex-direction: column;
     justify-content: center;
-    padding: 12px 0;
+    gap: 3px;
+    margin-bottom: 0;
+    padding: 6px 2px;
+  }
+  .sidebar .nav-label {
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
   }
   .sidebar .nav-icon {
     font-size: 20px;
@@ -52,22 +64,6 @@
   gap: 6px;
 }
 
-/* Nota do mentor financeiro (nível montado em mobile-dashboard.js) */
-.coach-pill-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.coach-pill-safe { background: rgba(16,185,129,0.16); color: #10b981; }
-.coach-pill-warning { background: rgba(245,158,11,0.16); color: #d97706; }
-[data-theme="dark-emerald"] .coach-pill-warning { color: #fbbf24; }
-.coach-pill-danger { background: rgba(239,68,68,0.16); color: #ef4444; }
-.coach-pill-onboarding { background: rgba(59,130,246,0.16); color: #3b82f6; }
-
 .kpi-protagonist-ok {
   border-color: rgba(16, 185, 129, 0.35) !important;
   box-shadow: 0 4px 20px rgba(16, 185, 129, 0.08);
@@ -80,7 +76,7 @@
   border-radius: 8px;
   padding: 5px 11px;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   transition: all var(--transition);
@@ -107,6 +103,7 @@
   color: var(--text-primary);
   margin: 0;
 }
+.fintech-greeting-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fintech-sub {
   font-size: 13px;
   color: var(--text-muted);
@@ -180,3 +177,10 @@
   background: rgba(255, 255, 255, 0.04);
   border-color: var(--border-light);
 }
+
+/* Criança pequena: saldo e últimos gastos */
+.cacula-balance { margin: 8px 0 20px; font-size: 18px; color: var(--text-secondary); }
+.cacula-balance strong { display: block; font-size: 32px; color: var(--accent-light); }
+.cacula-last { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-surface); }
+.cacula-last h3 { margin-bottom: 8px; font-size: 16px; }
+.cacula-last div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 15px; }

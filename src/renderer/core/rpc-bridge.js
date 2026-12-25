@@ -11,7 +11,19 @@ if (!window.api) {
 
   let _hadActiveSession = false;
 
+  // Os formulários destas ações mostram `error`; uma exceção deixaria a tela presa em "Entrando..."
+  const FORM_CHANNELS = new Set(['auth:login', 'auth:register', 'auth:getRecoveryQuestion', 'auth:resetPasswordWithAnswer', 'auth:updateUser', 'auth:acceptTerms']);
+
   const makeRpcCall = async (channel, ...args) => {
+    try {
+      return await callServer(channel, ...args);
+    } catch (err) {
+      if (!FORM_CHANNELS.has(channel)) throw err;
+      return { success: false, error: err instanceof TypeError ? 'Sem conexão com o servidor. Tente de novo.' : err.message };
+    }
+  };
+
+  const callServer = async (channel, ...args) => {
     const res = await fetch(`${window.location.origin}/api/rpc`, {
       method: 'POST',
       credentials: 'same-origin',

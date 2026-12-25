@@ -2,13 +2,8 @@
  * src/renderer/features/settings/settings-profile.js
  * Aba "Meu perfil": dados pessoais, senha, aviso de vencimento e pessoas da família.
  */
-const PROFILE_LABELS = {
-  1: 'Administrador do app',
-  2: 'Responsável pela família',
-  3: 'Filho(a) mais velho(a)',
-  4: 'Filho(a) do meio',
-  5: 'Filho(a) mais novo(a)'
-};
+/** LGPD: de criança e adolescente só pedimos nome e usuário; documentos e contato são opcionais. */
+const needsPersonalData = () => State.user.profile_type < 3;
 
 const RECOVERY_QUESTIONS = [
   'Qual o nome de solteira da sua mãe?',
@@ -23,6 +18,7 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
   const hasRecovery = !!user.recovery_question;
   const canEditAll = State.permissions.can_edit_all === 1;
   const required = '<span style="color: #ef4444;">*</span>';
+  const requiredForAdults = needsPersonalData() ? required : '<small>(opcional)</small>';
 
   bodyEl.innerHTML = `
     <div class="settings-tab-header">
@@ -40,7 +36,8 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
       <span>⚠️</span>
       <div>
         <strong>Se esquecer a senha, hoje não tem como recuperar.</strong>
-        <span>Escolha uma pergunta e escreva a resposta em <em>Senha e acesso</em>, logo abaixo, e clique em Salvar.</span>
+        <span>Escolha uma pergunta e escreva a resposta.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-go-recovery" style="margin-top:8px">Escolher pergunta agora</button>
       </div>
     </div>` : ''}
 
@@ -50,7 +47,7 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <h4 style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">${H(user.name)}</h4>
-          <span class="dash-family-pill" style="font-size:10.5px;padding:2px 9px;">${PROFILE_LABELS[user.profile_type] || 'Membro'}</span>
+          <span class="dash-family-pill" style="font-size:12px;padding:2px 9px;">${PROFILE_LABELS[user.profile_type] || 'Membro'}</span>
         </div>
         <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-muted);">@${H(user.username)}${State.familyName ? ` • 🏠 ${H(State.familyName)}` : ''}</p>
       </div>
@@ -73,11 +70,11 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>CPF ${required}</label>
+          <label>CPF ${requiredForAdults}</label>
           <input type="text" id="prof-cpf" placeholder="000.000.000-00" value="${H(user.cpf)}" maxlength="14">
         </div>
         <div class="form-group">
-          <label>Data de nascimento ${required}</label>
+          <label>Data de nascimento ${requiredForAdults}</label>
           <input type="date" id="prof-birth-date" value="${H(user.birth_date)}">
         </div>
       </div>
@@ -90,11 +87,11 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>E-mail ${required}</label>
+          <label>E-mail ${requiredForAdults}</label>
           <input type="email" id="prof-email" placeholder="seu-email@provedor.com" value="${H(user.email)}">
         </div>
         <div class="form-group">
-          <label>Celular (WhatsApp) ${required}</label>
+          <label>Celular (WhatsApp) ${requiredForAdults}</label>
           <input type="text" id="prof-phone" placeholder="(00) 00000-0000" value="${H(user.phone)}" maxlength="15">
         </div>
       </div>
@@ -112,7 +109,7 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
         </div>
         <div class="form-group">
           <label>Nova senha <small>(só se quiser trocar)</small></label>
-          <input type="password" id="prof-password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+          <input type="password" id="prof-password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
         </div>
       </div>
       <div class="form-row">
@@ -126,6 +123,10 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
           <label>Resposta <small>${hasRecovery ? '(só se quiser trocar)' : ''}</small></label>
           <input type="text" id="prof-recovery-answer" placeholder="${hasRecovery ? 'Deixe em branco para manter' : 'Escreva a resposta'}">
         </div>
+      </div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label for="prof-current-password">Senha atual <small>(só para trocar a senha ou a pergunta)</small></label>
+        <input type="password" id="prof-current-password" autocomplete="current-password">
       </div>
     </div>
 
@@ -170,6 +171,13 @@ function renderSettingsProfileTab(bodyEl, { users, settings }) {
     </div>
     ${canEditAll ? `<button class="btn btn-secondary btn-sm" id="btn-add-user" style="align-self: flex-start;">+ Adicionar pessoa da família</button>` : ''}
   `;
+
+  const goRecovery = document.getElementById('btn-go-recovery');
+  if (goRecovery) goRecovery.onclick = () => {
+    const question = document.getElementById('prof-recovery-question');
+    question.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    question.focus({ preventScroll: true });
+  };
 
   bindProfileMasks();
   document.getElementById('save-my-profile').onclick = saveMyProfile;
@@ -247,22 +255,38 @@ async function saveMyProfile() {
   const password = document.getElementById('prof-password').value; // sem trim: espaços fazem parte da senha
   const recovery_answer = field('prof-recovery-answer');
 
-  if (Object.values(profile).some(v => !v)) { err.textContent = 'Preencha os campos com * antes de salvar'; return; }
-  if (profile.cpf.length < 14) { err.textContent = 'CPF inválido'; return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) { err.textContent = 'E-mail inválido'; return; }
-  if (profile.phone.length < 14) { err.textContent = 'Celular inválido'; return; }
+  const mandatory = needsPersonalData() ? Object.values(profile) : [first_name, last_name, profile.username];
+  if (mandatory.some(v => !v)) { err.textContent = 'Preencha os campos com * antes de salvar'; return; }
+  if (profile.cpf && profile.cpf.length < 14) { err.textContent = 'CPF inválido'; return; }
+  if (profile.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) { err.textContent = 'E-mail inválido'; return; }
+  if (profile.phone && profile.phone.length < 14) { err.textContent = 'Celular inválido'; return; }
 
-  const payload = { id: State.user.id, ...profile, recovery_question: document.getElementById('prof-recovery-question').value };
+  const payload = { id: State.user.id, ...profile };
+  const recovery_question = document.getElementById('prof-recovery-question').value;
+  if (!recovery_answer && State.user.recovery_question && recovery_question !== State.user.recovery_question) {
+    err.textContent = 'Para trocar a pergunta, escreva também a resposta';
+    return;
+  }
   if (password.trim() !== '') {
-    if (password.length < 6) { err.textContent = 'A nova senha deve possuir no mínimo 6 caracteres'; return; }
+    if (password.length < 8) { err.textContent = 'A senha nova precisa ter 8 letras ou números, ou mais'; return; }
     payload.password = password;
   }
-  if (recovery_answer) payload.recovery_answer = recovery_answer;
+  if (recovery_answer) Object.assign(payload, { recovery_question, recovery_answer });
+  if (payload.password || recovery_answer) {
+    payload.current_password = document.getElementById('prof-current-password').value;
+    if (!payload.current_password) { err.textContent = 'Digite sua senha atual para trocar a senha ou a pergunta'; return; }
+  }
 
   const r = await window.api.auth.updateUser(payload);
   if (!r.success) { err.textContent = r.error; return; }
 
-  Object.assign(State.user, profile);
+  if (payload.password) {
+    // Trocar a senha encerra a sessão em todos os aparelhos, inclusive neste
+    toast('Senha trocada! Entre de novo com a senha nova.', 'success');
+    setTimeout(() => { window.location.reload(); }, 1800);
+    return;
+  }
+  Object.assign(State.user, profile, recovery_answer ? { recovery_question } : {});
   document.getElementById('sidebar-user-name').textContent = State.user.name;
   toast('Seus dados foram salvos!', 'success');
   openSettingsModal('profile');

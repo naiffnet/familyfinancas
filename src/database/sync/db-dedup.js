@@ -173,13 +173,15 @@ module.exports = (Base) => class extends Base {
     const targetAmount = Math.abs(Number(amount) || 0);
     if (targetAmount <= 0) return { hasDuplicate: false };
 
+    const ownOnly = this._onlyOwnUserId();
     const candidates = this.db.prepare(`
       ${FAMILY_TX_SQL}
+        AND (? IS NULL OR t.user_id = ?)
         AND abs(julianday(t.date) - julianday(?)) <= 4
         AND (? IS NULL OR t.id != ?)
       ORDER BY t.date DESC
       LIMIT 30
-    `).all(familyId, date, excludeId, excludeId);
+    `).all(familyId, ownOnly, ownOnly, date, excludeId, excludeId);
 
     const account = accountId ? this.db.prepare('SELECT user_id FROM accounts WHERE id = ?').get(accountId) : null;
 
@@ -222,6 +224,7 @@ module.exports = (Base) => class extends Base {
   }
 
   findPotentialDuplicates({ familyId, daysWindow = 60, minScore = 65, userId = null, accountId = null }) {
+    userId = this._onlyOwnUserId() || userId;
     const minDate = toLocalDateString(new Date(Date.now() - daysWindow * 24 * 60 * 60 * 1000));
 
     let query = `${FAMILY_TX_SQL} AND t.date >= ?`;
@@ -240,9 +243,15 @@ module.exports = (Base) => class extends Base {
 
     const txs = this.db.prepare(query).all(...params);
     const duplicates = [];
+    // Pares que a pessoa já disse serem gastos diferentes não voltam a aparecer
+    const pairKey = (a, b) => `${Math.min(a, b)}-${Math.max(a, b)}`;
+    const dismissed = new Set(this.db.prepare(`
+      SELECT primary_tx_id a, duplicate_tx_id b FROM sync_conflicts WHERE family_id = ? AND status = 'dismissed'
+    `).all(familyId).map(({ a, b }) => pairKey(a, b)));
 
     for (let i = 0; i < txs.length; i++) {
       for (let j = i + 1; j < txs.length; j++) {
+        if (dismissed.has(pairKey(txs[i].id, txs[j].id))) continue;
         const score = this.calculateSimilarity(txs[i], txs[j]);
         if (score >= minScore) {
           duplicates.push({ score, confidence: confidenceOf(score), tx1: txs[i], tx2: txs[j] });
@@ -319,13 +328,19 @@ module.exports = (Base) => class extends Base {
     return { success: true, mergedCount };
   }
 
-  /** Atualiza o conflito do par, em qualquer ordem de primário/duplicata. */
+  /** Grava a decisão sobre o par, em qualquer ordem de primário/duplicata. */
   _setConflictStatus(status, txIdA, txIdB) {
-    this.db.prepare(`
+    const { changes } = this.db.prepare(`
       UPDATE sync_conflicts 
       SET status = ?, updated_at = datetime('now') 
       WHERE (primary_tx_id = ? AND duplicate_tx_id = ?) OR (primary_tx_id = ? AND duplicate_tx_id = ?)
     `).run(status, txIdA, txIdB, txIdB, txIdA);
+    if (changes > 0) return;
+    this.db.prepare(`
+      INSERT INTO sync_conflicts (family_id, primary_tx_id, duplicate_tx_id, status)
+      SELECT u.family_id, t.id, ?, ? FROM transactions t JOIN users u ON t.user_id = u.id
+      WHERE t.id = ? AND u.family_id IS NOT NULL
+    `).run(txIdB, status, txIdA);
   }
 
   dismissDuplicateConflict({ conflictId, primaryTxId, duplicateTxId }) {
@@ -338,6 +353,7 @@ module.exports = (Base) => class extends Base {
   }
 
   getDeduplicationHistory({ familyId, limit = 50 }) {
+    const ownOnly = this._onlyOwnUserId();
     return this.db.prepare(`
       SELECT sc.*, 
              t1.description as tx1_desc, t1.amount as tx1_amount, t1.date as tx1_date,
@@ -345,9 +361,9 @@ module.exports = (Base) => class extends Base {
       FROM sync_conflicts sc
       LEFT JOIN transactions t1 ON sc.primary_tx_id = t1.id
       LEFT JOIN transactions t2 ON sc.duplicate_tx_id = t2.id
-      WHERE sc.family_id = ?
+      WHERE sc.family_id = ? AND (? IS NULL OR (t1.user_id = ? AND t2.user_id = ?))
       ORDER BY sc.updated_at DESC
       LIMIT ?
-    `).all(familyId, limit);
+    `).all(familyId, ownOnly, ownOnly, ownOnly, limit);
   }
 };

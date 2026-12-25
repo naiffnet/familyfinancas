@@ -1,16 +1,16 @@
 /**
  * src/renderer/features/quick-entry/avulso-modal.js
- * Formulário completo de lançamento avulso (criar/editar) e a mensagem didática depois de salvar.
+ * Formulário completo de um gasto ou entrada (criar/editar) e o aviso sobre o limite depois de salvar.
  */
 
 /** Quem não edita tudo (filhos) recebe um retorno sobre o limite da categoria em vez de um "salvo" seco. */
 async function showDidacticFeedback(data) {
   if (State.permissions.can_edit_all === 1) {
-    toast(data.id ? 'Lançamento atualizado' : 'Lançamento adicionado', 'success');
+    toast('Salvo!', 'success');
     return;
   }
   if (data.type === 'income') {
-    toast('⭐ Excelente! Você adicionou um recebível e está colaborando com o orçamento!', 'success');
+    toast('Anotado! Entrou dinheiro para você. ⭐', 'success');
     return;
   }
   if (data.type === 'expense') {
@@ -24,23 +24,21 @@ async function showDidacticFeedback(data) {
       if (b) {
         const pct = b.amount > 0 ? (b.spent / b.amount) * 100 : 0;
         if (b.spent > b.amount) {
-          const exceeded = b.spent - b.amount;
-          toast(`⚠️ Limite Excedido por R$ ${exceeded.toFixed(2)}! Mas registramos. Coopere e planeje com seus pais!`, 'warning');
+          toast(`Passou ${fmt.currency(b.spent - b.amount)} do combinado em ${b.category_name}. Converse com seus pais.`, 'warning');
         } else if (pct >= 80) {
-          toast(`⚡ Quase no teto! Você consumiu ${pct.toFixed(0)}% do limite proposto para ${b.category_name}.`, 'warning');
+          toast(`Anotado! Está quase no limite de ${b.category_name}: restam ${fmt.currency(b.amount - b.spent)}.`, 'warning');
         } else {
-          const available = b.amount - b.spent;
-          toast(`✅ Lançamento registrado! Você ainda tem R$ ${available.toFixed(2)} propostos para ${b.category_name}.`, 'success');
+          toast(`Anotado! Ainda pode gastar ${fmt.currency(b.amount - b.spent)} em ${b.category_name}.`, 'success');
         }
       } else {
-        toast('Lançamento adicionado! Bom trabalho gerenciando seu dinheiro.', 'success');
+        toast('Anotado! Bom trabalho cuidando do seu dinheiro.', 'success');
       }
     } catch (err) {
       console.error('Error showing didactic feedback:', err);
-      toast('Lançamento adicionado', 'success');
+      toast('Salvo!', 'success');
     }
   } else {
-    toast('Lançamento adicionado', 'success');
+    toast('Salvo!', 'success');
   }
 }
 
@@ -84,7 +82,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
 
   const isEdit = !!tx;
   if (isEdit && !canEditEntry(tx)) {
-    toast('Você não tem permissão para editar este lançamento', 'error');
+    toast('Você só pode ver este lançamento', 'error');
     return;
   }
   const prefill = prefillData || {};
@@ -93,7 +91,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
   const descVal = isEdit ? tx.description : (prefill.description || '');
   const accountVal = isEdit ? tx.account_id : (prefill.accountId || accounts[0]?.id || '');
 
-  let categoryVal = isEdit ? (tx.category_id || '') : '';
+  let categoryVal = isEdit ? (tx.category_id || '') : (prefill.categoryId || '');
   if (!categoryVal && prefill.suggestedCategory) {
     const suggested = prefill.suggestedCategory.toLowerCase();
     const matchedCat = categories.find(c => c.name.toLowerCase().includes(suggested) || suggested.includes(c.name.toLowerCase()));
@@ -101,28 +99,27 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
   }
 
   const typeVal = isEdit ? tx.type : (prefill.type || defaultType);
-  const paidChecked = !isEdit || tx.is_paid ? 'checked' : '';
+  const paidChecked = (isEdit ? tx.is_paid : prefill.isPaid !== false) ? 'checked' : '';
   const competenceVal = isEdit && tx.competence_date ? tx.competence_date.slice(0,7) : (prefill.competence || dateVal.slice(0,7));
-  const interestType = tx?.interest_type || 'daily';
 
-  Modal.open(isEdit ? 'Editar Lançamento Avulso' : 'Novo Lançamento Avulso', `
+  Modal.open(isEdit ? 'Editar lançamento' : 'Anotar gasto ou entrada', `
     <div id="avl-dup-warning" style="display:none; margin-bottom:12px; padding:10px 14px; border-radius:8px; font-size:12px; animation:fadeIn 0.25s ease;"></div>
     
     <div style="margin-bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
       ${!isEdit ? `
-        <button type="button" class="btn btn-secondary btn-sm" id="avl-btn-scan-qr" style="font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); color: var(--accent-light); background: rgba(16,185,129,0.08); padding: 5px 12px; border-radius: 20px; cursor: pointer;">
-          <span>📷</span> Escanear Nota Fiscal / PDF
+        <button type="button" class="btn btn-secondary btn-sm" id="avl-btn-scan-qr" style="font-size: 12px; display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); color: var(--accent-light); background: rgba(16,185,129,0.08); padding: 5px 12px; border-radius: 20px; cursor: pointer;">
+          <span>📷</span> Ler cupom ou PDF
         </button>
       ` : hasPixCode(tx) ? `
-        <button type="button" class="btn btn-secondary btn-sm" id="avl-btn-open-pix" style="font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; border-color: rgba(6,182,212,0.4); color: #38bdf8; background: rgba(6,182,212,0.12); padding: 5px 12px; border-radius: 20px; cursor: pointer; font-weight: 700;">
-          <span>⚡</span> Pagar com PIX (Ver QR Code)
+        <button type="button" class="btn btn-secondary btn-sm" id="avl-btn-open-pix" style="font-size: 12px; display: inline-flex; align-items: center; gap: 6px; border-color: rgba(6,182,212,0.4); color: #38bdf8; background: rgba(6,182,212,0.12); padding: 5px 12px; border-radius: 20px; cursor: pointer; font-weight: 700;">
+          <span>⚡</span> Pagar com PIX
         </button>
       ` : ''}
     </div>
 
     <div class="type-toggle" id="avl-type-toggle">
-      <button data-type="expense" class="${typeVal === 'expense' ? 'active-expense' : ''}">💸 Despesa</button>
-      <button data-type="income" class="${typeVal === 'income' ? 'active-income' : ''}">💰 Receita</button>
+      <button data-type="expense" class="${typeVal === 'expense' ? 'active-expense' : ''}">💸 Gasto</button>
+      <button data-type="income" class="${typeVal === 'income' ? 'active-income' : ''}">💰 Entrada</button>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -130,87 +127,56 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
         <input type="number" id="avl-amount" step="0.01" min="0" placeholder="0,00" value="${H(amountVal)}">
       </div>
       <div class="form-group">
-        <label title="Data de vencimento ou pagamento deste lançamento">📅 Mês de Vencimento <span style="font-size:11px;opacity:0.65;font-weight:400">(data)</span></label>
+        <label>Dia</label>
         <input type="date" id="avl-date" value="${H(dateVal)}">
       </div>
     </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label title="Mês ao qual este gasto se refere — ex: conta de luz consumida em março, paga em abril">📋 Mês de Referência <span style="font-size:11px;opacity:0.65;font-weight:400">(competência)</span></label>
-        <input type="month" id="avl-competence" value="${H(competenceVal)}" title="Mês de consumo/competência. Pode ser anterior ao mês de vencimento.">
-      </div>
-      <div class="form-group">
-        <label>Descrição</label>
-        <input type="text" id="avl-desc" placeholder="Ex: Compra no mercado, Presente..." value="${H(descVal)}">
-      </div>
+    <div class="form-group">
+      <label>Com o quê?</label>
+      <input type="text" id="avl-desc" placeholder="Ex: Compra no mercado, presente…" value="${H(descVal)}">
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Conta</label>
+        <label>Conta ou cartão</label>
         <select id="avl-account">
-          <option value="">Selecione...</option>
+          <option value="">Escolha…</option>
           ${optionsHtml(accounts, accountVal)}
         </select>
       </div>
       <div class="form-group">
-        <label>Categoria</label>
+        <label>Tipo de gasto</label>
         <select id="avl-category">
           <!-- Preenchido dinamicamente -->
         </select>
       </div>
     </div>
-    
-    <div class="form-row" id="group-credit-product-row">
-      <div class="form-group">
-        <label style="font-size:12px; font-weight:600;">Recurso / Produto da Conta</label>
-        <select id="avl-credit-product">
-          <option value="normal" ${(!tx || tx.credit_product === 'normal' || !tx.credit_product) ? 'selected' : ''}>💵 Saldo Normal (À Vista)</option>
-          <option value="banricompras" ${(tx && tx.credit_product === 'banricompras') ? 'selected' : ''}>🛍️ Banricompras (Débito Agendado / Pré-datado)</option>
-          <option value="credito_minuto" ${(tx && tx.credit_product === 'credito_minuto') ? 'selected' : ''}>⚡ Crédito Minuto (Empréstimo)</option>
-        </select>
-      </div>
-      <div class="form-group" id="group-due-date" style="${(tx && tx.credit_product === 'banricompras') ? '' : 'display:none'}">
-        <label style="font-size:12px; font-weight:600; color:#fbbf24;">Data do Débito (Banricompras)</label>
-        <input type="date" id="avl-due-date" value="${H((tx && tx.due_date) ? tx.due_date : '')}">
-      </div>
+    <div class="form-group">
+      <label><input type="checkbox" id="avl-paid" ${paidChecked}> Já foi pago ou recebido</label>
     </div>
-
-    <!-- SEÇÃO DE JUROS E PREVISIBILIDADE CONTRATUAL -->
-    <div style="background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-        <span style="font-size: 12px; font-weight: 700; color: var(--text-primary);">📈 Regra de Juros / Encargos (Opcional)</span>
-        <span style="font-size: 11px; color: var(--text-muted);">Para projeção de valor atualizado</span>
+    ${moreOptionsHtml(`
+      <div class="form-group">
+        <label>É de qual mês? (ex.: luz de março paga em abril)</label>
+        <input type="month" id="avl-competence" value="${H(competenceVal)}" title="Exemplo: a luz de março paga em abril se refere a março">
       </div>
-      <div class="form-row" style="margin-bottom: 8px;">
-        <div class="form-group" style="flex: 1.2;">
-          <label style="font-size: 11px; color: var(--text-muted);">Taxa de Juros</label>
-          <input type="number" step="0.001" min="0" id="avl-interest-rate" placeholder="Ex: 0.033 ou 2.0" value="${H(tx?.interest_rate || '')}">
-        </div>
-        <div class="form-group" style="flex: 1.5;">
-          <label style="font-size: 11px; color: var(--text-muted);">Periodicidade dos Juros</label>
-          <select id="avl-interest-type" style="width: 100%; padding: 8px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);">
-            <option value="daily" ${interestType === 'daily' ? 'selected' : ''}>% ao Dia (ex: 0,033% a.d. mora)</option>
-            <option value="monthly" ${interestType === 'monthly' ? 'selected' : ''}>% ao Mês (ex: 2,0% a.m.)</option>
-            <option value="yearly" ${interestType === 'yearly' ? 'selected' : ''}>% ao Ano (ex: 15% a.a.)</option>
-            <option value="installment" ${interestType === 'installment' ? 'selected' : ''}>Fixo por Parcela</option>
-            <option value="contract" ${interestType === 'contract' ? 'selected' : ''}>Fixo por Contrato</option>
+      <div class="form-row" id="group-credit-product-row">
+        <div class="form-group">
+          <label>Como foi pago</label>
+          <select id="avl-credit-product">
+            <option value="normal" ${(!tx || tx.credit_product === 'normal' || !tx.credit_product) ? 'selected' : ''}>💵 Dinheiro da conta</option>
+            <option value="banricompras" ${(tx && tx.credit_product === 'banricompras') ? 'selected' : ''}>🛍️ Banricompras (sai em outro dia)</option>
+            <option value="credito_minuto" ${(tx && tx.credit_product === 'credito_minuto') ? 'selected' : ''}>⚡ Empréstimo do banco (Crédito Minuto)</option>
           </select>
         </div>
-      </div>
-      <div class="form-row" style="margin-bottom: 0;">
-        <div class="form-group" style="flex: 1;">
-          <label style="font-size: 11px; color: var(--text-muted);">Multa Fixa por Atraso (%)</label>
-          <input type="number" step="0.01" min="0" id="avl-penalty-fixed-rate" placeholder="Ex: 2.0" value="${H(tx?.penalty_fixed_rate || '')}">
+        <div class="form-group" id="group-due-date" style="${(tx && tx.credit_product === 'banricompras') ? '' : 'display:none'}">
+          <label>Dia em que sai da conta</label>
+          <input type="date" id="avl-due-date" value="${H((tx && tx.due_date) ? tx.due_date : '')}">
         </div>
       </div>
-    </div>
-
-    <div class="form-group">
-      <label><input type="checkbox" id="avl-paid" ${paidChecked}> Já foi pago/recebido</label>
-    </div>
+      ${lateFeesFieldsHtml('avl', tx)}`,
+      isEdit && !!(tx.interest_rate || tx.penalty_fixed_rate || (tx.credit_product && tx.credit_product !== 'normal') || competenceVal !== dateVal.slice(0, 7)))}
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="avl-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="avl-save">${isEdit ? 'Salvar' : 'Adicionar'}</button>
+      <button class="btn btn-primary" id="avl-save">Salvar</button>
     </div>
   `);
 
@@ -219,7 +185,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
   const updateAvulsoCategories = (type) => {
     const select = document.getElementById('avl-category');
     const filtered = categories.filter(c => c.type === type || c.type === 'both');
-    select.innerHTML = '<option value="">Sem categoria</option>'
+    select.innerHTML = '<option value="">Sem tipo</option>'
       + optionsHtml(filtered, select.value || categoryVal, c => `${H(c.icon)} ${H(c.name)}`);
   };
 
@@ -304,7 +270,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
 
       if (!amount || amount <= 0) { toast('Informe o valor', 'error'); return; }
       if (!date) { toast('Informe a data', 'error'); return; }
-      if (!account_id) { toast('Selecione uma conta', 'error'); return; }
+      if (!account_id) { toast('Escolha a conta', 'error'); return; }
 
       const competence_date = competenceInput.value ? `${competenceInput.value}-01` : null;
 
@@ -338,7 +304,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
       await refreshActiveView();
     } catch (err) {
       console.error(err);
-      toast('Erro ao salvar lançamento: ' + err.message, 'error');
+      toast('Não deu para salvar: ' + err.message, 'error');
     }
   };
 }

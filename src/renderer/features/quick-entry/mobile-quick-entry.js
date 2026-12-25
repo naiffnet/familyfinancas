@@ -9,6 +9,8 @@ const MobileQuickEntry = (() => {
   let _currentType = 'expense';
   let _selectedCatId = null;
   let _presetAccountId = null;
+  let _showAllCats = false;
+  let _loadState = 'idle'; // 'idle' | 'loading' | 'done' | 'error'
 
   function _getOverlay() {
     if (!_overlay) {
@@ -21,6 +23,8 @@ const MobileQuickEntry = (() => {
     _currentType      = type;
     _presetAccountId  = accountId;
     _selectedCatId    = null;
+    _showAllCats      = false;
+    _loadState        = 'idle';
 
     _render();
 
@@ -53,7 +57,45 @@ const MobileQuickEntry = (() => {
     if (e.target === _getOverlay()) close();
   }
 
-  function _render() {
+  const DRAFT_FIELDS = ['qe-amount-input', 'qe-account', 'qe-date', 'qe-installments', 'qe-desc'];
+
+  /** O que já foi digitado, para não se perder ao redesenhar a janela ou abrir o formulário completo. */
+  function _readDraft() {
+    const draft = {};
+    for (const id of DRAFT_FIELDS) {
+      const el = document.getElementById(id);
+      if (el) draft[id] = el.value;
+    }
+    return draft;
+  }
+
+  /** Busca contas e tipos que ainda não estão no State. Uma vez por abertura: família sem conta não pode gerar novas buscas sem fim. */
+  async function _loadListsOnce() {
+    const missing = list => !Array.isArray(list) || list.length === 0;
+    if (_loadState !== 'idle' || (!missing(State.accounts) && !missing(State.categories))) return;
+    _loadState = 'loading';
+    const [accounts, categories] = await Promise.all([
+      window.api.accounts.getAll(State.user.id).catch(() => null),
+      window.api.categories.getAll(State.user.id).catch(() => null),
+    ]);
+    if (Array.isArray(accounts)) State.accounts = accounts;
+    if (Array.isArray(categories)) State.categories = categories;
+    _loadState = Array.isArray(accounts) && Array.isArray(categories) ? 'done' : 'error';
+    _render(_readDraft());
+  }
+
+  function _noticeHtml(hasAccounts) {
+    const notice = (text, button = '') => `<div class="qe-notice" role="alert"><span>${text}</span>${button}</div>`;
+    if (_loadState === 'error') {
+      return notice('Não deu para carregar suas contas.', '<button type="button" class="btn btn-secondary btn-sm" id="qe-retry">Tentar de novo</button>');
+    }
+    if (_loadState !== 'done' || hasAccounts) return '';
+    return State.user.profile_type > 2 || State.permissions?.allow_accounts === 0
+      ? notice('Ainda não há uma conta para anotar. Peça ao responsável da família para cadastrar.')
+      : notice('Para anotar, cadastre uma conta primeiro.', '<button type="button" class="btn btn-primary btn-sm" id="qe-new-account">Cadastrar conta</button>');
+  }
+
+  function _render(draft = {}) {
     let overlay = _getOverlay();
     if (!overlay) {
       overlay = document.createElement('div');
@@ -63,19 +105,7 @@ const MobileQuickEntry = (() => {
       _overlay = overlay;
     }
 
-    // Categorias — buscar do State ou carregar da API na hora (funciona no PC, Web e Mobile!)
-    if (!Array.isArray(State.accounts) || State.accounts.length === 0 || !Array.isArray(State.categories) || State.categories.length === 0) {
-      // Carregamento assíncrono rápido caso ainda não estejam em cache no State
-      Promise.all([
-        window.api.accounts.getAll(State.user?.id || 1).catch(() => []),
-        window.api.categories.getAll(State.user?.id || 1).catch(() => [])
-      ]).then(([accs, catsLoaded]) => {
-        State.accounts = Array.isArray(accs) ? accs : [];
-        State.categories = Array.isArray(catsLoaded) ? catsLoaded : [];
-        _render();
-        requestAnimationFrame(() => _getOverlay()?.classList.add('open'));
-      });
-    }
+    _loadListsOnce();
 
     const accounts   = (State.accounts || []).filter(a => a.type !== 'credit' && a.is_active !== 0);
     const creditCards = (State.accounts || []).filter(a => a.type === 'credit' && a.is_active !== 0);
@@ -94,20 +124,19 @@ const MobileQuickEntry = (() => {
       return t === _currentType || t === 'both';
     });
 
-    // Pegar as 8 mais relevantes (primeiras da lista)
-    const topCats  = cats.slice(0, 8);
-    const moreCats = cats.slice(8);
+    const topCats  = _showAllCats ? cats : cats.slice(0, 7);
+    const hasMore = topCats.length < cats.length;
 
     const catChipsHtml = topCats.map(cat => `
       <div class="qe-cat-chip ${_selectedCatId === cat.id ? 'selected' : ''}"
            data-action="mqe-select-cat" data-cat-id="${H(cat.id)}">
         <span class="qe-cat-emoji">${H(cat.icon || '📌')}</span>
-        <span class="qe-cat-name">${H((cat.name || '').split(' ')[0])}</span>
+        <span class="qe-cat-name">${H(cat.name || '')}</span>
       </div>
     `).join('');
 
-    const moreCatOption = moreCats.length > 0
-      ? `<div class="qe-cat-chip" data-action="mqe-open-full">
+    const moreCatOption = hasMore
+      ? `<div class="qe-cat-chip" id="qe-more-cats">
            <span class="qe-cat-emoji">⋯</span>
            <span class="qe-cat-name">Mais</span>
          </div>`
@@ -119,7 +148,7 @@ const MobileQuickEntry = (() => {
 
         <div class="quick-entry-header">
           <span class="quick-entry-title">
-            ${_currentType === 'expense' ? '💸 Nova Despesa' : '💰 Nova Receita'}
+            ${_currentType === 'expense' ? '💸 O que você gastou?' : '💰 O que entrou?'}
           </span>
           <button class="quick-entry-close" data-action="mqe-close" aria-label="Fechar">✕</button>
         </div>
@@ -141,6 +170,8 @@ const MobileQuickEntry = (() => {
           </button>
         </div>
 
+        ${_noticeHtml(allAccounts.length > 0)}
+
         <!-- Display do Valor -->
         <div class="quick-entry-amount-display">
           <div class="qe-amount-label">Valor</div>
@@ -161,24 +192,26 @@ const MobileQuickEntry = (() => {
             "
             data-input-action="mqe-amount"
           />
+          <div class="qe-amount-error" id="qe-amount-error" role="alert"></div>
         </div>
 
         <!-- Grid de Categorias -->
         <div class="quick-entry-cats">
-          <div class="qe-cats-label">Categoria</div>
+          <div class="qe-cats-label">${_currentType === 'expense' ? 'Tipo de gasto' : 'Tipo de entrada'}</div>
           <div class="qe-cats-grid" id="qe-cats-grid">
             ${catChipsHtml}${moreCatOption}
           </div>
+          <p class="qe-cats-note" id="qe-cats-note">Sem tipo, este gasto não entra nos seus limites.</p>
         </div>
 
         <!-- Detalhes -->
         <div class="quick-entry-details">
           <div class="qe-field-row">
             <div class="qe-field">
-              <label for="qe-account">Conta / Cartão</label>
+              <label for="qe-account">${_currentType === 'expense' ? 'Pagou com' : 'Entrou em'}</label>
               <select id="qe-account">${optionsHtml(allAccounts, defaultAccountId)}</select>
             </div>
-            <div class="qe-field" style="max-width:120px;">
+            <div class="qe-field" style="flex:0 0 150px;max-width:150px;">
               <label for="qe-date">Data</label>
               <input type="date" id="qe-date" value="${fmt.dateDb(new Date())}" />
             </div>
@@ -195,18 +228,18 @@ const MobileQuickEntry = (() => {
             <div class="qe-installments-hint" id="qe-installments-hint" aria-live="polite"></div>
           </div>` : ''}
           <div class="qe-field">
-            <label for="qe-desc">Descrição (opcional)</label>
+            <label for="qe-desc">Com o quê? (se quiser)</label>
             <input type="text" id="qe-desc" placeholder="Ex: Supermercado, Aluguel..." autocomplete="off" />
           </div>
         </div>
 
         <!-- Botão Salvar + Link para Modo Completo -->
         <button
-          class="quick-entry-submit ${_currentType === 'expense' ? 'submit-expense' : 'submit-income'}"
+          class="quick-entry-submit"
           id="qe-submit-btn"
           data-action="mqe-submit"></button>
         <button type="button" class="qe-advanced-link" data-action="mqe-open-full">
-          Precisa agendar ou colar PIX? Abrir formulário completo →
+          Mais opções: agendar, PIX, juros →
         </button>
       </div>
     `;
@@ -215,12 +248,31 @@ const MobileQuickEntry = (() => {
     // listener delegado em core/router.js, que escuta no document. O fechamento pelo fundo
     // já confere e.target === overlay (_onBackdropClick), então cliques dentro não fecham.
 
+    for (const [id, value] of Object.entries(draft)) {
+      const el = document.getElementById(id);
+      if (el && value) el.value = value;
+    }
+    _updateCatNote();
+    const retryBtn = document.getElementById('qe-retry');
+    if (retryBtn) retryBtn.onclick = () => { _loadState = 'idle'; _loadListsOnce(); };
+    const newAccountBtn = document.getElementById('qe-new-account');
+    if (newAccountBtn) newAccountBtn.onclick = () => { close(); openAccountModal(); };
+    const moreBtn = document.getElementById('qe-more-cats');
+    if (moreBtn) moreBtn.onclick = () => {
+      _showAllCats = true;
+      _render(_readDraft());
+    };
+
     // Parcelas: resumo "3x de R$ X · de nov a jan" e texto do botão Salvar
     ['qe-installments', 'qe-amount-input', 'qe-date', 'qe-account'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', _updateInstallmentsHint);
     });
     _updateInstallmentsHint();
+  }
+
+  function _updateCatNote() {
+    document.getElementById('qe-cats-note').hidden = _currentType !== 'expense' || !!_selectedCatId;
   }
 
   /** 'nov/26' */
@@ -243,8 +295,8 @@ const MobileQuickEntry = (() => {
     const date = document.getElementById('qe-date')?.value || '';
     const isCard = _isCreditCard(parseInt(document.getElementById('qe-account')?.value || '0', 10));
     if (btn && !btn.disabled) {
-      btn.textContent = _currentType !== 'expense' ? '✓ Salvar Entrada Agora'
-        : n > 1 ? `✓ Salvar Compra em ${n}x` : '✓ Salvar Gasto Agora';
+      btn.textContent = _currentType !== 'expense' ? '✓ Salvar entrada'
+        : n > 1 ? `✓ Salvar compra em ${n}x` : '✓ Salvar gasto';
     }
     if (!hint) return;
     if (n <= 1) {
@@ -266,7 +318,7 @@ const MobileQuickEntry = (() => {
   function _switchType(type) {
     _currentType   = type;
     _selectedCatId = null;
-    _render();
+    _render(_readDraft());
     requestAnimationFrame(() => {
       _getOverlay()?.classList.add('open');
       setTimeout(() => {
@@ -280,17 +332,28 @@ const MobileQuickEntry = (() => {
     document.querySelectorAll('.qe-cat-chip').forEach(chip => {
       chip.classList.toggle('selected', parseInt(chip.dataset.catId) === _selectedCatId);
     });
+    _updateCatNote();
     vibrateDevice(10);
   }
 
   function _onAmountChange(input) {
     const val = parseFloat(input.value) || 0;
+    document.getElementById('qe-amount-error').textContent = '';
     input.style.color = val === 0 ? 'var(--text-muted)' : _currentType === 'expense' ? '#ef4444' : '#10b981';
   }
 
   function _openFullModal() {
+    const draft = _readDraft();
+    if (parseInt(draft['qe-installments'], 10) > 1) {
+      toast('Para compra em parcelas, salve por aqui mesmo.', 'warning');
+      return;
+    }
     close();
-    setTimeout(() => openAvulsoModal(_currentType), 350);
+    setTimeout(() => openAvulsoModal(null, null, null, _currentType, {
+      amount: draft['qe-amount-input'], date: draft['qe-date'], description: draft['qe-desc'],
+      accountId: draft['qe-account'], categoryId: _selectedCatId,
+      isPaid: !_isCreditCard(parseInt(draft['qe-account'], 10)) || _currentType !== 'expense',
+    }), 350);
   }
 
   function _openScanner() {
@@ -307,7 +370,7 @@ const MobileQuickEntry = (() => {
     if (!amountRaw || amountRaw <= 0) {
       const input = document.getElementById('qe-amount-input');
       if (input) {
-        input.style.border = '2px solid #ef4444';
+        document.getElementById('qe-amount-error').textContent = _currentType === 'expense' ? 'Digite quanto foi.' : 'Digite quanto entrou.';
         input.focus();
       }
       return;
@@ -358,7 +421,7 @@ const MobileQuickEntry = (() => {
           type:        _currentType,
           amount:      amountRaw,
           date:        txDate,
-          description: description || (_currentType === 'expense' ? 'Despesa' : 'Receita'),
+          description: description || (_currentType === 'expense' ? 'Gasto' : 'Entrada'),
           // Compra no cartão fica para a fatura (é ela que se paga); o resto já saiu da conta.
           is_paid:     _currentType === 'expense' && _isCreditCard(accountId) ? 0 : 1,
           is_avulso:   1,
@@ -384,7 +447,7 @@ const MobileQuickEntry = (() => {
       console.error('[MobileQuickEntry] Erro ao salvar:', err);
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '❌ Erro — Tentar Novamente';
+        btn.textContent = 'Tentar de novo';
       }
       toast('Não deu para salvar: ' + (err.message || err), 'error');
     }

@@ -16,9 +16,9 @@ async function renderReportsPatrimony(content) {
     ${reportIntro('O que a família tem (contas, investimentos, bens) menos o que deve (faturas e dívidas).')}
 
     ${reportKpis([
-      { label: '💰 O que a família tem de verdade', value: fmt.currency(netWorth), note: 'Tudo o que tem, menos o que deve', color: netWorth >= 0 ? '#10b981' : '#f87171', border: '#10b981' },
-      { label: '🏦 Dinheiro e bens', value: fmt.currency(alloc?.totalAssets || 0), note: 'Contas correntes, investimentos, bens', color: '#60a5fa', border: '#3b82f6' },
-      { label: '💳 Dívidas e faturas em aberto', value: fmt.currency(alloc?.totalLiabilities || 0), note: 'Faturas e saldos devedores', color: '#f87171', border: '#ef4444' },
+      { label: '💰 O que sobra depois das dívidas', value: fmt.currency(netWorth), note: 'Se pagasse tudo hoje', color: netWorth >= 0 ? '#10b981' : '#f87171', border: '#10b981' },
+      { label: '🏦 Dinheiro e bens', value: fmt.currency(alloc?.totalAssets || 0), note: 'Contas, aplicações e bens', color: '#60a5fa', border: '#3b82f6' },
+      { label: '💳 O que a família deve', value: fmt.currency(alloc?.totalLiabilities || 0), note: 'O que falta pagar', color: '#f87171', border: '#ef4444' },
     ])}
 
     <div class="card" style="margin-bottom: 20px;">
@@ -31,13 +31,13 @@ async function renderReportsPatrimony(content) {
         </span>
       </div>
 
-      ${dist.length === 0 ? '<div style="color:var(--text-muted);font-size:12.5px;padding:16px;text-align:center">Nenhuma conta com saldo positivo registrada.</div>' : `
+      ${dist.length === 0 ? '<div style="color:var(--text-muted);font-size:12.5px;padding:16px;text-align:center">Nenhuma conta com dinheiro ainda.</div>' : `
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
           ${dist.map(d => `
             <div style="background: var(--bg-surface); padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 3px solid ${H(d.color)};">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
                 <span style="font-size: 12.5px; font-weight: 700; color: var(--text-primary);">${H(d.icon)} ${H(d.name)}</span>
-                <span style="font-size: 12px; font-weight: 800; color: ${H(d.color)};">${H(d.percentage)}%</span>
+                <span style="font-size: 12px; font-weight: 800; color: ${H(d.color)};">${H(Math.round(d.percentage))}%</span>
               </div>
               <div style="font-size: 16px; font-weight: 800; color: var(--text-primary);">${fmt.currency(d.amount)}</div>
               <div style="height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; margin-top: 8px;">
@@ -60,7 +60,7 @@ async function renderReportsPatrimony(content) {
     data: {
       labels: (data || []).map(d => d.month),
       datasets: [{
-        label: 'Patrimônio Líquido',
+        label: 'O que sobra depois das dívidas',
         data: (data || []).map(d => d.net),
         borderColor: '#10b981',
         backgroundColor: 'rgba(16,185,129,0.1)',
@@ -70,7 +70,7 @@ async function renderReportsPatrimony(content) {
         pointRadius: 4
       }]
     },
-    options: chartOptions('bar')
+    options: { ...chartOptions('bar'), maintainAspectRatio: false }
   });
 }
 
@@ -88,7 +88,7 @@ async function renderReportsSubscriptions(content) {
 
     <div class="card" style="margin-bottom: 20px;">
       <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 14px;">📋 Seus serviços</h3>
-      ${subs.length === 0 ? '<div style="color:var(--text-muted);font-size:12.5px;padding:16px;text-align:center">Nenhuma assinatura cadastrada no módulo Planejamento.</div>' : `
+      ${subs.length === 0 ? '<div style="color:var(--text-muted);font-size:12.5px;padding:16px;text-align:center">Nenhuma assinatura cadastrada em Contas & Gastos.</div>' : `
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
           ${subs.map(sub => `
             <div style="padding: 12px 14px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
@@ -96,8 +96,8 @@ async function renderReportsSubscriptions(content) {
                 <span style="font-size: 22px;">${H(sub.category_icon || '📱')}</span>
                 <div>
                   <div style="font-weight: 700; font-size: 13px; color: var(--text-primary);">${H(sub.name)}</div>
-                  <div style="font-size: 11px; color: var(--text-muted);">Dia ${H(sub.due_day || '—')} • ${fmt.currency(sub.annual_cost)}/ano</div>
-                  ${sub.price_change_alert ? `<div style="font-size: 10.5px; color: #f87171; font-weight: 600; margin-top: 2px;">⚠️ ${H(sub.price_change_alert)}</div>` : ''}
+                  <div style="font-size: 12px; color: var(--text-muted);">Dia ${H(sub.due_day || '—')} • ${fmt.currency(sub.annual_cost)}/ano</div>
+                  ${sub.price_change_alert ? `<div style="font-size: 12px; color: #f87171; font-weight: 600; margin-top: 2px;">⚠️ ${H(sub.price_change_alert)}</div>` : ''}
                 </div>
               </div>
               <div style="font-weight: 800; font-size: 14px; color: var(--text-primary);">
@@ -112,9 +112,9 @@ async function renderReportsSubscriptions(content) {
 
 // Aparência do acerto de cada pessoa (tolerância de 1 centavo)
 function _fairShareStatus(balance) {
-  if (balance > 0.01) return { text: `🟢 Tem a receber: ${fmt.currency(balance)}`, bg: 'rgba(16,185,129,0.1)', color: '#34d399', border: 'rgba(16,185,129,0.25)' };
-  if (balance < -0.01) return { text: `🔴 Precisa repassar: ${fmt.currency(Math.abs(balance))}`, bg: 'rgba(239,68,68,0.1)', color: '#f87171', border: 'rgba(239,68,68,0.25)' };
-  return { text: '⚪ Tudo certo', bg: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', border: 'var(--border)' };
+  if (balance > 0.01) return { text: `Tem a receber: ${fmt.currency(balance)}`, bg: 'rgba(16,185,129,0.1)', color: '#34d399', border: 'rgba(16,185,129,0.25)' };
+  if (balance < -0.01) return { text: `Precisa passar: ${fmt.currency(Math.abs(balance))}`, bg: 'rgba(239,68,68,0.1)', color: '#f87171', border: 'rgba(239,68,68,0.25)' };
+  return { text: 'Tudo certo', bg: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', border: 'var(--border)' };
 }
 
 function _fairShareMemberCard(m) {
@@ -128,17 +128,17 @@ function _fairShareMemberCard(m) {
         </div>
         <div>
           <div style="font-weight: 700; font-size: 14px; color: var(--text-primary);">${H(m.name)}</div>
-          <div style="font-size: 11.5px; color: var(--text-muted);">Participação: <strong>${m.incomeSharePct.toFixed(1)}%</strong> da renda</div>
+          <div style="font-size: 12px; color: var(--text-muted);">De cada R$ 100 da casa, traz <strong>R$ ${Math.round(m.incomeSharePct)}</strong></div>
         </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">Renda no mês:</span>
+          <span style="color: var(--text-muted);">Recebe no mês:</span>
           <strong style="color: #10b981;">${fmt.currency(m.income)}</strong>
         </div>
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">Despesas pagas:</span>
+          <span style="color: var(--text-muted);">Contas no nome da pessoa:</span>
           <strong>${fmt.currency(m.paidExpenses)}</strong>
         </div>
         <div style="display: flex; justify-content: space-between;">
@@ -164,15 +164,15 @@ async function renderReportsFairShare(content) {
     </button>`;
 
   content.innerHTML = `
-    ${reportIntro('Uma divisão justa das despesas da casa: proporcional ao que cada um ganha, ou meio a meio.')}
+    ${reportIntro('Uma divisão justa das contas da casa: quem ganha mais paga mais, ou partes iguais.')}
 
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
-      <div style="display: flex; gap: 8px; background: rgba(255,255,255,0.03); padding: 4px; border-radius: 8px; border: 1px solid var(--border);">
-        ${modeBtn('btn-fair-prop', 'proportional', '⚖️ Proporcional à Renda')}
-        ${modeBtn('btn-fair-equal', 'equal', '👥 Divisão Igualitária (50/50)')}
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; background: rgba(255,255,255,0.03); padding: 4px; border-radius: 8px; border: 1px solid var(--border);">
+        ${modeBtn('btn-fair-prop', 'proportional', 'Quem ganha mais paga mais')}
+        ${modeBtn('btn-fair-equal', 'equal', 'Partes iguais')}
       </div>
       <div style="font-size: 12.5px; color: var(--text-muted);">
-        Total Renda Familiar: <strong style="color:#10b981;">${fmt.currency(fairData.totalIncome || 0)}</strong> • Total Despesas: <strong style="color:#f87171;">${fmt.currency(fairData.totalExpenses || 0)}</strong>
+        Entra na casa: <strong style="color:#10b981;">${fmt.currency(fairData.totalIncome || 0)}</strong> • Contas da casa: <strong style="color:#f87171;">${fmt.currency(fairData.totalExpenses || 0)}</strong>
       </div>
     </div>
 
@@ -186,7 +186,7 @@ async function renderReportsFairShare(content) {
       </h3>
       ${settlements.length === 0 ? `
         <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">
-          🎉 As contas da família estão 100% equalizadas neste período! Nenhuma compensação necessária.
+          🎉 Tudo certo entre vocês neste mês.
         </div>
       ` : `
         <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -196,9 +196,9 @@ async function renderReportsFairShare(content) {
                 <span style="font-size: 20px;">🔄</span>
                 <div>
                   <div style="font-weight: 700; font-size: 13.5px; color: var(--text-primary);">
-                    <strong>${H(s.fromName)}</strong> deve transferir para <strong>${H(s.toName)}</strong>
+                    <strong>${H(s.fromName)}</strong> passa para <strong>${H(s.toName)}</strong>
                   </div>
-                  <div style="font-size: 11.5px; color: var(--text-muted);">Compensação para equilibrar os gastos comuns do mês</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">Para dividir as contas do mês de forma justa</div>
                 </div>
               </div>
               <div style="font-size: 16px; font-weight: 800; color: #60a5fa;">

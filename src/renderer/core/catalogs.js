@@ -38,23 +38,23 @@ const BANKS = {
 };
 
 const ACCOUNT_TYPES = {
-  checking: 'Conta Corrente',
+  checking: 'Conta de banco',
   savings: 'Poupança',
   wallet: 'Carteira',
   credit: 'Cartão de Crédito',
   investment: 'Investimento',
-  voucher: 'Cartão Benefício / Voucher'
+  voucher: 'Vale (alimentação, refeição…)'
 };
 
 const BENEFIT_TYPES = {
   va: '🍽️ Vale Alimentação (VA)',
   vr: '🍔 Vale Refeição (VR)',
   vt: '🚌 Vale Transporte (VT)',
-  flex: '🌟 Flexível / Multibenefícios',
-  combustivel: '⛽ Combustível / Mobilidade',
-  saude: '💊 Farmácia / Saúde / Bem-Estar',
-  educacao: '📚 Educação / Cultura',
-  outro: '🎟️ Outro Benefício'
+  flex: '🌟 Vários usos',
+  combustivel: '⛽ Combustível',
+  saude: '💊 Farmácia e saúde',
+  educacao: '📚 Estudo e cultura',
+  outro: '🎟️ Outro vale'
 };
 
 const COLORS = ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899','#f97316','#a855f7','#14b8a6','#64748b','#84cc16'];

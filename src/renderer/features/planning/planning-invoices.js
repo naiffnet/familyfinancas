@@ -1,6 +1,6 @@
 /**
  * src/renderer/features/planning/planning-invoices.js
- * Cartões das faturas do mês e o destaque dos lançamentos que compõem uma fatura ou conta.
+ * Cartões das faturas do mês e o destaque das compras que estão em uma fatura.
  */
 
 /** Liga/desliga o destaque da fatura clicada e repinta os cartões e os lançamentos. */
@@ -10,7 +10,7 @@ function toggleInvoiceHighlight(cardId, cardColor, cardName, invoiceId) {
     State.highlightCardColor = null;
     State.highlightCardName = null;
     State.highlightInvoiceId = null;
-    toast(`Destaque de fatura desativado`);
+    toast('Mostrando todos os lançamentos de novo');
   } else {
     State.highlightCardId = cardId || null;
     State.highlightCardColor = cardColor || '#3b82f6';
@@ -36,57 +36,27 @@ function isInvoiceHighlighted(cardId, invoiceId) {
     || (State.highlightInvoiceId && State.highlightInvoiceId === invoiceId));
 }
 
+/** Destaca as compras da fatura escolhida (pelo cartão, pela fatura ou por nome parecido) e esmaece as demais. */
 function applyTransactionCardHighlight() {
   const cardId = State.highlightCardId;
   const invoiceId = State.highlightInvoiceId;
   const name = State.highlightCardName || 'Cartão';
-  highlightTransactions({
-    kind: 'card', accountId: cardId, invoiceId, name,
-    color: State.highlightCardColor || '#3b82f6',
-    pillText: `💳 ${name} • Composição da Fatura`,
-    foundMsg: count => `✨ ${count} lançamento(s) do cartão ${name} destacado(s)`,
-    emptyMsg: `Nenhum lançamento avulso ou fixo deste mês encontrado para o cartão ${name}.`,
-  });
-}
-
-function applyTransactionAccountHighlight() {
-  const name = State.highlightAccountName || 'Conta';
-  highlightTransactions({
-    kind: 'account', accountId: State.highlightAccountId, name,
-    color: State.highlightAccountColor || '#10b981',
-    pillText: `🏦 ${name} • Composição do Rendimento ✕`,
-    foundMsg: count => `✨ ${count} provento(s) da conta ${name} destacado(s)`,
-    emptyMsg: `Nenhum provento deste mês encontrado para a conta ${name}.`,
-    onPillClick: () => {
-      State.highlightAccountId = null;
-      State.highlightAccountColor = null;
-      State.highlightAccountName = null;
-      applyTransactionAccountHighlight();
-      toast('Destaque de conta desativado');
-    },
-  });
-}
-
-/**
- * Destaca os lançamentos da conta, da fatura ou de nome parecido e esmaece os demais.
- * `kind` ('card' | 'account') define as classes CSS usadas.
- */
-function highlightTransactions({ kind, accountId, invoiceId, name, color, pillText, foundMsg, emptyMsg, onPillClick }) {
+  const color = State.highlightCardColor || '#3b82f6';
   const cleanName = name.toLowerCase().trim();
   let firstMatchedEl = null;
   let matchCount = 0;
 
   document.querySelectorAll('#fixed-container .transaction-item, #variable-container .transaction-item').forEach(itemEl => {
-    itemEl.classList.remove(`${kind}-highlight-active`, 'card-highlight-dimmed');
+    itemEl.classList.remove('card-highlight-active', 'card-highlight-dimmed');
     for (const prop of ['border', 'border-color', 'border-left', 'background', 'box-shadow', 'transform']) {
       itemEl.style.removeProperty(prop);
     }
-    itemEl.querySelector(`.${kind}-highlight-pill`)?.remove();
+    itemEl.querySelector('.card-highlight-pill')?.remove();
 
-    if (!accountId && !invoiceId && !cleanName) return;
+    if (!cardId && !invoiceId) return;
 
     const itemName = (itemEl.dataset.accountName || '').toLowerCase().trim();
-    const isMatch = (accountId && parseInt(itemEl.dataset.accountId) === accountId)
+    const isMatch = (cardId && parseInt(itemEl.dataset.accountId) === cardId)
       || (invoiceId && parseInt(itemEl.dataset.invoiceId) === invoiceId)
       || (cleanName && itemName && (cleanName.includes(itemName) || itemName.includes(cleanName)));
     if (!isMatch) {
@@ -97,33 +67,27 @@ function highlightTransactions({ kind, accountId, invoiceId, name, color, pillTe
     matchCount++;
     if (!firstMatchedEl) firstMatchedEl = itemEl;
 
-    itemEl.classList.add(`${kind}-highlight-active`);
+    itemEl.classList.add('card-highlight-active');
     itemEl.style.setProperty('border', `2px solid ${color}`, 'important');
     itemEl.style.setProperty('border-left', `8px solid ${color}`, 'important');
     itemEl.style.setProperty('background', `${color}18`, 'important');
     itemEl.style.setProperty('box-shadow', `0 4px 20px ${color}48`, 'important');
-    itemEl.style.setProperty('transform', 'translateX(6px)', 'important');
 
     const descEl = itemEl.querySelector('.transaction-desc');
     if (!descEl) return;
     const pill = document.createElement('span');
-    pill.className = `${kind}-highlight-pill`;
-    pill.style.cssText = `font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: ${color}; color: #ffffff; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px ${color}66; animation: popIn 0.3s ease;`;
-    pill.textContent = pillText;
-    if (onPillClick) {
-      pill.style.cursor = 'pointer';
-      pill.title = 'Clique para desmarcar o destaque';
-      pill.onclick = (e) => { e.stopPropagation(); onPillClick(); };
-    }
+    pill.className = 'card-highlight-pill';
+    pill.style.cssText = `font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 12px; background: ${color}; color: #ffffff; margin-left: 6px;`;
+    pill.textContent = `💳 Fatura ${name}`;
     descEl.appendChild(pill);
   });
 
-  if (!accountId && !invoiceId) return;
+  if (!cardId && !invoiceId) return;
   if (firstMatchedEl) {
     firstMatchedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast(foundMsg(matchCount));
+    toast(matchCount === 1 ? `1 compra do cartão ${name} em destaque` : `${matchCount} compras do cartão ${name} em destaque`);
   } else {
-    toast(emptyMsg);
+    toast(`Nenhuma compra deste mês no cartão ${name}.`);
   }
 }
 
@@ -144,29 +108,29 @@ function renderInvoicesList(container, invoices, accounts) {
       <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
         <div style="font-size: 15.5px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 20px;">💳</span> Faturas dos cartões
-          <span style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--bg-surface); padding: 3px 9px; border-radius: 12px; border: 1px solid var(--border);">
+          <span style="font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--bg-surface); padding: 3px 9px; border-radius: 12px; border: 1px solid var(--border);">
             ${invoices.length} ${invoices.length === 1 ? 'cartão' : 'cartões'} • ${MONTHS[State.currentMonth - 1] || ''}/${State.currentYear}
           </span>
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border); padding: 5px 12px; border-radius: 8px; font-size: 11.5px; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
-            <span style="color: var(--text-muted);">Total Geral:</span>
+          <div style="display: flex; align-items: center; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border); padding: 5px 12px; border-radius: 8px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
+            <span style="color: var(--text-muted);">Total:</span>
             <strong style="color: var(--text-primary); font-weight: 800;">${fmt.currency(sumNet(invoices))}</strong>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); padding: 5px 12px; border-radius: 8px; font-size: 11.5px;">
+          <div style="display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
             <span style="color: #10b981; font-weight: 700;">✓ Pago (${paidInvoices.length}):</span>
             <strong style="color: #10b981; font-weight: 800;">${fmt.currency(sumNet(paidInvoices))}</strong>
           </div>
           ${openInvoices.length > 0 ? `
-          <div style="display: flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); padding: 5px 12px; border-radius: 8px; font-size: 11.5px;">
-            <span style="color: #f59e0b; font-weight: 700;">⏳ Aberto (${openInvoices.length}):</span>
+          <div style="display: flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); padding: 5px 12px; border-radius: 8px; font-size: 12px;">
+            <span style="color: #f59e0b; font-weight: 700;">⏳ Falta pagar (${openInvoices.length}):</span>
             <strong style="color: #f87171; font-weight: 800;">${fmt.currency(sumNet(openInvoices))}</strong>
           </div>` : ''}
         </div>
       </div>
 
-      <div class="invoices-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 14px;">
+      <div class="invoices-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 14px;">
         ${invoices.map(invoiceCardHtml).join('')}
       </div>
     </div>
@@ -204,7 +168,7 @@ function invoiceCardHtml(inv) {
   const b = BANKS[inv.bank] || BANKS.outro;
   const netAmount = inv.amount + (inv.penalty_amount || 0) - (inv.discount_amount || 0);
   const userColor = H(inv.user_avatar_color || '#10b981');
-  const userBadge = inv.user_name ? `<span class="profile-badge" style="background:${userColor}18;color:${userColor};border:1px solid ${userColor}33;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:700">${H(inv.user_name)}</span>` : '';
+  const userBadge = inv.user_name ? `<span class="profile-badge" style="background:${userColor}18;color:${userColor};border:1px solid ${userColor}33;padding:2px 7px;border-radius:10px;font-size:12px;font-weight:700">${H(inv.user_name)}</span>` : '';
   const cardAccountId = inv.card_account_id || inv.card_id || inv.account_id;
   const isSelected = isInvoiceHighlighted(cardAccountId, inv.id);
   const isOverdue = !inv.is_paid && inv.due_date && inv.due_date < fmt.todayUtc();
@@ -226,7 +190,7 @@ function invoiceCardHtml(inv) {
         <div class="invoice-card-info">
           <div class="invoice-card-title">
             <span class="invoice-card-name">${H(String(inv.card_name || '').toUpperCase())}</span>
-            <span class="invoice-ref-tag">Ref: ${H(String(inv.month).padStart(2,'0'))}/${H(inv.year)}</span>
+            <span class="invoice-ref-tag">${H(fmt.monthName(inv.month))} de ${H(inv.year)}</span>
             ${userBadge}
           </div>
           <div class="invoice-card-meta">
@@ -247,15 +211,15 @@ function invoiceCardHtml(inv) {
         <div class="invoice-card-status-wrap">
           ${inv.is_renegotiated ? `
             <span class="invoice-status-pill status-reneg">
-              <span>🤝</span> Acordo / Parcelada
+              <span>🤝</span> Parcelada
             </span>
           ` : inv.is_paid ? `
             <span class="invoice-status-pill status-paid" title="${inv.payment_account_name ? 'Conta: ' + H(inv.payment_account_name) : ''}">
-              <span>✓</span> Quitada ${inv.payment_date ? 'em ' + H(fmt.date(inv.payment_date)) : ''}
+              <span>✓</span> Paga ${inv.payment_date ? 'em ' + H(fmt.date(inv.payment_date)) : ''}
             </span>
           ` : `
             <span class="invoice-status-pill status-pending ${isOverdue ? 'status-overdue' : ''}">
-              <span>${isOverdue ? '⚠️' : '⏳'}</span> ${isOverdue ? 'Em Atraso' : 'Aberta'} • Vence ${H(fmt.date(inv.due_date))}
+              <span>${isOverdue ? '⚠️' : '⏳'}</span> ${isOverdue ? 'Atrasada' : 'Falta pagar'} • Vence ${H(fmt.date(inv.due_date))}
             </span>
           `}
         </div>
@@ -268,18 +232,18 @@ function invoiceCardHtml(inv) {
 
         <div class="invoice-card-actions">
           ${!inv.is_paid ? `
-            <button class="btn btn-sm advance-invoice-btn" data-id="${H(inv.id)}" data-card-id="${H(cardAccountId)}" style="background: rgba(139, 92, 246, 0.1); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.35); font-weight: 700; border-radius: 8px; padding: 6px 12px;" title="Antecipar parcelas futuras com desconto">
-              ⚡ Antecipar
+            <button class="btn btn-sm advance-invoice-btn" data-id="${H(inv.id)}" data-card-id="${H(cardAccountId)}" style="background: rgba(139, 92, 246, 0.1); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.35); font-weight: 700; border-radius: 8px; padding: 6px 12px;" title="Pagar parcelas dos próximos meses antes, com desconto">
+              ⚡ Adiantar parcelas
             </button>
             <button class="btn btn-sm renegotiate-invoice-btn" data-id="${H(inv.id)}" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; border-radius: 8px; padding: 6px 12px;">
-              🤝 Acordo
+              🤝 Parcelar
             </button>
             <button class="btn btn-sm btn-primary pay-invoice-btn" data-id="${H(inv.id)}" style="background:${b.color};border-color:${b.color}; color:#fff; font-weight: 700; border-radius: 8px; padding: 6px 14px; box-shadow: 0 2px 8px ${b.color}44;">
-              💳 Pagar Fatura
+              💳 Pagar fatura
             </button>
           ` : `
-            <button class="btn btn-sm btn-secondary reopen-invoice-btn" data-id="${H(inv.id)}" title="Reabrir fatura e restaurar lançamentos para edição" style="font-size: 11.5px; border-radius: 8px; padding: 6px 12px;">
-              ${inv.is_renegotiated ? '↩️ Desfazer Acordo' : '↩️ Desfazer Pagamento'}
+            <button class="btn btn-sm btn-secondary reopen-invoice-btn" data-id="${H(inv.id)}" title="A fatura volta a ficar para pagar" style="font-size: 12px; border-radius: 8px; padding: 6px 12px;">
+              ${inv.is_renegotiated ? '↩️ Desfazer parcelamento' : '↩️ Desfazer pagamento'}
             </button>
           `}
         </div>

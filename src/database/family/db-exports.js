@@ -4,9 +4,10 @@
  */
 const { decryptField } = require('../core/crypto-utils');
 const { pad2 } = require('../helpers/dates');
+const { getViewerScope } = require('../helpers/queries');
 const { maskCpf, maskEmail, maskPhone } = require('../../shared/pii-mask');
 
-const PII_MASKS = { cpf: maskCpf, email: maskEmail, phone: maskPhone };
+const PII_MASKS = { cpf: maskCpf, email: maskEmail, phone: maskPhone, birth_date: () => null };
 
 /** LGPD: só administrador (perfil 1 ou de sistema) e responsável (perfil 2) veem o PII dos outros membros. */
 function canSeeMembersPii(user) {
@@ -31,7 +32,9 @@ function decryptBankFields(account) {
   };
 }
 
-const csvQuoted = (text) => `"${(text || '').replace(/"/g, '""')}"`;
+/** Texto que começa com = + - @ vira fórmula ao abrir no Excel: um apóstrofo na frente o mantém texto. */
+const safeCell = (text) => String(text || '').replace(/^(?=[\s]*[=+\-@])/, "'");
+const csvQuoted = (text) => `"${safeCell(text).replace(/"/g, '""')}"`;
 
 module.exports = (Base) => class extends Base {
   exportMyData(userId) {
@@ -39,8 +42,10 @@ module.exports = (Base) => class extends Base {
       const user = this.getUserById(userId);
       if (!user) return { success: false, error: 'Usuário não encontrado' };
 
-      const familyId = user.family_id;
-      const members = this.db.prepare('SELECT id, name, first_name, last_name, email, phone, cpf, birth_date, username, profile_type FROM users WHERE family_id = ?').all(familyId);
+      // A família inteira só sai para quem pode ver tudo; os demais levam apenas os próprios dados
+      const viewer = getViewerScope(this, userId);
+      const familyId = viewer.kind === 'own' ? null : user.family_id;
+      const members = this.db.prepare('SELECT id, name, first_name, last_name, email, phone, cpf, birth_date, username, profile_type FROM users WHERE family_id = ? OR id = ?').all(familyId, userId);
       const seesAll = canSeeMembersPii(user);
       for (const m of members) exposePii(m, seesAll || Number(m.id) === Number(user.id));
 
@@ -57,7 +62,7 @@ module.exports = (Base) => class extends Base {
             name: user.name,
             first_name: user.first_name,
             last_name: user.last_name,
-            // getUserById só decifra o CPF
+            // getUserById só decifra o CPF e a data de nascimento
             email: decryptField(user.email),
             phone: decryptField(user.phone),
             cpf: user.cpf,
@@ -83,7 +88,7 @@ module.exports = (Base) => class extends Base {
   exportFullJson(userId) {
     try {
       const requester = this.db.prepare('SELECT family_id, profile_type, is_system_admin FROM users WHERE id = ?').get(userId);
-      const familyId = requester ? requester.family_id : null;
+      const familyId = requester && getViewerScope(this, userId).kind !== 'own' ? requester.family_id : null;
 
       const users = this.db.prepare(
         `SELECT id, name, username, email, phone, avatar_color, profile_type, created_at FROM users WHERE ${familyId ? 'family_id' : 'id'} = ?`

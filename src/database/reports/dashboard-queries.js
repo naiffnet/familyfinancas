@@ -2,7 +2,8 @@
  * src/database/reports/dashboard-queries.js
  * Resumo do mês, visão geral e gráficos do Dashboard.
  */
-const { getCardBillingCycle, monthParams, monthsSinceCreation } = require('../helpers/dates');
+const { cardInvoiceDueDate, cardInvoiceMonthOf, getCardBillingCycle, monthParams, monthsSinceCreation, toLocalDateString } = require('../helpers/dates');
+const { netAmount, roundMoney } = require('../helpers/money');
 const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
 
 // Lançamento visível = da família/usuário por quem lançou (u_tx) OU pelo dono da conta (u_acc).
@@ -57,6 +58,31 @@ function getChartScope(appDb, userId) {
     familyId: user?.family_id ?? null,
     userId,
   };
+}
+
+/**
+ * Contas atrasadas como a pessoa as paga: compras no cartão viram uma linha por fatura vencida.
+ * Compra de fatura que ainda vai vencer não está atrasada, mesmo feita no mês passado.
+ */
+function overdueAsBills(items, year, month) {
+  const today = toLocalDateString();
+  const bills = [];
+  const invoices = new Map();
+  for (const item of items) {
+    const { account_type, closing_day, due_day, ...rest } = item;
+    if (account_type !== 'credit' || item.type !== 'expense') { bills.push(rest); continue; }
+    const ref = cardInvoiceMonthOf(closing_day, due_day, item.date);
+    const date = cardInvoiceDueDate(closing_day, due_day, ref.month, ref.year);
+    if (date >= today || ref.year * 12 + ref.month >= Number(year) * 12 + Number(month)) continue;
+    const key = `${item.account_id}-${ref.year}-${ref.month}`;
+    if (!invoices.has(key)) {
+      invoices.set(key, { ...rest, amount: 0, date, description: `Fatura do ${item.account_name}`, invoice_month: ref.month, invoice_year: ref.year });
+      bills.push(invoices.get(key));
+    }
+    const bill = invoices.get(key);
+    bill.amount = roundMoney(bill.amount + netAmount(item));
+  }
+  return bills.map(({ penalty_amount, discount_amount, ...bill }) => bill);
 }
 
 module.exports = (Base) => class extends Base {
@@ -129,8 +155,9 @@ module.exports = (Base) => class extends Base {
     const paidRecurring = monthValue('COUNT(*)', "t.type='expense' AND t.is_paid=1");
 
     const [m, y] = period;
-    const overduePreviousItems = this.db.prepare(`
+    const overduePreviousItems = overdueAsBills(this.db.prepare(`
       SELECT t.id, t.account_id, t.description, t.amount, t.type, t.date, t.is_paid, t.recurring_item_id,
+             t.penalty_amount, t.discount_amount, a.type as account_type, a.closing_day, a.due_day,
              c.name as category_name, c.icon as category_icon,
              a.name as account_name, a.bank as account_bank, a.color as account_color,
              ri.name as rec_name, ri.icon as rec_icon, ${OWNER_COLUMNS}
@@ -138,9 +165,9 @@ module.exports = (Base) => class extends Base {
       LEFT JOIN recurring_items ri ON t.recurring_item_id = ri.id
       LEFT JOIN users u_rec ON ri.user_id = u_rec.id
       LEFT JOIN categories c ON t.category_id = c.id
-      WHERE ${notDeletedSql('t')}${scope.sql} AND t.is_paid = 0 AND t.amount > 0 AND t.date < ?
+      WHERE ${notDeletedSql('t')}${scope.sql} AND t.is_paid = 0 AND t.is_avulso != 2 AND t.amount > 0 AND t.date < ?
       ORDER BY t.date DESC, t.amount DESC
-    `).all(...scope.params, `${y}-${m}-01`);
+    `).all(...scope.params, `${y}-${m}-01`), y, m);
 
     return { income, expense, pending, balance: income - expense, accounts, cardSpending, cardMonthlyInvoices, priorityItems, alertItems, totalRecurring, paidRecurring, alertDays, overduePreviousItems };
   }

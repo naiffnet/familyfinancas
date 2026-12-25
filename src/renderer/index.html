@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>FinançasFamília — Controle Financeiro Inteligente & Familiar</title>
-  <meta name="description" content="Sistema completo de controle financeiro familiar, gestão de cartões, faturas, metas e orçamento. 100% privado e local.">
+  <meta name="description" content="Sistema completo de controle financeiro familiar, gestão de cartões, faturas, metas e orçamento. Gratuito, sem anúncios e sem venda de dados.">
   <link rel="stylesheet" href="landing/landing.css">
   <!-- Tema aplicado antes da pintura; arquivo externo para respeitar a CSP (script-src 'self') -->
   <script src="landing/landing-theme.js"></script>
@@ -41,7 +41,7 @@
           🌓
         </button>
         <a href="app.html" class="btn btn-primary nav-cta">
-          <span>Acessar Painel</span>
+          <span>Entrar</span>
           <span class="cta-arrow">➔</span>
         </a>
         <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" data-landing-action="toggle-menu" aria-label="Abrir menu mobile">
@@ -53,7 +53,7 @@
     <!-- Mobile Navigation Drawer -->
     <div class="mobile-nav-drawer" id="mobile-nav-drawer">
       <a href="#recursos" class="mobile-nav-link" data-landing-action="scroll" data-section="recursos">✨ Recursos</a>
-      <a href="#cartoes" class="mobile-nav-link" data-landing-action="scroll" data-section="cartoes">💳 Cartões & Renegociação</a>
+      <a href="#cartoes" class="mobile-nav-link" data-landing-action="scroll" data-section="cartoes">💳 Cartões</a>
       <a href="#calculadora" class="mobile-nav-link" data-landing-action="scroll" data-section="calculadora">📊 Simulador de Economia</a>
       <a href="#faq" class="mobile-nav-link" data-landing-action="scroll" data-section="faq">❓ Perguntas Frequentes</a>
       <a href="app.html" class="btn btn-primary" style="margin-top: 16px; width: 100%; text-align: center;">Entrar no Aplicativo ➔</a>
@@ -63,15 +63,15 @@
     <section class="hero-section">
       <div class="hero-badge">
         <span class="badge-dot"></span>
-        <span>NOVO: GESTÃO & RENEGOCIAÇÃO DE FATURAS DE CARTÃO</span>
+        <span>NOVO: ANOTE O ACORDO DA FATURA DO CARTÃO</span>
       </div>
 
       <h1 class="hero-title">
-        O controle financeiro feito para o futuro da sua <span>família</span>.
+        Saiba quanto dá para gastar e cuide do dinheiro da sua <span>família</span>.
       </h1>
 
       <p class="hero-subtitle">
-        Gerencie gastos fixos e variáveis, acompanhe ciclos de cartões de crédito, planeje metas de economia e tenha controle absoluto dos seus dados com segurança de nível bancário.
+        Veja o que entra, o que sai e o que falta pagar, em palavras simples. Junte dinheiro para um sonho e escolha o que cada pessoa da família pode ver. Gratuito e sem anúncios.
       </p>
 
       <div class="hero-cta-group">
@@ -80,7 +80,7 @@
           <span class="btn-icon">➔</span>
         </a>
         <a href="#recursos" class="btn-cta btn-cta-secondary" data-landing-action="scroll" data-section="recursos">
-          <span>Explorar Recursos</span>
+          <span>Ver como funciona</span>
           <span class="btn-icon">⚡</span>
         </a>
       </div>
@@ -95,7 +95,7 @@
               <span class="dot dot-yellow"></span>
               <span class="dot dot-green"></span>
             </div>
-            <div class="mockup-title">FinançasFamília — Painel Principal (Visão Geral)</div>
+            <div class="mockup-title">FinançasFamília — Início</div>
             <div style="width: 48px;"></div>
           </div>
 
@@ -104,19 +104,19 @@
             <!-- Metrics Row -->
             <div class="mockup-metrics">
               <div class="mockup-metric-card metric-balance">
-                <div class="metric-label">Patrimônio Líquido</div>
-                <div class="metric-value">R$ 14.850,00</div>
-                <div class="metric-tag positive">+14.2% este mês</div>
+                <div class="metric-label">Ainda dá para gastar</div>
+                <div class="metric-value">R$ 5.080,00</div>
+                <div class="metric-tag positive">Tranquilo</div>
               </div>
               <div class="mockup-metric-card metric-income">
-                <div class="metric-label">Receitas Recebidas</div>
+                <div class="metric-label">Entrou</div>
                 <div class="metric-value">R$ 9.400,00</div>
-                <div class="metric-tag">Salários & Investimentos</div>
+                <div class="metric-tag">Salários</div>
               </div>
               <div class="mockup-metric-card metric-expense">
-                <div class="metric-label">Despesas Pagas</div>
+                <div class="metric-label">Saiu</div>
                 <div class="metric-value">R$ 4.320,00</div>
-                <div class="metric-tag">Totalmente em dia</div>
+                <div class="metric-tag">Tudo em dia</div>
               </div>
             </div>
 
@@ -137,15 +137,15 @@
                   </div>
                   <div class="card-widget-info">
                     <div class="card-info-item">
-                      <span class="info-label">Limite Total:</span>
+                      <span class="info-label">Limite:</span>
                       <span class="info-val">R$ 5.000,00</span>
                     </div>
                     <div class="card-info-item">
-                      <span class="info-label">Disponível:</span>
+                      <span class="info-label">Ainda pode usar:</span>
                       <span class="info-val green">R$ 2.750,00</span>
                     </div>
                     <div class="card-info-item">
-                      <span class="info-label">Fatura Atual:</span>
+                      <span class="info-label">Fatura:</span>
                       <span class="info-val red">R$ 2.250,00</span>
                     </div>
                   </div>
@@ -154,7 +154,7 @@
 
               <!-- Transactions Mini-List -->
               <div class="mockup-tx-list">
-                <div class="tx-list-title">Últimas Movimentações</div>
+                <div class="tx-list-title">Últimos gastos e entradas</div>
                 <div class="tx-row">
                   <span class="tx-icon">💼</span>
                   <div class="tx-details">
@@ -188,16 +188,16 @@
         <div class="floating-badge badge-top-right">
           <span class="badge-icon">✓</span>
           <div>
-            <div class="badge-title">Fatura Quitada</div>
-            <div class="badge-sub">Limite liberado instantaneamente</div>
+            <div class="badge-title">Fatura paga</div>
+            <div class="badge-sub">O limite do cartão voltou</div>
           </div>
         </div>
 
         <div class="floating-badge badge-bottom-left">
           <span class="badge-icon">🔒</span>
           <div>
-            <div class="badge-title">Privacidade Absoluta</div>
-            <div class="badge-sub">Criptografia AES-256 no seu dispositivo</div>
+            <div class="badge-title">Seus dados são seus</div>
+            <div class="badge-sub">CPF e contatos guardados com criptografia</div>
           </div>
         </div>
       </div>
@@ -206,8 +206,8 @@
     <!-- Metrics Numbers Ribbon -->
     <section class="metrics-ribbon">
       <div class="ribbon-card">
-        <div class="ribbon-num">100%</div>
-        <div class="ribbon-label">Privado & Local (Sem Espionagem)</div>
+        <div class="ribbon-num">Zero</div>
+        <div class="ribbon-label">Anúncios ou venda dos seus dados</div>
       </div>
       <div class="ribbon-card">
         <div class="ribbon-num">R$ 0</div>
@@ -215,7 +215,7 @@
       </div>
       <div class="ribbon-card">
         <div class="ribbon-num">1-Clique</div>
-        <div class="ribbon-label">Exportação Excel, JSON e CSV</div>
+        <div class="ribbon-label">Para baixar sua planilha</div>
       </div>
       <div class="ribbon-card">
         <div class="ribbon-num">Multi-Perfis</div>
@@ -227,17 +227,17 @@
     <section class="features-section" id="recursos">
       <div class="section-header">
         <div class="section-tag">RECURSOS COMPLETOS</div>
-        <h2 class="section-title">Construído para simplificar o orçamento de verdade</h2>
-        <p class="section-subtitle">Sem planilhas confusas. Tudo organizado por quem entende as finanças do lar.</p>
+        <h2 class="section-title">Feito para quem não gosta de planilha</h2>
+        <p class="section-subtitle">Você anota o que gastou. O app organiza e mostra o que fazer.</p>
       </div>
 
       <div class="features-grid">
         <!-- Feature 1 -->
         <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="cards" tabindex="0" role="button" aria-label="Ver detalhes de Faturas e Cartões">
           <div class="feature-icon-wrap">💳</div>
-          <h3 class="feature-title">Faturas & Cartões Reais</h3>
+          <h3 class="feature-title">Cartões e faturas</h3>
           <p class="feature-desc">
-            Controle de fechamento e vencimento de ciclos bancários. Visualização de limite comprometido e liberação automática no pagamento.
+            Saiba quanto vem na fatura, quando vence e quanto ainda pode usar.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -249,9 +249,9 @@
         <div class="feature-card highlighted-card clickable-card" id="cartoes" data-landing-action="open-feature" data-feature="reneg" tabindex="0" role="button" aria-label="Ver detalhes de Renegociação de Faturas">
           <div class="card-badge-new">NOVO</div>
           <div class="feature-icon-wrap">🤝</div>
-          <h3 class="feature-title">Renegociação Guiada de Faturas</h3>
+          <h3 class="feature-title">Acordo da fatura</h3>
           <p class="feature-desc">
-            Atrasou o cartão? Lance acordos em até 36x com entrada e cálculo de juros automático em 1 clique, sem desorganizar o limite futuro.
+            Atrasou o cartão e fez um acordo com o banco? Anote as parcelas e veja quanto vai pagar no total.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -262,9 +262,9 @@
         <!-- Feature 3 -->
         <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="recurring" tabindex="0" role="button" aria-label="Ver detalhes do Motor de Recorrências">
           <div class="feature-icon-wrap">🔄</div>
-          <h3 class="feature-title">Motor de Recorrências Inteligente</h3>
+          <h3 class="feature-title">Contas que se repetem entram sozinhas</h3>
           <p class="feature-desc">
-            Agende contas fixas, parcelamentos e salários. Sistema com auto-cura que ajusta nomes e numerações de parcelas retroativamente.
+            Cadastre uma vez o aluguel, a luz, as parcelas e o salário. Todo mês eles já aparecem.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -275,9 +275,9 @@
         <!-- Feature 4 -->
         <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="family" tabindex="0" role="button" aria-label="Ver detalhes de Perfis Familiares">
           <div class="feature-icon-wrap">👨‍👩‍👧‍👦</div>
-          <h3 class="feature-title">Perfis Familiares & Mesadas</h3>
+          <h3 class="feature-title">Cada filho com a sua tela</h3>
           <p class="feature-desc">
-            Cadastre membros da família com permissões personalizadas. Painel lúdico de mesadas para incentivar educação financeira infantil.
+            Você escolhe o que cada pessoa vê. As crianças têm uma tela bem simples para cuidar da mesada.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -288,9 +288,9 @@
         <!-- Feature 5 -->
         <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="security" tabindex="0" role="button" aria-label="Ver detalhes de Segurança e Criptografia">
           <div class="feature-icon-wrap">🛡️</div>
-          <h3 class="feature-title">Criptografia Forte & LGPD</h3>
+          <h3 class="feature-title">Privacidade & LGPD</h3>
           <p class="feature-desc">
-            Dados pessoais sensíveis (CPF, e-mails, telefones) são protegidos com algoritmo AES-256-GCM antes de serem gravados no banco.
+            CPF, e-mail, telefone e data de nascimento são criptografados antes de serem gravados. Você pode baixar ou apagar seus dados quando quiser.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -301,9 +301,9 @@
         <!-- Feature 6 -->
         <div class="feature-card clickable-card" data-landing-action="open-feature" data-feature="reports" tabindex="0" role="button" aria-label="Ver detalhes de Relatórios e Fluxo de Caixa">
           <div class="feature-icon-wrap">📊</div>
-          <h3 class="feature-title">Relatórios & Fluxo de Caixa</h3>
+          <h3 class="feature-title">Veja o que entra e o que sai</h3>
           <p class="feature-desc">
-            Gráficos comparativos de receitas vs despesas, acompanhamento de patrimônio acumulado e orçamentos por categoria em tempo real.
+            Descubra para onde foi o dinheiro e onde dá para economizar.
           </p>
           <div class="feature-card-cta">
             <span>Ver como funciona</span>
@@ -319,13 +319,13 @@
         <div class="calc-header">
           <span class="section-tag">SIMULADOR INTERATIVO</span>
           <h2 class="calc-title">Quanto a sua família pode economizar?</h2>
-          <p class="calc-sub">Estudos comprovam que famílias que usam controle orçamentário organizado economizam entre 15% e 25% ao ano.</p>
+          <p class="calc-sub">Faça as contas: veja quanto a família junta se conseguir guardar 15% da renda todo mês. É só uma simulação.</p>
         </div>
 
         <div class="calc-card">
           <div class="calc-control-group">
             <div class="calc-control-label">
-              <span>Renda Familiar Mensal:</span>
+              <span>Quanto entra na casa por mês:</span>
               <strong id="calc-income-display" class="calc-val-highlight">R$ 7.000,00</strong>
             </div>
             <input type="range" id="calc-income-slider" min="2000" max="30000" step="500" value="7000" class="custom-slider">
@@ -338,17 +338,17 @@
 
           <div class="calc-results-grid">
             <div class="calc-result-box">
-              <div class="result-label">Economia Mensal Estimada</div>
+              <div class="result-label">Guardando por mês</div>
               <div class="result-value green" id="calc-monthly-savings">R$ 1.050,00</div>
-              <div class="result-sub">Eliminando despesas invisíveis e juros</div>
+              <div class="result-sub">15% do que entra</div>
             </div>
             <div class="calc-result-box highlight-box">
-              <div class="result-label">Economia Acumulada em 1 Ano</div>
+              <div class="result-label">Em 1 ano</div>
               <div class="result-value glow" id="calc-yearly-savings">R$ 12.600,00</div>
               <div class="result-sub">Dinheiro livre para metas e viagens da família</div>
             </div>
             <div class="calc-result-box">
-              <div class="result-label">Reserva em 2 Anos (c/ Rendimentos)</div>
+              <div class="result-label">Em 2 anos (rendendo)</div>
               <div class="result-value blue" id="calc-future-reserve">R$ 28.500,00</div>
               <div class="result-sub">Segurança e tranquilidade para o futuro</div>
             </div>
@@ -368,11 +368,11 @@
       <div class="faq-list">
         <div class="faq-item">
           <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
-            <span>Os meus dados financeiros vão para a nuvem de terceiros?</span>
+            <span>Onde ficam guardados os meus dados financeiros?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p><strong>Não.</strong> O FinançasFamília foi concebido com foco total em privacidade. O banco de dados SQLite fica armazenado no seu próprio computador ou servidor pessoal. Seus dados nunca são vendidos, coletados ou minerados.</p>
+            <p><strong>Depende de como você usa.</strong> No programa instalado, tudo fica só no seu computador. No site, os dados ficam em um servidor de hospedagem em São Paulo (Fly.io), e só as pessoas que você autorizar na sua família os veem pelo app. Nos dois casos, seus dados não são vendidos nem usados para propaganda.</p>
           </div>
         </div>
 
@@ -382,27 +382,27 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p><strong>Sim!</strong> O aplicativo possui um servidor de rede local integrado. Basta abrir o app no computador e acessar o endereço IP local pelo navegador de qualquer celular ou tablet conectado ao mesmo Wi-Fi da sua casa.</p>
+            <p><strong>Sim!</strong> Pelo site, basta entrar com seu usuário em qualquer aparelho. No programa instalado no computador, o responsável pode liberar o acesso dos celulares ligados ao mesmo Wi-Fi de casa.</p>
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
-            <span>Como funciona a renegociação de faturas de cartão de crédito?</span>
+            <span>Fiz um acordo da fatura do cartão. Como anoto?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p>Quando uma fatura fecha ou atrasa e você negocia com o banco um parcelamento (ex: entrada + 6x), basta clicar no botão <em>"🤝 Parcelar / Acordo"</em>. O app dá baixa na fatura anterior, debita a entrada da conta corrente e lança as novas parcelas no cartão, comprometendo e liberando o limite a cada mês pago.</p>
+            <p>Depois de combinar com o banco (por exemplo, uma entrada e mais 6 vezes), clique em <em>"🤝 Parcelar"</em> na fatura. O app marca a fatura como resolvida, anota a entrada e coloca as parcelas nos próximos meses.</p>
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-question" data-landing-action="toggle-faq" aria-expanded="false">
-            <span>Como fazer backup dos meus lançamentos?</span>
+            <span>Como guardo uma cópia dos meus dados?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-answer">
-            <p>Na tela de Configurações, você pode fazer backup em arquivo `.db` com 1 clique, ou exportar relatórios completos e tabulados em Excel (`.xlsx`), JSON ou CSV com todo o seu histórico financeiro.</p>
+            <p>Em Configurações você baixa seu histórico em Excel (`.xlsx`), CSV ou JSON quando quiser. O app também faz uma cópia de segurança automática por dia.</p>
           </div>
         </div>
       </div>
@@ -434,10 +434,10 @@
             <span class="landing-logo-icon">💰</span>
             <span class="landing-logo-text">FinançasFamília</span>
           </div>
-          <p class="footer-tagline">Controle financeiro inteligente, local e seguro para a sua família.</p>
+          <p class="footer-tagline">Controle financeiro simples e gratuito para a sua família.</p>
         </div>
         <div class="footer-links">
-          <a href="app.html">Acessar App</a>
+          <a href="app.html">Abrir o app</a>
           <a href="#recursos" data-landing-action="scroll" data-section="recursos">Recursos</a>
           <a href="#calculadora" data-landing-action="scroll" data-section="calculadora">Simulador</a>
           <a href="#faq" data-landing-action="scroll" data-section="faq">Dúvidas</a>
@@ -445,7 +445,7 @@
       </div>
       <div class="footer-bottom">
         <p>&copy; 2026 FinançasFamília. Todos os direitos reservados.</p>
-        <p class="footer-legal">Proteção de dados com criptografia AES-256 e conformidade com a LGPD.</p>
+        <p class="footer-legal">Os Termos de Uso e a Política de Privacidade (LGPD) estão na tela de entrada do app.</p>
       </div>
     </footer>
 
@@ -487,7 +487,7 @@
         <div class="feature-modal-footer">
           <button type="button" class="btn btn-secondary feature-modal-btn-dismiss" data-landing-action="close-feature">Voltar</button>
           <a href="app.html" class="btn btn-primary feature-modal-btn-cta">
-            <span>Acessar o Painel Agora</span>
+            <span>Abrir o app</span>
             <span class="cta-arrow">➔</span>
           </a>
         </div>

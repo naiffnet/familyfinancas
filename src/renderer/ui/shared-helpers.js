@@ -31,6 +31,36 @@ function bindPicker(pickerId, onPick) {
   });
 }
 
+/** Bloco "Mais opções": o que só alguns precisam fica recolhido, mas continua no formulário e é gravado. */
+function moreOptionsHtml(inner, open = false) {
+  return `<details class="more-options" ${open ? 'open' : ''}><summary>Mais opções</summary>${inner}</details>`;
+}
+
+/** Campos de juros e multa por atraso de um lançamento ou conta fixa (`row` pode faltar). */
+function lateFeesFieldsHtml(prefix, row) {
+  const type = row?.interest_type || 'daily';
+  const types = [['daily', '% por dia'], ['monthly', '% por mês'], ['yearly', '% por ano'], ['installment', 'Fixo por parcela'], ['contract', 'Fixo no contrato']];
+  return `
+    <div class="more-options-title">Juros e multa por atraso</div>
+    <p class="more-options-hint">Está escrito no boleto ou no contrato. Serve para o app mostrar quanto a conta custa se atrasar.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="${prefix}-interest-rate">Juros (%)</label>
+        <input type="number" step="0.001" min="0" id="${prefix}-interest-rate" placeholder="Ex: 1" value="${H(row?.interest_rate || '')}">
+      </div>
+      <div class="form-group">
+        <label for="${prefix}-interest-type">Esse juro é</label>
+        <select id="${prefix}-interest-type">
+          ${types.map(([value, text]) => `<option value="${value}" ${type === value ? 'selected' : ''}>${text}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="${prefix}-penalty-fixed-rate">Multa (%)</label>
+        <input type="number" step="0.01" min="0" id="${prefix}-penalty-fixed-rate" placeholder="Ex: 2" value="${H(row?.penalty_fixed_rate || '')}">
+      </div>
+    </div>`;
+}
+
 /** Contas e contas fixas: só o dono ou quem pode editar tudo. O servidor valida de novo. */
 function canEditOwned(row) {
   return State.permissions.can_edit_all === 1 || row.user_id === State.user.id;

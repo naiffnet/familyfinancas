@@ -7,6 +7,8 @@ const { monthParams, toLocalDateString } = require('../helpers/dates');
 const { netAmount, roundMoney } = require('../helpers/money');
 const { getViewerScope, inMonthSql, notDeletedSql, scopeSql } = require('../helpers/queries');
 
+const DISCOUNT_ERROR = 'O desconto não pode ser maior que o valor.';
+
 module.exports = (Base) => class extends Base {
   /**
    * Efeitos de saldo de um lançamento QUITADO, como lista de [accountId, delta].
@@ -154,6 +156,7 @@ module.exports = (Base) => class extends Base {
     txData.discount_amount = roundMoney(txData.discount_amount);
     // Conta de destino só faz sentido em transferências
     txData.transfer_to_account_id = txData.type === 'transfer' ? (txData.transfer_to_account_id || null) : null;
+    if (netAmount(txData) < 0) return { success: false, error: DISCOUNT_ERROR };
     const accountError = this._validateTxAccounts(txData);
     if (accountError) return { success: false, error: accountError };
 
@@ -204,6 +207,7 @@ module.exports = (Base) => class extends Base {
     txData.transfer_to_account_id = txData.type === 'transfer' ? (txData.transfer_to_account_id || null) : null;
     // O dono do lançamento não muda por aqui (o UPDATE não grava user_id).
     txData.user_id = old.user_id;
+    if (netAmount(txData) < 0) return { success: false, error: DISCOUNT_ERROR };
     const accountError = this._validateTxAccounts(txData, old);
     if (accountError) return { success: false, error: accountError };
 
@@ -309,6 +313,9 @@ module.exports = (Base) => class extends Base {
     const penalty = options && options.penalty_amount ? roundMoney(parseFloat(options.penalty_amount)) : 0;
     const discount = options && options.discount_amount ? roundMoney(parseFloat(options.discount_amount)) : 0;
     const newPaid = t.is_paid ? 0 : 1;
+    if (newPaid && netAmount({ ...t, penalty_amount: penalty, discount_amount: discount }) < 0) {
+      return { success: false, error: DISCOUNT_ERROR };
+    }
 
     this.db.transaction(() => {
       // Reverte o estado antigo (se quitado) e aplica o novo (se quitado), incluindo destino de transferências

@@ -3,14 +3,14 @@
  * Tela "Ajuda" em linguagem simples: busca, primeiros passos, dúvidas por assunto e glossário.
  * Os caminhos citados nas respostas seguem os rótulos reais das telas — ao mudar um botão,
  * atualize a resposta correspondente aqui.
- * O manual completo (manual-full.js) continua acessível pelo botão "Manual completo".
+ * O manual completo (manual-full.js) continua acessível pelo link "manual completo".
  */
 
 // Primeiros passos — cada um leva direto para a tela certa
 const HELP_FIRST_STEPS = [
   { icon: '🏦', title: 'Cadastre onde fica o dinheiro', text: 'Conta do banco, poupança, dinheiro na carteira e cartões. Só precisa do nome e do saldo de hoje.', cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { icon: '🔁', title: 'Cadastre as contas de todo mês', text: 'Aluguel, luz, água, internet, escola — e também o salário. O app mostra o que vence primeiro.', cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
-  { icon: '✍️', title: 'Anote os gastos do dia a dia', text: 'Mercado, farmácia, lanche. Leva poucos segundos e mostra para onde vai o dinheiro.', cta: 'Lançar um gasto', go: { quick: 'expense' } },
+  { icon: '✍️', title: 'Anote os gastos do dia a dia', text: 'Mercado, farmácia, lanche. Leva poucos segundos e mostra para onde vai o dinheiro.', cta: 'Anotar um gasto', go: { quick: 'expense' } },
   { icon: '🎯', title: 'Combine limites e crie um cofrinho', text: 'Defina quanto pode gastar em cada coisa e junte dinheiro para um sonho.', cta: 'Abrir Limites de Gasto', go: { page: 'budget' } }
 ];
 
@@ -28,45 +28,45 @@ const HELP_GROUPS = [
 const HELP_FAQ = [
   // ── No dia a dia ──
   { cat: 'dia', q: 'Como anoto um gasto ou um dinheiro que entrou?', keys: 'lançar lancamento despesa receita gastei recebi novo pix dinheiro',
-    a: ['Clique em <strong>+ Novo Lançamento</strong> no menu (no celular, no <strong>+ Lançar</strong> embaixo), ou em <strong>Gastei</strong> / <strong>Recebi</strong> na tela inicial.', 'Digite o valor, toque no tipo de gasto (Mercado, Lazer…) e escolha a conta ou o cartão. Comprou parcelado? Escolha as <strong>Parcelas</strong>.', 'Clique em <strong>Salvar Gasto Agora</strong>. O saldo e os resumos se atualizam na hora.'],
-    cta: 'Lançar agora', go: { quick: 'expense' } },
-  { cat: 'dia', q: 'Lancei errado. Como corrijo ou apago?', keys: 'errado erro corrigir editar apagar excluir deletar mudar valor',
-    a: ['Abra <strong>Contas & Gastos</strong> e clique na linha do lançamento: aparecem os botões <strong>✏️ Editar</strong> e <strong>🗑️ Excluir</strong>.', 'Também dá pelo <strong>Ver extrato</strong> da conta em Bancos & Cartões (✏️ e 🗑 em cada linha).', 'Se for uma conta fixa, o app pergunta se a mudança vale <strong>só para este mês</strong> ou para todos.'],
+    a: ['Clique em <strong>Anotar</strong> no menu (no celular, no <strong>+</strong> embaixo), ou em <strong>Gastei</strong> / <strong>Recebi</strong> na tela inicial.', 'Digite o valor, toque no tipo de gasto (Mercado, Lazer…) e escolha a conta ou o cartão. Comprou parcelado? Escolha as <strong>Parcelas</strong>.', 'Clique em <strong>Salvar gasto</strong>. O saldo e os resumos se atualizam na hora.'],
+    cta: 'Anotar agora', go: { quick: 'expense' } },
+  { cat: 'dia', q: 'Anotei errado. Como corrijo ou apago?', keys: 'errado erro corrigir editar apagar excluir deletar mudar valor',
+    a: ['Abra <strong>Contas & Gastos</strong> e clique na linha do lançamento: aparecem os botões <strong>✏️ Editar</strong> e <strong>🗑️ Excluir</strong>.', 'Também dá pelo <strong>Ver extrato</strong> da conta em Bancos & Cartões (✏️ e 🗑 em cada linha).', 'Se for uma conta de todo mês, o app pergunta se a mudança vale <strong>só para este mês</strong> ou para todos.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'dia', q: 'Como marco que paguei uma conta?', keys: 'pagar paguei pago quitar baixa vencimento conta boleto',
-    a: ['Na tela inicial, em <strong>Para fazer agora</strong>, clique em <strong>Paguei</strong>. Ou, em Contas & Gastos, clique no círculo ✓ da conta.', 'Confira a <strong>Data do Pagamento</strong> e o <strong>Valor Pago</strong> (o que saiu de verdade da conta).', 'Clique em <strong>Confirmar Pagamento</strong>. Marcou por engano? Clique no ✓ de novo para desfazer.'],
+    a: ['Na tela inicial, em <strong>Para fazer agora</strong>, clique em <strong>Paguei</strong>. Ou, em Contas & Gastos, clique no círculo ✓ da conta.', 'Confira <strong>que dia pagou</strong> e <strong>quanto saiu da conta</strong>.', 'Confirme. Marcou por engano? Clique no ✓ de novo para desfazer.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'dia', q: 'Paguei uma conta atrasada, com juros. Como anoto?', keys: 'atraso atrasada juros multa encargos desconto paguei a mais',
-    a: ['Marque como paga normalmente (botão <strong>Paguei</strong> ou ✓).', 'No campo <strong>Valor Pago</strong>, digite o valor que você pagou de verdade, já com os juros.', 'O app mostra quanto foi de juros e guarda isso. Em <strong>Análises → Juros e multas</strong> você vê quanto perdeu com atrasos.'],
+    a: ['Marque como paga normalmente (botão <strong>Paguei</strong> ou ✓).', 'Em <strong>Quanto saiu da conta?</strong>, digite o valor que você pagou de verdade, já com os juros.', 'O app mostra quanto foi de juros e guarda isso. Em <strong>Análises → Juros e multas</strong> você vê quanto perdeu com atrasos.'],
     cta: 'Abrir Análises', go: { page: 'reports' } },
   { cat: 'dia', q: 'Como leio o cupom fiscal do mercado?', keys: 'cupom nota fiscal qr code nfce scanner camera mercado ler foto pdf chave',
-    a: ['Clique em <strong>Ler cupom</strong> na tela inicial (ou em Contas & Gastos).', 'Aponte a câmera para o QR Code. Sem câmera? Use <strong>Foto / PDF da Nota</strong> ou cole a chave de 44 números no campo de baixo.', 'Confira o valor e clique em <strong>Aceitar e Criar Lançamento</strong>.'],
+    a: ['Clique em <strong>Ler cupom</strong> na tela inicial (ou em Contas & Gastos).', 'Aponte a câmera para o QR Code. Sem câmera? Use <strong>Enviar foto ou PDF</strong> ou, em <strong>Digitar o código</strong>, cole a chave de 44 números.', 'Confira o valor e clique em <strong>Salvar gasto</strong>.'],
     cta: 'Ler um cupom', go: { scanner: true } },
   { cat: 'dia', q: 'Recebi uma devolução (estorno) de uma compra. E agora?', keys: 'estorno devolucao devolvi reembolso cancelei compra dinheiro voltou',
     a: ['O app ainda não tem um botão de estorno.', 'Se a compra foi devolvida inteira, apague o lançamento (ou a parcela) dela.', 'Se voltou só uma parte, edite o lançamento e coloque o valor que ficou.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'dia', q: 'Como vejo outro mês?', keys: 'mes anterior passado proximo outro mes ver historico voltar',
-    a: ['Use as setas <strong>‹ ›</strong> ao lado do nome do mês, no alto da tela.', 'Funciona em Visão do Mês, Contas & Gastos, Limites de Gasto e Análises.', 'Bancos & Cartões acompanha o mês escolhido nas outras telas.'],
+    a: ['Use as setas <strong>‹ ›</strong> ao lado do nome do mês, no alto da tela.', 'Funciona em Início, Contas & Gastos, Limites de Gasto e Análises.', 'Bancos & Cartões acompanha o mês escolhido nas outras telas.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
   { cat: 'dia', q: 'Apareceu um aviso de lançamento repetido. O que faço?', keys: 'duplicado repetido dobrado duas vezes igual mesclar',
-    a: ['Na tela inicial, clique no aviso <strong>…parece repetido · revisar</strong>.', 'Para cada par, escolha <strong>Mesclar em 1 Lançamento</strong> (era o mesmo gasto) ou <strong>Manter Ambos</strong> (foram dois gastos de verdade).', 'Salários de pessoas diferentes não são tratados como repetidos.'],
+    a: ['Na tela inicial, clique no aviso <strong>…parece repetido · conferir</strong>.', 'Para cada par, escolha <strong>É o mesmo: juntar em um</strong> ou <strong>São dois gastos</strong>.', 'Salários de pessoas diferentes não são tratados como repetidos.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
 
   // ── Contas de todo mês e parcelas ──
   { cat: 'fixas', q: 'Como cadastro uma conta que vem todo mês (luz, aluguel)?', keys: 'fixa recorrente mensal aluguel luz agua internet escola cadastrar',
-    a: ['Abra <strong>Contas & Gastos</strong>, aba <strong>Gastos e contas</strong>, e clique em <strong>+ Conta fixa</strong>.', 'Coloque o nome, o valor, o dia que vence e de qual conta sai.', 'Ela aparece todo mês sozinha. Marque ⭐ <strong>prioritário</strong> nas contas que não podem atrasar.'],
+    a: ['Abra <strong>Contas & Gastos</strong>, aba <strong>Gastos e contas</strong>, e clique em <strong>+ Conta de todo mês</strong>.', 'Coloque o nome, o valor, o dia que vence e de qual conta sai.', 'Ela aparece todo mês sozinha. Marque a ⭐ nas contas que não podem atrasar.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'fixas', q: 'Como cadastro meu salário (ou outra renda de todo mês)?', keys: 'salario renda fixa receita pensao aposentadoria beneficio entrada mensal',
-    a: ['Abra <strong>Contas & Gastos</strong> e mude para a aba <strong>Dinheiro que entra</strong>.', 'Clique em <strong>+ Conta fixa</strong> (a janela vira <strong>Nova Receita Fixa</strong>).', 'Coloque o valor, o dia que cai e em qual conta. Quando cair, marque o ✓ de recebido.'],
+    a: ['Abra <strong>Contas & Gastos</strong> e mude para a aba <strong>Dinheiro que entra</strong>.', 'Clique em <strong>+ Renda de todo mês</strong>.', 'Coloque o valor, o dia que cai e em qual conta. Quando cair, marque o ✓ de recebido.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'fixas', q: 'A conta veio com valor diferente este mês. Como ajusto?', keys: 'valor diferente mudou conta de luz variavel este mes ajustar',
-    a: ['Em <strong>Contas & Gastos</strong>, clique no ✏️ da conta.', 'Escolha <strong>Apenas este mês</strong> e digite o <strong>Valor deste Mês</strong>.', 'Clique em <strong>Salvar este Mês</strong>. Os outros meses continuam como estavam.'],
+    a: ['Em <strong>Contas & Gastos</strong>, clique no ✏️ da conta.', 'Escolha <strong>Só este mês</strong> e digite o <strong>Valor deste mês</strong>.', 'Clique em <strong>Salvar este mês</strong>. Os outros meses continuam como estavam.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
-  { cat: 'fixas', q: 'Comprei parcelado. Como lanço as parcelas?', keys: 'parcelado parcela parcelas prestacao carne vezes 10x 12x crediario financiamento',
-    a: ['Clique em <strong>+ Novo Lançamento</strong> e digite o <strong>valor total</strong> da compra.', 'Em <strong>Parcelas</strong>, escolha quantas vezes (2x a 24x). O app mostra quanto fica cada parcela e de qual mês a qual mês.', 'Salve. Cada parcela cai no seu mês (e na fatura certa, se for no cartão) e aparece em Contas & Gastos com "1/3", "2/3"…'],
-    cta: 'Lançar uma compra', go: { quick: 'expense' } },
+  { cat: 'fixas', q: 'Comprei parcelado. Como anoto as parcelas?', keys: 'parcelado parcela parcelas prestacao carne vezes 10x 12x crediario financiamento',
+    a: ['Clique em <strong>Anotar</strong> e digite o <strong>valor total</strong> da compra.', 'Em <strong>Parcelas</strong>, escolha quantas vezes (2x a 24x). O app mostra quanto fica cada parcela e de qual mês a qual mês.', 'Salve. Cada parcela cai no seu mês (e na fatura certa, se for no cartão) e aparece em Contas & Gastos com "1/3", "2/3"…'],
+    cta: 'Anotar uma compra', go: { quick: 'expense' } },
   { cat: 'fixas', q: 'Não vou conseguir pagar uma parcela este mês. Dá para adiar?', keys: 'adiar postergar pular parcela nao consigo pagar empurrar proximo mes',
-    a: ['Em <strong>Contas & Gastos</strong>, clique no 🗑 da parcela e escolha <strong>Excluir apenas neste mês</strong>.', 'Na janela seguinte, escolha <strong>Postergar Parcela</strong>: ela e as próximas vão um mês para frente.', 'Antes, combine com a loja ou o banco: atrasar sem combinar costuma gerar juros e multa.'],
+    a: ['Em <strong>Contas & Gastos</strong>, clique no 🗑 da parcela e escolha <strong>Só este mês</strong>.', 'Na janela seguinte, escolha <strong>Deixar para o mês que vem</strong>: ela e as próximas vão um mês para frente.', 'Antes, combine com a loja ou o banco: atrasar sem combinar costuma gerar juros e multa.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
 
   // ── Cartão de crédito ──
@@ -74,30 +74,30 @@ const HELP_FAQ = [
     a: ['Cadastre o cartão em <strong>Bancos & Cartões</strong> com o limite, o dia que a fatura <strong>fecha</strong> e o dia que <strong>vence</strong>.', 'Cada compra lançada no cartão (à vista ou parcelada) cai sozinha na fatura certa. Para ver as compras, clique em <strong>Ver fatura e compras</strong>.', 'A fatura aparece na tela inicial, em <strong>Para fazer agora</strong>, perto do vencimento, e em <strong>Contas & Gastos → Faturas dos cartões</strong>.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { cat: 'cartao', q: 'Como pago a fatura do cartão?', keys: 'pagar fatura quitar cartao pagamento conta pagadora',
-    a: ['Na tela inicial, clique em <strong>Pagar</strong> ao lado da fatura (ou abra <strong>Contas & Gastos → Faturas dos cartões</strong>).', 'Clique em <strong>💳 Pagar Fatura</strong>, escolha de qual conta saiu o dinheiro e a data. Se teve juros ou desconto, coloque nos campos próprios.', 'Clique em <strong>Confirmar Quitação da Fatura</strong>. Pagou errado? Use <strong>↩️ Desfazer Pagamento</strong>.'],
+    a: ['Na tela inicial, clique em <strong>Pagar fatura</strong> (ou abra <strong>Contas & Gastos → Faturas dos cartões</strong>).', 'Escolha de qual conta saiu o dinheiro e o dia. Se teve juros ou desconto, abra <strong>Mais opções</strong>.', 'Clique em <strong>Já paguei a fatura</strong>. Pagou errado? Use <strong>Desfazer pagamento</strong>.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'cartao', q: 'Não consigo pagar a fatura inteira. O que faço?', keys: 'fatura inteira minimo rotativo parcial nao consigo pagar acordo parcelar fatura',
-    a: ['Evite pagar só o mínimo: o resto vai para o <strong>rotativo</strong>, que tem juros entre os mais altos que existem.', 'Ligue para o banco e peça para <strong>parcelar a fatura</strong>. Compare a taxa com um empréstimo pessoal.', 'Fechou acordo? Em <strong>Faturas dos cartões</strong>, clique em <strong>🤝 Acordo</strong> e coloque a entrada, as parcelas e a taxa.'],
+    a: ['Evite pagar só o mínimo: o resto vai para o <strong>rotativo</strong>, que tem juros entre os mais altos que existem.', 'Ligue para o banco e peça para <strong>parcelar a fatura</strong>. Compare a taxa com um empréstimo pessoal.', 'Fechou acordo? Em <strong>Faturas dos cartões</strong>, clique em <strong>🤝 Parcelar</strong> e coloque a entrada, as parcelas e a taxa.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
   { cat: 'cartao', q: 'Quero adiantar parcelas do cartão. Como registro?', keys: 'antecipar adiantar parcelas desconto quitar antes',
-    a: ['Em <strong>Faturas dos cartões</strong>, clique em <strong>⚡ Antecipar</strong>.', 'Escolha a compra parcelada, quantas parcelas e o desconto que o banco deu.', 'Clique em <strong>Confirmar Antecipação</strong>: as parcelas entram na fatura atual com o desconto.'],
+    a: ['Em <strong>Faturas dos cartões</strong>, clique em <strong>⚡ Adiantar parcelas</strong>.', 'Escolha a compra parcelada, quantas parcelas e o desconto que o banco deu.', 'Confirme: as parcelas entram na fatura atual com o desconto.'],
     cta: 'Abrir Contas & Gastos', go: { page: 'recurring' } },
 
   // ── Bancos, saldo e extrato ──
   { cat: 'bancos', q: 'O saldo no app não bate com o do banco. Como acerto?', keys: 'saldo errado nao bate diferente acertar corrigir saldo banco',
-    a: ['Primeiro, veja no <strong>Ver extrato</strong> da conta se faltou lançar algo (é o mais comum).', 'Para acertar direto: <strong>Ver extrato → ⚙️ Editar → Saldo hoje</strong>, coloque o saldo do banco e clique em <strong>Salvar</strong>.', 'Dica: anotar os gastos no mesmo dia evita a diferença.'],
+    a: ['Primeiro, veja no <strong>Ver extrato</strong> da conta se faltou anotar algo (é o mais comum).', 'Para acertar direto: <strong>Ver extrato → ⚙️ Editar → Saldo hoje</strong>, coloque o saldo do banco e clique em <strong>Salvar</strong>.', 'Dica: anotar os gastos no mesmo dia evita a diferença.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { cat: 'bancos', q: 'Dá para trazer o extrato do banco em vez de digitar?', keys: 'importar extrato ofx csv arquivo banco internet banking conciliar',
-    a: ['No site ou app do banco, baixe o extrato em arquivo <strong>OFX</strong> ou <strong>CSV</strong>.', 'Em <strong>Bancos & Cartões</strong>, clique em <strong>📥 Importar extrato</strong>, escolha a conta e o arquivo.', 'Confira a lista: o que já estava lançado aparece para <strong>Conciliar</strong>; o resto vira lançamento novo. Clique em <strong>Confirmar</strong>.'],
+    a: ['No site ou app do banco, baixe o extrato em arquivo <strong>OFX</strong> ou <strong>CSV</strong>.', 'Em <strong>Bancos & Cartões</strong>, clique em <strong>📥 Importar extrato</strong>, escolha a conta e o arquivo.', 'Confira a lista: o que já estava anotado aparece marcado; o resto é novo. Clique em <strong>Trazer lançamentos</strong>.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { cat: 'bancos', q: 'Passei dinheiro de uma conta para outra. Como anoto?', keys: 'transferencia transferir pix entre contas poupanca mover',
     a: ['Em <strong>Bancos & Cartões</strong>, clique em <strong>Passar entre contas</strong>.', 'Escolha de onde saiu, para onde foi e o valor.', 'Assim o dinheiro não é contado como gasto nem como entrada.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { cat: 'bancos', q: 'Como uso o vale-alimentação ou vale-refeição no app?', keys: 'vale alimentacao refeicao va vr beneficio recarga flash caju',
-    a: ['Em <strong>Bancos & Cartões</strong>, clique em <strong>+ Adicionar banco ou cartão</strong> e escolha o tipo <strong>Cartão Benefício</strong>.', 'Lance os gastos do mercado nesse cartão, como em qualquer conta.', 'Atenção: a recarga do mês <strong>não entra sozinha</strong>. No dia da recarga, lance uma entrada nele ou atualize o saldo em ⚙️ Editar.'],
+    a: ['Em <strong>Bancos & Cartões</strong>, clique em <strong>+ Adicionar banco ou cartão</strong> e escolha o tipo <strong>Cartão Benefício</strong>.', 'Anote os gastos do mercado nesse cartão, como em qualquer conta.', 'Atenção: a recarga do mês <strong>não entra sozinha</strong>. No dia da recarga, anote uma entrada nele ou atualize o saldo em ⚙️ Editar.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
   { cat: 'bancos', q: 'Guardo dinheiro em casa (em espécie). Como controlo?', keys: 'dinheiro vivo especie carteira em casa cofre caixa',
-    a: ['Crie uma conta do tipo <strong>Carteira</strong> em Bancos & Cartões, com quanto tem hoje.', 'Lance os gastos pagos em dinheiro nessa conta.', 'Sacou no banco? Use <strong>Passar entre contas</strong> do banco para a carteira.'],
+    a: ['Crie uma conta do tipo <strong>Carteira</strong> em Bancos & Cartões, com quanto tem hoje.', 'Anote os gastos pagos em dinheiro nessa conta.', 'Sacou no banco? Use <strong>Passar entre contas</strong> do banco para a carteira.'],
     cta: 'Abrir Bancos & Cartões', go: { page: 'accounts' } },
 
   // ── Quando o dinheiro aperta (ou sobra) ──
@@ -108,7 +108,7 @@ const HELP_FAQ = [
     a: ['É o dinheiro que deve sobrar até o fim do mês <strong>depois de pagar as contas já cadastradas</strong>.', 'O valor "por dia" divide essa sobra pelos dias que faltam. Tranquilo, Atenção e Apertado mostram como está.', 'Quanto mais contas e gastos você anota, mais certo fica esse número.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
   { cat: 'aperto', q: 'Entrou um dinheiro extra (13º, bico, restituição). O que faço?', keys: 'extra 13 decimo terceiro bico restituicao bonus ferias premio sobrou',
-    a: ['Lance como entrada (<strong>Recebi</strong>), para o app saber que ele existe.', 'Se tem dívida com juros (cartão, cheque especial), pagar ela costuma ser o melhor uso.', 'Sem dívidas? Guarde uma parte num cofrinho, começando pela <strong>reserva para emergências</strong>.'],
+    a: ['Anote como entrada (<strong>Recebi</strong>), para o app saber que ele existe.', 'Se tem dívida com juros (cartão, cheque especial), pagar ela costuma ser o melhor uso.', 'Sem dívidas? Guarde uma parte num cofrinho, começando pela <strong>reserva para emergências</strong>.'],
     cta: 'Abrir Cofrinhos & Sonhos', go: { page: 'goals' } },
   { cat: 'aperto', q: 'Como coloco um limite para não gastar demais?', keys: 'limite orcamento teto gastar demais controlar categoria estourou',
     a: ['Abra <strong>Limites de Gasto</strong> e clique em <strong>+ Criar limite</strong>.', 'Escolha o tipo de gasto (por exemplo, Lazer) e quanto pode gastar no mês.', 'O cartão do limite fica amarelo em 80% e vermelho quando passa.'],
@@ -117,13 +117,13 @@ const HELP_FAQ = [
     a: ['Abra <strong>Cofrinhos & Sonhos</strong> e crie um cofrinho com quanto quer juntar e até quando.', 'O app diz quanto guardar por mês para chegar lá.', 'Cada vez que separar dinheiro, clique em <strong>+ Guardar dinheiro</strong>.'],
     cta: 'Abrir Cofrinhos & Sonhos', go: { page: 'goals' } },
   { cat: 'aperto', q: 'Como dividir as despesas da casa de forma justa?', keys: 'dividir casal quem paga justo metade proporcional renda acerto',
-    a: ['Abra <strong>Análises</strong> e, em <strong>Mais</strong>, a aba <strong>Quem paga o quê</strong>.', 'Escolha <strong>Proporcional à Renda</strong> (quem ganha mais paga mais) ou <strong>meio a meio</strong>.', 'O app mostra quem precisa repassar quanto para quem. Ele só calcula, não move dinheiro.'],
+    a: ['Abra <strong>Análises</strong> e, em <strong>Mais</strong>, a aba <strong>Quem paga o quê</strong>.', 'Escolha <strong>Quem ganha mais paga mais</strong> ou <strong>Partes iguais</strong>.', 'O app mostra quem precisa repassar quanto para quem. Ele só calcula, não move dinheiro.'],
     cta: 'Abrir Análises', go: { page: 'reports' } },
 
   // ── Família, celular e segurança ──
   { cat: 'familia', q: 'Como coloco outra pessoa da família no app?', keys: 'adicionar pessoa membro esposa marido filho usuario familia convidar',
-    a: ['Quem é <strong>responsável pela família</strong> abre <strong>Configurações → Meu perfil</strong> e clica em <strong>+ Adicionar pessoa da família</strong>.', 'Crie o nome de usuário e a senha da pessoa. Depois, no ✏️ ao lado dela, escolha o papel (filhos veem menos coisas).', 'Peça para a pessoa entrar e cadastrar a <strong>pergunta para recuperar a senha</strong> em Meu perfil.'],
-    cta: 'Abrir Meu perfil', go: { settings: 'profile' } },
+    a: ['Quem é <strong>responsável pela família</strong> abre <strong>Configurações → Família e celular</strong> e clica em <strong>+ Adicionar pessoa da família</strong>.', 'Escolha quem é (filhos veem menos coisas) e crie o nome para entrar e a senha.', 'Peça para a pessoa entrar e cadastrar a <strong>pergunta para recuperar a senha</strong> em Meu perfil.'],
+    cta: 'Abrir Família e celular', go: { settings: 'family' } },
   { cat: 'familia', q: 'Como vejo só os gastos de uma pessoa?', keys: 'filtrar pessoa membro so meus gastos esposa filho familia toda',
     a: ['Na tela inicial, toque no nome da pessoa nos botões do topo.', 'Aparece o aviso "Mostrando só os lançamentos de…".', 'Para voltar, toque em <strong>Família toda</strong>.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
@@ -140,7 +140,7 @@ const HELP_FAQ = [
     a: ['Sim, dentro do app: a tela inicial mostra em <strong>Para fazer agora</strong> o que está atrasado ou vence nos próximos 7 dias.', 'Em Contas & Gastos, aparece <strong>Vence em N dias</strong>. Quantos dias antes avisar você escolhe em Meu perfil.', 'O app <strong>não manda notificação</strong> no celular: abra o app pelo menos uma vez por semana.'],
     cta: 'Ver a tela inicial', go: { page: 'dashboard' } },
   { cat: 'familia', q: 'Alguém apagou um lançamento. Dá para saber quem?', keys: 'quem apagou mudou alterou historico auditoria sumiu',
-    a: ['Abra <strong>Configurações → Quem mudou o quê</strong>.', 'Lá aparece tudo o que foi criado, alterado ou apagado, com quem fez e quando.', 'Use o filtro do alto para ver só lançamentos, bancos ou contas fixas.'],
+    a: ['Abra <strong>Configurações → Quem mudou o quê</strong>.', 'Lá aparece tudo o que foi criado, alterado ou apagado, com quem fez e quando.', 'Use o filtro do alto para ver só lançamentos, bancos ou contas de todo mês.'],
     cta: 'Abrir o histórico', go: { settings: 'audit' } },
   { cat: 'familia', q: 'Como guardo uma cópia dos meus dados?', keys: 'seguranca copia backup excel planilha perder dados exportar guardar',
     a: ['Em <strong>Configurações → Cópias e planilhas</strong>, baixe a <strong>Planilha para o Excel</strong> do mês ou do ano.', 'Em <strong>Seus dados e privacidade</strong>, o botão <strong>Baixar meus dados</strong> gera um arquivo com tudo o que é seu.', 'Guarde os arquivos num pendrive ou no seu e-mail. Para levar o app inteiro para outro computador, fale com o administrador do app.'],
@@ -199,7 +199,6 @@ async function renderManual() {
         <h2 class="page-title">Ajuda</h2>
         <p class="page-subtitle">Respostas curtas para o que você quer fazer no app.</p>
       </div>
-      <button type="button" class="btn btn-secondary" id="help-open-full">📖 Manual completo</button>
     </div>
 
     <div class="hs-search">
@@ -241,7 +240,7 @@ async function renderManual() {
     <p class="hs-foot">Não achou o que procurava? O <button type="button" class="hs-link" id="help-foot-full">manual completo</button> explica cada tela em detalhes.</p>
   `;
 
-  page.querySelectorAll('#help-open-full, #help-none-full, #help-foot-full').forEach(btn => {
+  page.querySelectorAll('#help-none-full, #help-foot-full').forEach(btn => {
     btn.onclick = () => renderManualFull();
   });
   page.querySelectorAll('[data-help-step]').forEach(btn => {

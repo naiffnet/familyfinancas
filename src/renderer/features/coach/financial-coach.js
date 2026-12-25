@@ -1,10 +1,8 @@
 /**
  * src/renderer/features/coach/financial-coach.js
- * Motor Didático de Saúde e Orientação Financeira para Público Leigo.
- * Traduz números contábeis em respostas práticas:
- * 1) Vai sobrar ou faltar no fim do mês?
- * 2) Quanto posso gastar hoje sem me enrolar? (Livre por Dia)
- * 3) Como está o peso do cartão e das contas fixas na renda?
+ * Transforma os números do mês em respostas para quem só sabe a matemática básica:
+ * analyze(): vai sobrar ou faltar, quanto dá para gastar por dia e como está o mês.
+ * suggest(): um próximo passo, com o motivo. Só sugere: nada é pago nem alterado sozinho.
  *
  * Não usa os globais do core (fmt etc.): os testes o carregam por require no Node.
  */
@@ -115,8 +113,8 @@ const FinancialCoach = (() => {
         badge: '👋 Bem-vindo',
         icon: '🌱',
         color: '#3b82f6',
-        headline: 'Vamos organizar a vida financeira da família sem complicação!',
-        advice: 'Comece cadastrando seu banco ou cartão principal e sua renda mensal. Em menos de 2 minutos você saberá exatamente quanto pode gastar por dia.',
+        headline: 'Vamos organizar o dinheiro da família sem complicação!',
+        advice: 'Cadastre seu banco ou cartão e quanto você recebe. O app mostra quanto dá para gastar por dia.',
       };
     } else if (projectedEndBalance < 0) {
       const deficit = Math.abs(projectedEndBalance);
@@ -129,7 +127,7 @@ const FinancialCoach = (() => {
         icon: '🚨',
         color: '#ef4444',
         headline: `Vai faltar ${formatBRL(deficit)} para fechar todas as contas deste mês.`,
-        advice: `${illusionWarn}os gastos superam as entradas previstas. Priorize moradia, luz, água e alimentação, e evite novas compras parceladas agora.`,
+        advice: `${illusionWarn || 'Neste mês '}vai sair mais dinheiro do que entrar. Pague primeiro casa, luz, água e comida, e evite novas compras parceladas agora.`,
       };
     } else if (overdueCount > 0) {
       health = {
@@ -137,44 +135,44 @@ const FinancialCoach = (() => {
         badge: '🟡 Conta em Atraso',
         icon: '⚠️',
         color: '#f59e0b',
-        headline: `Você tem ${overdueCount} conta${overdueCount > 1 ? 's' : ''} de meses anteriores em aberto (${formatBRL(overdueTotal)}).`,
-        advice: `No mês atual a previsão é sobrar ${formatBRL(projectedEndBalance)}, mas quitar os atrasados evita multas e juros altos.`,
+        headline: `Você tem ${overdueCount} conta${overdueCount > 1 ? 's' : ''} de meses anteriores para pagar (${formatBRL(overdueTotal)}).`,
+        advice: `Neste mês devem sobrar ${formatBRL(projectedEndBalance)}. Pagar primeiro o que está atrasado evita mais juros.`,
       };
     } else if (commitmentPct > 85 || cardIncomeSharePct > 40) {
       const reason = cardIncomeSharePct > 40
-        ? `Suas faturas de cartão já consomem ${cardIncomeSharePct}% da renda do mês (o ideal é até 30%).`
-        : `${commitmentPct}% do que entra no mês já está comprometido com contas e gastos.`;
+        ? `De cada R$ 100 que entram, R$ ${cardIncomeSharePct} vão para as faturas do cartão.`
+        : `De cada R$ 100 que entram, R$ ${commitmentPct} já têm destino.`;
       health = {
         level: 'warning',
         badge: '🟡 Ritmo Apertado',
         icon: '⚡',
         color: '#f59e0b',
         headline: daysCtx.daysRemaining > 0
-          ? `Sobra prevista curta: ${formatBRL(projectedEndBalance)} (${formatBRL(safePerDay)}/dia livre).`
-          : `Mês fechando no limite com sobra de ${formatBRL(projectedEndBalance)}.`,
-        advice: `${reason} Segure gastos por impulso nesta semana para fechar no azul com folga.`,
+          ? `Deve sobrar pouco: ${formatBRL(projectedEndBalance)}, ou ${formatBRL(safePerDay)} por dia.`
+          : `O mês fechou com pouca sobra: ${formatBRL(projectedEndBalance)}.`,
+        advice: `${reason} Espere um pouco antes de fazer compras que podem ficar para depois.`,
       };
     } else if (expectedIncome === 0 && totalCommittedExpense === 0) {
       health = {
         level: 'onboarding',
-        badge: '📅 Mês sem Lançamentos',
+        badge: '📅 Nada lançado no mês',
         icon: '📝',
         color: '#3b82f6',
         headline: 'Ainda não há entradas ou gastos registrados neste mês.',
-        advice: 'Use os botões "+ Registrar Gasto" ou "+ Registrar Entrada" para começar a acompanhar seu mês.',
+        advice: 'Use os botões "Gastei" e "Recebi" para começar.',
       };
     } else {
       health = {
         level: 'safe',
-        badge: '🟢 Saúde no Azul',
+        badge: '🟢 Tranquilo',
         icon: '✨',
         color: '#10b981',
         headline: daysCtx.daysRemaining > 0
-          ? `Ótimo ritmo! Pagando todas as contas, ainda sobram ${formatBRL(projectedEndBalance)} (${formatBRL(safePerDay)}/dia livre).`
-          : `Parabéns! Mês fechado no azul com sobra de ${formatBRL(projectedEndBalance)}.`,
+          ? `Pagando todas as contas, ainda sobram ${formatBRL(projectedEndBalance)}, ou ${formatBRL(safePerDay)} por dia.`
+          : `Parabéns! O mês fechou com sobra de ${formatBRL(projectedEndBalance)}.`,
         advice: commitmentPct <= 70
-          ? `Apenas ${commitmentPct}% da renda está comprometida. Que tal separar uma parte dessa sobra em um Cofrinho para realizar um sonho da família?`
-          : `Suas contas estão em dia (${commitmentPct}% da renda comprometida). Mantenha esse ritmo tranquilo até o fim do mês!`,
+          ? `De cada R$ 100 que entram, só R$ ${commitmentPct} já têm destino. Que tal guardar uma parte em um cofrinho?`
+          : `Suas contas cabem no que entra: de cada R$ 100, R$ ${commitmentPct} já têm destino.`,
       };
     }
 
@@ -226,7 +224,69 @@ const FinancialCoach = (() => {
     };
   }
 
-  return { analyze };
+  /**
+   * Próximo passo do mês atual, o mais urgente primeiro, ou null. `coach` vem de analyze().
+   * Devolve { icon, text, button } e um destino: page ou category (gastos do tipo).
+   * Atrasos de outros meses já têm aviso próprio no Início; aqui só impedem sugerir guardar ou combinar.
+   */
+  function suggest({ coach, budgets = [], topCategory = null, late = { count: 0, total: 0 }, isChild = false, canOpen = () => true }) {
+    if (!coach.isCurrentMonth || !coach.hasAnyActivity) return null;
+    const go = (page, step) => (canOpen(page) ? { ...step, page } : { ...step, button: null });
+
+    if (late.count > 0) {
+      return go('recurring', {
+        icon: '⏰', button: 'Ver contas',
+        text: `${late.count === 1 ? 'Há 1 conta deste mês atrasada' : `Há ${late.count} contas deste mês atrasadas`}, somando ${formatBRL(late.total)}. `
+          + (isChild ? 'Avise quem cuida das contas da casa.' : 'Pagar primeiro o que está atrasado evita mais juros.'),
+      });
+    }
+
+    const limits = budgets.filter(b => Number(b.amount) > 0)
+      .map(b => ({ name: b.category_name, left: round2(Number(b.amount) - (Number(b.spent) || 0)), used: (Number(b.spent) || 0) / Number(b.amount) }));
+    const over = limits.filter(l => l.left < 0).sort((a, b) => a.left - b.left)[0];
+    if (over) {
+      return {
+        icon: '🚩', category: over.name, button: 'Ver esses gastos',
+        text: `Você passou ${formatBRL(-over.left)} do limite de ${over.name}. `
+          + (isChild ? 'Veja o que pesou e converse em casa sobre o que mudar.' : 'Veja o que pesou e o que pode esperar até o mês que vem.'),
+      };
+    }
+
+    if (coach.projectedEndBalance < 0 && !isChild) {
+      const shortage = `Faltam ${formatBRL(-coach.projectedEndBalance)} para fechar o mês.`;
+      return topCategory
+        ? { icon: '✂️', category: topCategory.name, button: 'Ver esses gastos', text: `${shortage} O maior gasto é ${topCategory.name}, com ${formatBRL(topCategory.amount)}. Comece vendo o que dá para diminuir ou adiar.` }
+        : go('recurring', { icon: '✂️', button: 'Ver contas', text: `${shortage} Veja o que dá para diminuir ou adiar.` });
+    }
+
+    const near = limits.filter(l => l.used >= 0.8).sort((a, b) => b.used - a.used)[0];
+    if (near) {
+      const days = coach.daysRemaining === 1 ? 'Hoje é o último dia do mês.' : `O mês ainda tem ${coach.daysRemaining} dias.`;
+      return { icon: '⚠️', category: near.name, button: 'Ver esses gastos', text: `Restam só ${formatBRL(near.left)} do limite de ${near.name}. ${days}` };
+    }
+
+    if (isChild) {
+      return coach.projectedEndBalance > 0
+        ? go('goals', { icon: '🐷', button: 'Ver cofrinhos', text: 'Quer comprar algo? Guarde um pouco por mês em um cofrinho.' })
+        : null;
+    }
+    if (coach.overdueCount > 0) return null;
+
+    if (coach.expectedIncome > 0 && coach.commitmentPct > 85) {
+      return go('recurring', { icon: '🐢', button: 'Ver contas', text: `De cada R$ 100 que entram, R$ ${coach.commitmentPct} já têm destino. Se puder, espere para fazer compras grandes.` });
+    }
+
+    if (!limits.length && topCategory && canOpen('budget')) {
+      return { icon: '🎯', page: 'budget', button: 'Combinar um limite', text: `${topCategory.name} é o maior gasto do mês: ${formatBRL(topCategory.amount)}. Com um limite combinado, o app avisa antes de passar.` };
+    }
+
+    if (coach.projectedEndBalance > 0) {
+      return go('goals', { icon: '🐷', button: 'Ver cofrinhos', text: `Pelas contas de hoje, devem sobrar ${formatBRL(coach.projectedEndBalance)}. Se quiser, guarde uma parte em um cofrinho.` });
+    }
+    return null;
+  }
+
+  return { analyze, suggest };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {

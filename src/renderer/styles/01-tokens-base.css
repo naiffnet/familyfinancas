@@ -7,6 +7,7 @@
 /* ── Variables ────────────────────────── */
 /* ── Theme 1: Escuro Esmeralda (Padrão) ── */
 :root, [data-theme="dark-emerald"] {
+  color-scheme: dark;
   --bg-base:       #070b12;
   --bg-surface:    #101726;
   --bg-raised:     #172033;
@@ -30,11 +31,18 @@
 
   --text-primary:  #f8fafc;
   --text-secondary:#cbd5e1;
-  --text-muted:    #64748b;
+  --text-muted:    #94a3b8;
 
   --sidebar-w:     252px;
   --titlebar-h:    38px;
   --radius:        18px;
+  --radius-xs:     6px;
+  --radius-md:     16px;
+  --bg-card:       var(--bg-surface);
+  --bg-surface2:   var(--bg-raised);
+  --text:          var(--text-primary);
+  --primary:       var(--accent);
+  --shadow-glow:   0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   --radius-sm:     11px;
   --radius-lg:     24px;
 
@@ -47,6 +55,7 @@
 
 /* ── Theme 2: Tema Claro Clean (Estilo Nubank / Apple) ── */
 [data-theme="light"], [data-theme="high-contrast-light"] {
+  color-scheme: light;
   --bg-base:       #f1f5f9;
   --bg-surface:    #ffffff;
   --bg-raised:     #f8fafc;
@@ -70,7 +79,7 @@
 
   --text-primary:  #0f172a;
   --text-secondary:#334155;
-  --text-muted:    #64748b;
+  --text-muted:    #55647a;
 
   --shadow:        0 8px 24px rgba(15, 23, 42, 0.05);
   --shadow-lg:     0 16px 40px rgba(15, 23, 42, 0.09);
@@ -151,9 +160,10 @@ html, body {
 /* ════════════════════════════════════════
    FORMS
 ═════════════════════════════════════════ */
-.auth-form { display: flex; flex-direction: column; gap: 16px; }
+.auth-hint { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.auth-form, #recovery-step-1, #recovery-step-2 { display: flex; flex-direction: column; gap: 16px; }
 .form-group { display: flex; flex-direction: column; gap: 6px; }
-.form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 
 input, select, textarea {
   background: var(--bg-raised);
@@ -178,7 +188,7 @@ select option { background: var(--bg-raised); }
 .input-icon-wrap input { padding-right: 44px; }
 .input-icon-btn {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.5;
+  background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.85;
   transition: opacity var(--transition);
 }
 .input-icon-btn:hover { opacity: 1; }
@@ -240,6 +250,17 @@ select option { background: var(--bg-raised); }
 .titlebar-btn-close:hover { background: var(--danger); color: white; }
 
 /* Ocultar toda a titlebar de janela falsa quando aberto no navegador Web Desktop */
+/* Menus que o perfil não pode abrir (applyNavigationPermissions) */
+body.deny-families [data-page="families"],
+body.deny-dashboard [data-page="dashboard"],
+body.deny-recurring [data-page="recurring"],
+body.deny-accounts [data-page="accounts"],
+body.deny-budget [data-page="budget"],
+body.deny-goals [data-page="goals"],
+body.deny-reports [data-page="reports"] {
+  display: none !important;
+}
+
 body.is-web-env:not(.is-mobile-env) .titlebar {
   display: none !important;
 }
@@ -250,10 +271,7 @@ body.is-web-env:not(.is-mobile-env) .app > .main-content {
 
 /* Modo Privacidade (Olho mágico igual Nubank/Inter) */
 body.privacy-blur .money-num,
-body.privacy-blur .kpi-value,
-body.privacy-blur .hero-balance-value,
-body.privacy-blur .lean-tx-amount,
-body.privacy-blur .lean-acc-val {
+body.privacy-blur .kpi-value {
   filter: blur(8px);
   user-select: none;
   transition: filter 0.2s ease;
@@ -261,10 +279,7 @@ body.privacy-blur .lean-acc-val {
 
 /* Números financeiros com alinhamento tabular */
 .money-num,
-.kpi-value,
-.hero-balance-value,
-.lean-tx-amount,
-.lean-acc-val {
+.kpi-value {
   font-variant-numeric: tabular-nums;
 }
 
@@ -345,7 +360,7 @@ body.impersonation-active .main-content {
   color: var(--text-primary);
 }
 .sidebar-brand-tag {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   letter-spacing: 0.02em;
@@ -378,7 +393,7 @@ body.impersonation-active .main-content {
 }
 
 .sidebar-section-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--text-muted);
   letter-spacing: 0.08em;
@@ -403,7 +418,7 @@ body.impersonation-active .main-content {
 }
 .sidebar-user-info { flex: 1; min-width: 0; }
 .sidebar-user-name { display: block; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-user-role { font-size: 11px; color: var(--text-muted); }
+.sidebar-user-role { font-size: 12px; color: var(--text-muted); }
 .sidebar-logout {
   background: none; border: none; cursor: pointer;
   color: var(--text-muted); font-size: 16px;
@@ -461,7 +476,8 @@ body.impersonation-active .main-content {
 .page.active { display: block; }
 
 /* ── Page Header ─────────────────────── */
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px; }
+.page-header > div:first-child { flex: 1 1 320px; min-width: 0; }
 .page-title { font-size: 22px; font-weight: 800; }
 .page-subtitle { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
 
@@ -473,8 +489,8 @@ body.impersonation-active .main-content {
 }
 .period-selector button {
   background: none; border: none; color: var(--text-muted);
-  cursor: pointer; padding: 4px 8px; border-radius: 6px;
-  font-size: 16px; transition: all var(--transition);
+  cursor: pointer; min-width: 36px; min-height: 36px; border-radius: 6px;
+  font-size: 20px; transition: all var(--transition);
 }
 .period-selector button:hover { color: var(--text-primary); background: var(--bg-hover); }
 .period-label { font-size: 13px; font-weight: 600; min-width: 100px; text-align: center; }

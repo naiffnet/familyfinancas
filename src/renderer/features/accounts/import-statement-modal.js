@@ -1,26 +1,26 @@
 /**
  * src/renderer/features/accounts/import-statement-modal.js
- * Importação de extrato (OFX/CSV): lê o arquivo, sugere conciliações, deixa revisar e grava.
+ * Importação de extrato (OFX/CSV): lê o arquivo, mostra o que já estava anotado, deixa revisar e grava.
  */
 async function openImportStatementModal(accounts) {
   const debitAccounts = accounts.filter(a => a.type !== 'credit');
   const allCategories = await window.api.categories.getAll(State.user.id);
   let parsedTransactions = [];
 
-  Modal.open('📥 Importar Extrato Bancário (OFX / CSV)', `
+  Modal.open('📥 Trazer extrato do banco', `
     <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
-      Importe arquivos <code>.ofx</code> ou <code>.csv</code> emitidos pelo seu banco (Nubank, Itaú, Inter, Bradesco, etc.) para conciliar despesas e receitas automaticamente.
+      Baixe o extrato no site ou app do banco e escolha o arquivo aqui (termina em .ofx ou .csv). O app anota tudo e avisa o que já estava anotado.
     </div>
 
     <div class="form-row" style="margin-bottom: 14px;">
       <div class="form-group" style="flex: 1;">
-        <label style="font-size: 12px; font-weight: 700;">Conta de Destino</label>
+        <label style="font-size: 12px; font-weight: 700;">De qual conta é?</label>
         <select id="import-target-account" style="width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);">
           ${optionsHtml(debitAccounts, null, a => `${H(a.name)} (${fmt.currency(a.balance)})`)}
         </select>
       </div>
       <div class="form-group" style="flex: 1;">
-        <label style="font-size: 12px; font-weight: 700;">Selecionar Arquivo (.ofx ou .csv)</label>
+        <label style="font-size: 12px; font-weight: 700;">Arquivo do extrato</label>
         <input type="file" id="import-file-input" accept=".ofx,.csv,.txt" style="width: 100%; padding: 6px; font-size: 12px;">
       </div>
     </div>
@@ -28,14 +28,14 @@ async function openImportStatementModal(accounts) {
     <div id="import-preview-container" style="display: none; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); padding: 12px; max-height: 320px; overflow-y: auto; margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
         <span id="import-count-badge" style="font-weight: 700; color: var(--text-primary); font-size: 12.5px;">0 lançamentos encontrados</span>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-all-import" style="font-size: 11px;">Marcar / Desmarcar Todos</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-all-import" style="font-size: 12px;">Marcar ou desmarcar todos</button>
       </div>
       <div id="import-table-wrapper" style="overflow-x: auto;"></div>
     </div>
 
     <div class="modal-footer" style="padding: 0; border: none; margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px;">
       <button class="btn btn-secondary" id="import-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="import-confirm" disabled style="opacity: 0.5;">Confirmar Importação (0)</button>
+      <button class="btn btn-primary" id="import-confirm" disabled style="opacity: 0.5;">Trazer lançamentos</button>
     </div>
   `, true);
 
@@ -57,7 +57,7 @@ async function openImportStatementModal(accounts) {
         await loadStatement(reader.result, file.name.toLowerCase().endsWith('.ofx'));
       } catch (err) {
         console.error('Erro ao ler extrato:', err);
-        toast('Erro ao processar arquivo: ' + err.message, 'error');
+        toast('Não deu para ler o arquivo: ' + err.message, 'error');
       }
     };
     reader.readAsText(file);
@@ -69,7 +69,7 @@ async function openImportStatementModal(accounts) {
       : await window.api.importer.parseCsv(content);
     const rawTxs = result?.transactions || [];
     if (rawTxs.length === 0) {
-      toast('Nenhuma transação identificada no arquivo.', 'warning');
+      toast('Não achamos lançamentos neste arquivo.', 'warning');
       return;
     }
 
@@ -81,7 +81,7 @@ async function openImportStatementModal(accounts) {
         userId: State.user.id
       });
     } catch (recErr) {
-      // Sem sugestão de conciliação ainda dá para importar tudo como lançamento novo
+      // Sem a busca do que já foi anotado ainda dá para importar tudo como lançamento novo
       console.warn('Erro ao rodar fuzzy reconciliation:', recErr);
     }
 
@@ -112,16 +112,16 @@ async function openImportStatementModal(accounts) {
         </td>
         <td style="padding: 6px 8px;">
           ${t.match_candidate ? `
-            <select class="import-action-select" data-idx="${t.id_temp}" style="padding: 3px 6px; font-size: 11px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); border-radius: 4px; color: #34d399; font-weight: 600;">
-              <option value="match" ${t.action === 'match' ? 'selected' : ''}>🟢 Conciliar: "${H(t.match_candidate.description)}" (${fmt.currency(t.match_candidate.amount)})</option>
-              <option value="create" ${t.action === 'create' ? 'selected' : ''}>🔵 Criar Novo Lançamento</option>
+            <select class="import-action-select" data-idx="${t.id_temp}" style="padding: 3px 6px; font-size: 12px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); border-radius: 4px; color: #34d399; font-weight: 600;">
+              <option value="match" ${t.action === 'match' ? 'selected' : ''}>🟢 Já estava anotado: "${H(t.match_candidate.description)}" (${fmt.currency(t.match_candidate.amount)})</option>
+              <option value="create" ${t.action === 'create' ? 'selected' : ''}>🔵 É outro, anotar novo</option>
             </select>
           ` : `
-            <span class="badge badge-blue" style="font-size: 10px; padding: 3px 6px; border-radius: 4px; background: rgba(59,130,246,0.12); color: #60a5fa;">➕ Criar Novo</span>
+            <span class="badge badge-blue" style="font-size: 12px; padding: 3px 6px; border-radius: 4px; background: rgba(59,130,246,0.12); color: #60a5fa;">➕ Anotar novo</span>
           `}
         </td>
         <td style="padding: 6px 8px;">
-          <select class="import-cat-select" data-idx="${t.id_temp}" style="padding: 3px 6px; font-size: 11px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary);">
+          <select class="import-cat-select" data-idx="${t.id_temp}" style="padding: 3px 6px; font-size: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary);">
             ${optionsHtml(allCategories, t.category_id, c => `${H(c.icon)} ${H(c.name)}`)}
           </select>
         </td>
@@ -135,7 +135,7 @@ async function openImportStatementModal(accounts) {
     const matchCount = parsedTransactions.filter(t => t.match_candidate).length;
     countBadge.innerHTML = `
       <span>${parsedTransactions.length} lançamentos encontrados no extrato</span>
-      ${matchCount > 0 ? `<span style="background: rgba(16,185,129,0.15); color: #34d399; padding: 2px 8px; border-radius: 10px; font-weight: 700; margin-left: 8px;">✨ ${matchCount} correspondências identificadas</span>` : ''}
+      ${matchCount > 0 ? `<span style="background: rgba(16,185,129,0.15); color: #34d399; padding: 2px 8px; border-radius: 10px; font-weight: 700; margin-left: 8px;">✨ ${matchCount} ${matchCount === 1 ? 'já estava anotado' : 'já estavam anotados'}</span>` : ''}
     `;
 
     tableWrapper.innerHTML = `
@@ -144,9 +144,9 @@ async function openImportStatementModal(accounts) {
           <tr style="border-bottom: 1px solid var(--border); text-align: left; color: var(--text-muted);">
             <th style="padding: 6px 8px; width: 30px;">✓</th>
             <th style="padding: 6px 8px;">Data</th>
-            <th style="padding: 6px 8px;">Extrato Bancário</th>
-            <th style="padding: 6px 8px;">Ação / Conciliação</th>
-            <th style="padding: 6px 8px;">Categoria</th>
+            <th style="padding: 6px 8px;">No extrato</th>
+            <th style="padding: 6px 8px;">O que fazer</th>
+            <th style="padding: 6px 8px;">Tipo</th>
             <th style="padding: 6px 8px; text-align: right;">Valor</th>
           </tr>
         </thead>
@@ -174,7 +174,7 @@ async function openImportStatementModal(accounts) {
     const selectedCount = parsedTransactions.filter(t => t.selected).length;
     confirmBtn.disabled = selectedCount === 0;
     confirmBtn.style.opacity = selectedCount === 0 ? '0.5' : '1';
-    confirmBtn.textContent = `Confirmar Conciliação (${selectedCount} lançamentos)`;
+    confirmBtn.textContent = `Trazer ${selectedCount} ${selectedCount === 1 ? 'lançamento' : 'lançamentos'}`;
   }
 
   document.getElementById('btn-toggle-all-import').onclick = () => {
@@ -190,13 +190,13 @@ async function openImportStatementModal(accounts) {
 
     const accountId = parseInt(targetSelect.value);
     if (!accountId) {
-      toast('Selecione uma conta de destino válida.', 'error');
+      toast('Escolha de qual conta é o extrato.', 'error');
       return;
     }
 
     try {
       confirmBtn.disabled = true;
-      confirmBtn.textContent = 'Conciliando...';
+      confirmBtn.textContent = 'Trazendo…';
 
       const res = await window.api.accounts.executeReconciliation({
         accountId,
@@ -214,16 +214,16 @@ async function openImportStatementModal(accounts) {
       });
 
       if (res && res.success) {
-        toast(res.message || 'Conciliação realizada com sucesso!');
+        toast(`Pronto! ${selectedItems.length} ${selectedItems.length === 1 ? 'lançamento trazido' : 'lançamentos trazidos'}.`);
         Modal.close();
         renderAccounts();
         renderDashboard();
       } else {
-        toast('Erro ao conciliar: ' + (res?.error || 'Desconhecido'), 'error');
+        toast('Não deu para trazer: ' + (res?.error || 'tente de novo'), 'error');
         updateConfirmButton();
       }
     } catch (err) {
-      toast('Erro ao conciliar extrato: ' + err.message, 'error');
+      toast('Não deu para trazer: ' + err.message, 'error');
       updateConfirmButton();
     }
   };

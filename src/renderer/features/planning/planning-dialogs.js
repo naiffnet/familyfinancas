@@ -1,7 +1,7 @@
 /**
  * src/renderer/features/planning/planning-dialogs.js
  * Perguntas antes de editar ou excluir um lançamento: só este mês ou o cadastro fixo inteiro,
- * adiar ou pular parcela, e a confirmação de exclusão de gasto avulso.
+ * adiar ou pular parcela, e a confirmação de exclusão de um lançamento.
  */
 
 // Cores dos cartões de escolha: `rgb` tinge fundo e borda, `ink` é a cor do ícone.
@@ -57,7 +57,7 @@ function openChoiceModal(modalTitle, { tone, icon, question, name, choices, canc
   for (const { id, onPick } of choices) document.getElementById(id).onclick = onPick;
 }
 
-const viewedMonthLabel = () => `${MONTHS[State.currentMonth - 1]} / ${State.currentYear}`;
+const viewedMonthLabel = () => fmt.monthYear(State.currentMonth, State.currentYear);
 
 /** Editar conta fixa: sem lançamento no mês, só resta editar o cadastro. */
 function askEditRecurring(item, tx, accounts, categories, type) {
@@ -65,22 +65,22 @@ function askEditRecurring(item, tx, accounts, categories, type) {
     openRecurringModal(item, accounts, categories, type);
     return;
   }
-  openChoiceModal('Editar Lançamento Fixo', {
+  openChoiceModal('Editar conta de todo mês', {
     tone: 'emerald', icon: '✏️',
-    question: 'Como deseja editar este lançamento?',
+    question: 'O que você quer mudar?',
     name: tx.description || item.name,
     cancelId: 'btn-edit-cancel',
     choices: [
       {
         id: 'btn-edit-month', tone: 'emerald', icon: '📅',
-        title: `Apenas este mês (${viewedMonthLabel()})`,
-        desc: 'Altera valor, vencimento ou categoria somente desta ocorrência. As outras parcelas continuam inalteradas.',
+        title: `Só este mês (${viewedMonthLabel()})`,
+        desc: 'Muda o valor, a data ou o tipo só deste mês. Os outros continuam iguais.',
         onPick: () => { Modal.close(); openEditMonthTransactionModal(tx, item, accounts, categories, type); },
       },
       {
         id: 'btn-edit-all', tone: 'indigo', icon: '⚙️',
-        title: 'Cadastro Fixo Geral (Regra Mestre)',
-        desc: 'Altera a regra principal de valor, repetições, conta ou vencimento para todas as parcelas e meses futuros.',
+        title: 'A conta de todos os meses',
+        desc: 'Muda o valor, o dia, a conta ou a repetição para os próximos meses.',
         onPick: () => { Modal.close(); openRecurringModal(item, accounts, categories, type); },
       },
     ],
@@ -90,18 +90,18 @@ function askEditRecurring(item, tx, accounts, categories, type) {
 function askDeleteRecurring(item, tx) {
   const choices = [{
     id: 'btn-del-all', tone: 'danger', icon: '🚫',
-    title: 'Desativar Cadastro Fixo (Todos os Meses)',
-    desc: 'Desativa a regra mestre e remove todas as ocorrências futuras de forma definitiva.',
+    title: 'Parar de repetir esta conta',
+    desc: 'Apaga deste mês em diante. Não dá para desfazer.',
     onPick: async () => {
       await window.api.recurring.delete(item.id, `${fmt.monthDb(State.currentYear, State.currentMonth)}-01`);
-      finishRecurringChange('Recorrência e lançamentos subsequentes excluídos');
+      finishRecurringChange('Pronto! Esta conta não se repete mais.');
     },
   }];
   if (tx) {
     choices.unshift({
       id: 'btn-del-month', tone: 'amber', icon: '🗓️',
-      title: `Excluir apenas neste mês (${viewedMonthLabel()})`,
-      desc: 'Remove somente o lançamento desta competência. O cadastro fixo e os meses futuros continuam ativos.',
+      title: `Só este mês (${viewedMonthLabel()})`,
+      desc: 'Apaga só deste mês. Nos próximos a conta continua aparecendo.',
       onPick: async () => {
         // Parcelamento tem fim: é preciso saber se a parcela é adiada ou cancelada.
         if (item.repeat_months > 0) {
@@ -109,13 +109,13 @@ function askDeleteRecurring(item, tx) {
           return;
         }
         await window.api.transactions.delete(tx.id);
-        finishRecurringChange('Lançamento deste mês excluído');
+        finishRecurringChange('Excluído deste mês');
       },
     });
   }
-  openChoiceModal('Excluir Lançamento Fixo', {
+  openChoiceModal('Excluir conta de todo mês', {
     tone: 'danger', icon: '🗑️',
-    question: 'Como deseja excluir este lançamento?',
+    question: 'O que você quer excluir?',
     name: item.name,
     cancelId: 'btn-del-cancel',
     choices,
@@ -123,28 +123,28 @@ function askDeleteRecurring(item, tx) {
 }
 
 function askInstallmentTreatment(item, tx) {
-  openChoiceModal('Opções do Parcelamento', {
+  openChoiceModal('Esta compra é parcelada', {
     tone: 'sky', icon: '⏳',
-    question: 'Tratamento do Parcelamento',
+    question: 'O que fazer com esta parcela?',
     name: tx.description,
     cancelId: 'btn-postpone-cancel',
     choices: [
       {
         id: 'btn-postpone', tone: 'emerald', icon: '➡️',
-        title: 'Postergar Parcela (Adiar para o próximo mês)',
-        desc: 'Empurra esta parcela e todas as subsequentes em 1 mês para a frente, mantendo o total de parcelas intacto.',
+        title: 'Deixar para o mês que vem',
+        desc: 'Esta parcela e as próximas andam um mês. O número de parcelas não muda.',
         onPick: async () => {
           await window.api.recurring.postponeInstallment({ txId: tx.id, itemId: item.id });
-          finishRecurringChange('Parcela postergada para o próximo mês!');
+          finishRecurringChange('Parcela passada para o mês que vem!');
         },
       },
       {
         id: 'btn-skip', tone: 'amber', icon: '⏭️',
-        title: 'Pular Parcela (Cancelar apenas deste mês)',
-        desc: 'Cancela a cobrança deste mês sem alterar o cronograma das parcelas dos meses seguintes.',
+        title: 'Pular esta parcela',
+        desc: 'Apaga a parcela deste mês. As próximas continuam nas mesmas datas.',
         onPick: async () => {
           await window.api.transactions.delete(tx.id);
-          finishRecurringChange('Lançamento deste mês cancelado');
+          finishRecurringChange('Parcela deste mês excluída');
         },
       },
     ],
@@ -158,16 +158,16 @@ function finishRecurringChange(message) {
 }
 
 function confirmDeleteAvulso(tx, txId) {
-  const desc = tx && tx.description ? `"${H(tx.description)}"` : 'esta despesa variável';
+  const desc = tx && tx.description ? `"${H(tx.description)}"` : 'este lançamento';
   const amountStr = tx ? fmt.currency(tx.amount) : '';
 
-  Modal.open('Excluir Lançamento Variável', `
+  Modal.open('Excluir lançamento', `
     <div style="padding: 4px 2px;">
       <div style="text-align: center; margin-bottom: 18px;">
         ${choiceHeaderIcon('danger', '🗑️')}
-        <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Excluir Lançamento Variável</h3>
+        <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Excluir este lançamento?</h3>
         <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 12px 0;">
-          Tem certeza que deseja excluir permanentemente este lançamento?
+          Não dá para desfazer.
         </p>
         <div style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 20px; font-size: 12.5px; color: var(--text-secondary); max-width: 90%;">
           <span>📌 <strong>${desc}</strong>${amountStr ? ' • <strong style="color:#f87171">' + amountStr + '</strong>' : ''}</span>
@@ -179,7 +179,7 @@ function confirmDeleteAvulso(tx, txId) {
           Cancelar
         </button>
         <button class="btn btn-danger" id="btn-confirm-delete-avl" style="flex: 1.3; font-weight: 700; padding: 10px; background: #ef4444; border-color: #ef4444; color: #fff; border-radius: 8px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px;">
-          <span>🗑️</span> Confirmar Exclusão
+          <span>🗑️</span> Excluir
         </button>
       </div>
     </div>
@@ -190,6 +190,6 @@ function confirmDeleteAvulso(tx, txId) {
     Modal.close();
     const res = await window.api.transactions.delete(txId);
     if (res && res.error) toast(res.error, 'error');
-    else { toast('Despesa variável excluída com sucesso!', 'success'); renderRecurring(); }
+    else { toast('Lançamento excluído!', 'success'); renderRecurring(); }
   };
 }

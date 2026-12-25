@@ -3,6 +3,7 @@
  * Primitivas de autenticação, sessão HttpOnly, proteção contra brute-force e RBAC/IDOR familiar.
  */
 const crypto = require('crypto');
+const net = require('net');
 const { maskUserPii } = require('../shared/pii-mask');
 
 const SESSION_COOKIE_NAME = 'ff_session';
@@ -84,69 +85,108 @@ function clearSessionCookie(req, res) {
   writeSessionCookie(req, res, '', 0);
 }
 
-// Controle de bloqueio temporário por brute-force de usuário.
-// A chave combina usuário + IP de origem: um atacante não consegue bloquear a conta
-// de outra pessoa (DoS de lockout) a partir do próprio IP, e o rate limit por IP
-// (express-rate-limit) continua limitando o volume total de tentativas.
+// Bloqueio temporário por tentativas erradas, em duas contagens:
+//  - usuário + IP: 5 erros travam aquele aparelho por 5 minutos;
+//  - usuário, somando todos os IPs: impede quem troca de endereço a cada tentativa. Um IP que já
+//    entrou com sucesso nessa conta não é afetado, então um estranho não tranca o dono para fora.
+// Na recuperação por pergunta secreta a segunda contagem é bem mais curta e não tem exceção.
 const loginAttempts = new Map();
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCK_DURATION_MS = 5 * 60 * 1000; // 5 minutos
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000; // contagem de falhas expira em 15 minutos
+const knownIps = new Map();
+const MINUTE_MS = 60 * 1000;
+const PER_IP_LIMIT = { max: 5, lockMs: 5 * MINUTE_MS, windowMs: 15 * MINUTE_MS };
+const PER_USER_LIMIT = { max: 20, lockMs: 15 * MINUTE_MS, windowMs: 15 * MINUTE_MS };
+const RESET_LIMIT = { max: 5, lockMs: 60 * MINUTE_MS, windowMs: 60 * MINUTE_MS };
 const MAX_TRACKED_KEYS = 10000;
+const MAX_KNOWN_IPS = 20;
 
-function buildAttemptKey(username, ip) {
-  return `${String(username || '').trim().toLowerCase()}|${ip || ''}`;
-}
+const normalizeKey = (key) => String(key || '').trim().toLowerCase();
 
+/** Descarta o que venceu e, se ainda estiver cheio, os registros mais antigos. */
 function pruneAttempts(now) {
   if (loginAttempts.size < MAX_TRACKED_KEYS) return;
   for (const [key, attempt] of loginAttempts) {
-    if (attempt.lockUntil <= now && now - attempt.lastAt > ATTEMPT_WINDOW_MS) {
-      loginAttempts.delete(key);
-    }
+    if (attempt.lockUntil <= now && now > attempt.expiresAt) loginAttempts.delete(key);
+  }
+  for (const key of loginAttempts.keys()) {
+    if (loginAttempts.size < MAX_TRACKED_KEYS) break;
+    loginAttempts.delete(key);
   }
 }
 
-function recordLoginAttempt(username, success, ip = '') {
-  const now = Date.now();
-  const key = buildAttemptKey(username, ip);
-  if (success) {
-    loginAttempts.delete(key);
-    return;
-  }
-  pruneAttempts(now);
+function countFailure(key, limit, now) {
   let attempt = loginAttempts.get(key);
-  if (!attempt || (attempt.lockUntil <= now && now - attempt.lastAt > ATTEMPT_WINDOW_MS)) {
-    attempt = { count: 0, lockUntil: 0, lastAt: now };
-  }
-  if (attempt.lockUntil > now) return;
+  if (attempt && attempt.lockUntil > now) return;
+  if (!attempt || now > attempt.expiresAt) attempt = { count: 0, lockUntil: 0 };
   attempt.count++;
-  attempt.lastAt = now;
-  if (attempt.count >= MAX_FAILED_ATTEMPTS) {
-    attempt.lockUntil = now + LOCK_DURATION_MS;
+  attempt.expiresAt = now + limit.windowMs;
+  if (attempt.count >= limit.max) {
+    attempt.lockUntil = now + limit.lockMs;
     attempt.count = 0;
   }
   loginAttempts.set(key, attempt);
 }
 
+function recordLoginAttempt(username, success, ip = '') {
+  const now = Date.now();
+  const user = normalizeKey(username);
+  if (success) {
+    loginAttempts.delete(`${user}|${ip}`);
+    loginAttempts.delete(user);
+    const ips = [ip, ...(knownIps.get(user) || []).filter(known => known !== ip)];
+    knownIps.set(user, ips.slice(0, MAX_KNOWN_IPS));
+    if (knownIps.size > MAX_TRACKED_KEYS) knownIps.delete(knownIps.keys().next().value);
+    return;
+  }
+  pruneAttempts(now);
+  countFailure(`${user}|${ip}`, PER_IP_LIMIT, now);
+  countFailure(user, user.startsWith('reset:') ? RESET_LIMIT : PER_USER_LIMIT, now);
+}
+
 function checkLoginLock(username, ip = '') {
   const now = Date.now();
-  const attempt = loginAttempts.get(buildAttemptKey(username, ip));
-  if (attempt && attempt.lockUntil > now) {
-    return { allowed: false, lockTimeLeft: Math.ceil((attempt.lockUntil - now) / 1000) };
-  }
-  return { allowed: true };
+  const user = normalizeKey(username);
+  const isKnownIp = !user.startsWith('reset:') && (knownIps.get(user) || []).includes(ip);
+  const lockedUntil = Math.max(
+    loginAttempts.get(`${user}|${ip}`)?.lockUntil || 0,
+    isKnownIp ? 0 : (loginAttempts.get(user)?.lockUntil || 0)
+  );
+  return lockedUntil > now
+    ? { allowed: false, lockTimeLeft: Math.ceil((lockedUntil - now) / 1000) }
+    : { allowed: true };
 }
 
 /**
- * Chave de bloqueio dos canais sujeitos a força bruta (login e redefinição por pergunta
- * secreta); null quando o canal não é protegido ou não veio usuário.
+ * Chave de bloqueio dos canais sujeitos a força bruta: login, redefinição por pergunta secreta e
+ * os que pedem a senha atual de quem já entrou. null quando o canal não é protegido.
  */
-function loginAttemptKey(channel, args) {
+function loginAttemptKey(channel, args, session) {
+  if (channel === 'auth:updateUser' || channel === 'auth:deleteSelf') {
+    return session ? `senha-atual:${session.userId}` : null;
+  }
   if (channel !== 'auth:login' && channel !== 'auth:resetPasswordWithAnswer') return null;
   const { username } = (args && args[0]) || {};
   if (!username) return null;
   return channel === 'auth:login' ? String(username) : `reset:${username}`;
+}
+
+/** Registra o resultado de um canal protegido; erro que não seja de senha não conta como tentativa. */
+function recordAttemptResult(channel, attemptKey, result, ip) {
+  if (!attemptKey) return;
+  const success = !!(result && result.success);
+  const wrongSecret = SENSITIVE_CHANNELS.has(channel) ? !success : !!(result && result.wrongPassword);
+  if (success || wrongSecret) recordLoginAttempt(attemptKey, success, ip);
+}
+
+/** Rodando na nuvem, onde o mesmo servidor atende várias famílias (e não no computador de uma). */
+const isHostedServer = () => !!process.env.FLY_APP_NAME;
+
+/**
+ * Endereço de quem fez o pedido. No Fly.io o último X-Forwarded-For é do próprio Fly; o do
+ * visitante vem em Fly-Client-IP. Sem isso, todos os visitantes dividiriam o mesmo limite.
+ */
+function clientIp(req) {
+  const flyIp = isHostedServer() && req.headers['fly-client-ip'];
+  return flyIp && net.isIP(String(flyIp)) ? String(flyIp) : (req.ip || '');
 }
 
 // Chave Symbol usada pelo scopeArgs para entregar ao handler quem está consultando.
@@ -224,6 +264,8 @@ function isOriginAllowed(origin, allowList = parseAllowedOrigins(process.env.COR
   if (url.pathname !== '/' || url.search || url.hash) return false;
   const normalized = url.origin.toLowerCase();
   if (allowList.has(normalized)) return true;
+  // Na nuvem só vale a lista; rede local e localhost são do app instalado no computador
+  if (isHostedServer()) return false;
   const host = url.hostname.toLowerCase();
   if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return true;
   if (isPrivateLanIPv4(host)) return true;
@@ -278,6 +320,9 @@ module.exports = {
   recordLoginAttempt,
   checkLoginLock,
   loginAttemptKey,
+  recordAttemptResult,
+  isHostedServer,
+  clientIp,
   payloadUserId,
   isSameFamilyUser,
   canRegisterIntoFamily,

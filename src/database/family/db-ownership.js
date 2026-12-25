@@ -3,7 +3,22 @@
  * Checagens de posse usadas pelo despachante RPC para isolar uma família da outra.
  * Fail-closed: qualquer erro de consulta nega o acesso.
  */
+const { currentActor, isAdminActor } = require('../core/actor-context');
+
 module.exports = (Base) => class extends Base {
+  /** O que a sessão pode ver e alterar das OUTRAS pessoas da família. */
+  familyRights(session) {
+    if (isAdminActor(session) || session.profileType === 2) return { canViewAll: true, canEditAll: true };
+    const perms = this.getUserPermissions(session.userId);
+    return { canViewAll: perms.can_view_all === 1, canEditAll: perms.can_edit_all === 1 };
+  }
+
+  /** Id de quem pediu, se só puder ver os próprios dados; null quando pode ver a família. */
+  _onlyOwnUserId() {
+    const actor = currentActor();
+    return actor && !this.familyRights(actor).canViewAll ? actor.userId : null;
+  }
+
   _rowExists(sql, ...params) {
     try {
       return !!this.db.prepare(sql).get(...params);

@@ -50,26 +50,26 @@ function entryStatusBadge(s, { paidLabel, cardBadge, pendingLabel }) {
   if (s.isPaid) {
     const paidOn = fmt.date(s.payStr);
     if (s.isEarlyPaid && s.discount > 0) {
-      return `<span class="transaction-status status-paid-discount" title="Valor base: ${fmt.currency(s.baseAmount)} | Desconto: -${fmt.currency(s.discount)} | Total Pago: ${fmt.currency(s.netAmount)}">🏷️ Pago Antecipado c/ Desconto (${paidOn})</span>`;
+      return `<span class="transaction-status status-paid-discount" title="Valor da conta: ${fmt.currency(s.baseAmount)}. Desconto: ${fmt.currency(s.discount)}. Você pagou: ${fmt.currency(s.netAmount)}">🏷️ Pago antes, com desconto (${paidOn})</span>`;
     }
     if (s.isEarlyPaid) {
-      return `<span class="transaction-status status-paid-early" title="Pago antecipado em ${paidOn}">✓ Pago Antecipado (${paidOn})</span>`;
+      return `<span class="transaction-status status-paid-early" title="Pago antes do vencimento">✓ Pago antes (${paidOn})</span>`;
     }
     if (s.isLatePaid && s.penalty > 0) {
-      return `<span class="transaction-status status-paid-penalty" title="Valor base: ${fmt.currency(s.baseAmount)} | Juros: +${fmt.currency(s.penalty)} | Total Pago: ${fmt.currency(s.netAmount)}">⚠️ Pago em Atraso c/ Juros (${paidOn})</span>`;
+      return `<span class="transaction-status status-paid-penalty" title="Valor da conta: ${fmt.currency(s.baseAmount)}. Juros e multa: ${fmt.currency(s.penalty)}. Você pagou: ${fmt.currency(s.netAmount)}">⚠️ Pago atrasado, com juros (${paidOn})</span>`;
     }
     if (s.isLatePaid) {
-      return `<span class="transaction-status status-paid-late" title="Pago em atraso em ${paidOn}">⚠️ Pago em Atraso (${paidOn})</span>`;
+      return `<span class="transaction-status status-paid-late" title="Pago depois do vencimento">⚠️ Pago atrasado (${paidOn})</span>`;
     }
     return `<span class="transaction-status status-paid">${paidLabel}</span>`;
   }
   if (cardBadge) return cardBadge;
   if (s.isOverdue) {
     const daysLate = Math.abs(s.daysLeft);
-    const interest = s.projection.penaltyAmount > 0 ? ` • Juros estimados: +${fmt.currency(s.projection.penaltyAmount)}` : '';
-    return `<span class="transaction-status" style="background:#7f1d1d;color:#f87171" title="${daysLate}d de atraso${interest}">⚠️ Atrasado (${daysLate}d)</span>`;
+    const interest = s.projection.penaltyAmount > 0 ? `. Juros até hoje, mais ou menos: ${fmt.currency(s.projection.penaltyAmount)}` : '';
+    return `<span class="transaction-status" style="background:#7f1d1d;color:#f87171" title="${daysLate} ${daysLate === 1 ? 'dia' : 'dias'} de atraso${interest}">⚠️ Atrasado ${daysLate} ${daysLate === 1 ? 'dia' : 'dias'}</span>`;
   }
-  if (s.isAlert) return `<span class="transaction-status" style="background:var(--warning-dim);color:var(--warning)">🚨 Vence em ${s.daysLeft}d</span>`;
+  if (s.isAlert) return `<span class="transaction-status" style="background:var(--warning-dim);color:var(--warning)">🚨 ${s.daysLeft === 0 ? 'Vence hoje' : s.daysLeft === 1 ? 'Vence amanhã' : `Vence em ${s.daysLeft} dias`}</span>`;
   return `<span class="transaction-status status-pending">⏳ ${pendingLabel}</span>`;
 }
 
@@ -77,7 +77,7 @@ function entryStatusBadge(s, { paidLabel, cardBadge, pendingLabel }) {
 function entryCheckButton({ canEdit, isPaid, type, cssClass, idAttr }) {
   if (!canEdit) {
     return `
-      <button class="transaction-check-btn locked ${isPaid ? 'checked' : ''}" title="Apenas leitura (🔒)" disabled>
+      <button class="transaction-check-btn locked ${isPaid ? 'checked' : ''}" title="Você só pode ver" disabled>
         ${isPaid ? '✓' : '🔒'}
       </button>`;
   }
@@ -90,22 +90,22 @@ function entryCheckButton({ canEdit, isPaid, type, cssClass, idAttr }) {
 
 function competenceTag(tx) {
   return tx?.competence_date
-    ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--bg-raised);color:var(--text-muted);border:1px solid var(--border);font-weight:600;margin-left:4px" title="Mês de Referência / Consumo">Ref: ${H(fmtCompetence(tx.competence_date))}</span>`
+    ? `<span style="font-size:12px;padding:1px 6px;border-radius:10px;background:var(--bg-raised);color:var(--text-muted);border:1px solid var(--border);font-weight:600;margin-left:4px" title="Mês a que esta conta se refere">Conta de ${H(fmtCompetence(tx.competence_date))}</span>`
     : '';
 }
 
 function entryAccountLabel(row) {
   return isCardEntry(row)
-    ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(236,72,153,0.15);color:#ec4899;border:1px solid rgba(236,72,153,0.3);font-weight:600">💳 ${H(row.account_name)}</span>`
+    ? `<span style="font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(236,72,153,0.15);color:#ec4899;border:1px solid rgba(236,72,153,0.3);font-weight:600">💳 ${H(row.account_name)}</span>`
     : H(row.account_name || '—');
 }
 
 function entryPixButton(cssClass, id) {
-  return `<button class="btn btn-secondary btn-sm ${cssClass}" data-id="${id}" title="Pagar com PIX (QR Code)" style="background:rgba(6,182,212,0.14);color:#38bdf8;border-color:rgba(6,182,212,0.4);font-size:11px;padding:2px 7px;border-radius:6px;font-weight:700">⚡ PIX</button>`;
+  return `<button class="btn btn-secondary btn-sm ${cssClass}" data-id="${id}" title="Pagar com PIX (QR Code)" style="background:rgba(6,182,212,0.14);color:#38bdf8;border-color:rgba(6,182,212,0.4);font-size:12px;padding:2px 7px;border-radius:6px;font-weight:700">⚡ PIX</button>`;
 }
 
-const ENTRY_LOCK_ICON = '<span title="Apenas Leitura" style="font-size: 11px; opacity: 0.7;">🔒</span>';
-const ENTRY_LOCK_LABEL = '<span title="Apenas Leitura" style="font-size:12px;opacity:0.6;margin-right:8px">🔒 Apenas Leitura</span>';
+const ENTRY_LOCK_ICON = '<span title="Você só pode ver" style="font-size: 12px; opacity: 0.7;">🔒</span>';
+const ENTRY_LOCK_LABEL = '<span title="Você só pode ver" style="font-size:12px;opacity:0.6;margin-right:8px">🔒 Só ver</span>';
 
 /** Coluna da direita: valor, valor atualizado (se atrasado), base com juros/desconto (se pago) e selo. */
 function entryAmountColumn(s, type, statusBadge) {
@@ -114,13 +114,13 @@ function entryAmountColumn(s, type, statusBadge) {
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
       <div class="transaction-amount ${isIncome ? 'income' : 'expense'}">${isIncome ? '+' : '-'}${fmt.currency(s.isPaid ? s.netAmount : s.baseAmount)}</div>
       ${s.projection?.penaltyAmount > 0 ? `
-        <div style="font-size:10px;font-weight:700;color:#f59e0b;margin-top:-2px" title="Valor aproximado atualizado para hoje com encargos (+${fmt.currency(s.projection.penaltyAmount)})">
-          Aprox. hoje: ${fmt.currency(s.projection.projectedAmount)}
+        <div style="font-size:12px;font-weight:700;color:#f59e0b;margin-top:-2px" title="Com ${fmt.currency(s.projection.penaltyAmount)} de juros e multa até hoje">
+          Hoje, com juros: ${fmt.currency(s.projection.projectedAmount)}
         </div>
       ` : ''}
       ${s.isPaid && (s.penalty > 0 || s.discount > 0) ? `
-        <div style="font-size:10px;color:var(--text-muted);margin-top:-2px">
-          Base: ${fmt.currency(s.baseAmount)} • ${s.penalty > 0 ? `Juros: +${fmt.currency(s.penalty)}` : `Desconto: -${fmt.currency(s.discount)}`}
+        <div style="font-size:12px;color:var(--text-muted);margin-top:-2px">
+          Era ${fmt.currency(s.baseAmount)} • ${s.penalty > 0 ? `Juros: +${fmt.currency(s.penalty)}` : `Desconto: -${fmt.currency(s.discount)}`}
         </div>
       ` : ''}
       ${statusBadge}
@@ -141,7 +141,7 @@ function onEntryButton(list, selector, handler) {
 async function toggleEntryPaid(tx, txId) {
   if (tx?.is_paid) {
     await window.api.transactions.togglePaid(txId);
-    toast('Status atualizado');
+    toast('Marcado como não pago');
     renderRecurring();
   } else {
     openPaymentDateModal(txId, tx ? tx.date : null, () => renderRecurring());

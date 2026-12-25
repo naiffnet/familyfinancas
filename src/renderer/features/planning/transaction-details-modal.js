@@ -20,7 +20,7 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
   const isCreditCard = acc.type === 'credit' || item?.account_type === 'credit';
 
   const cat = categories.find(c => c.id === (tx?.category_id || item?.category_id)) || {};
-  const catName = cat.name || tx?.category_name || item?.category_name || 'Sem Categoria';
+  const catName = cat.name || tx?.category_name || item?.category_name || 'Sem tipo';
   const catIcon = cat.icon || tx?.category_icon || item?.icon || (isIncome ? '💰' : '📋');
   const catColor = H(cat.color || item?.color || '#94a3b8');
 
@@ -34,26 +34,26 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
   const isOverdue = !isPaid && txDate && txDate < todayStr;
   const nextBusinessDay = txDate && isWeekendOrHoliday(txDate) ? getNextBusinessDay(txDate) : null;
 
-  let natureLabel = 'Lançamento Avulso (Variável)';
-  if (item) natureLabel = item.repeat_months > 0 ? `Parcelamento (${item.repeat_months}x)` : 'Lançamento Fixo Recorrente';
+  let natureLabel = 'Uma vez só';
+  if (item) natureLabel = item.repeat_months > 0 ? `Em ${item.repeat_months} vezes` : 'Todo mês';
 
   // Mais restrita que canEditEntry: não libera o perfil 2 nem itens sem dono
   const canEdit = State.user.profile_type === 1 || State.permissions?.can_edit_all || tx?.user_id === State.user.id || item?.user_id === State.user.id;
   const disabledAttr = canEdit ? '' : 'disabled';
 
-  const statusBadge = (cssClass, text) => `<span class="badge ${cssClass}" style="font-size: 11px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">${text}</span>`;
-  let statusBadgeHtml = statusBadge('badge-yellow', '⏳ Pendente');
-  if (isPaid) statusBadgeHtml = statusBadge('badge-green', `✓ Pago${tx.payment_date ? ' em ' + H(fmt.date(tx.payment_date)) : ''}`);
-  else if (isOverdue) statusBadgeHtml = statusBadge('badge-danger', '⚠️ Em Atraso');
+  const statusBadge = (cssClass, text) => `<span class="badge ${cssClass}" style="font-size: 12px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">${text}</span>`;
+  let statusBadgeHtml = statusBadge('badge-yellow', isIncome ? '⏳ A receber' : '⏳ Falta pagar');
+  if (isPaid) statusBadgeHtml = statusBadge('badge-green', `✓ ${isIncome ? 'Recebido' : 'Pago'}${tx.payment_date ? ' em ' + H(fmt.date(tx.payment_date)) : ''}`);
+  else if (isOverdue) statusBadgeHtml = statusBadge('badge-danger', '⚠️ Atrasado');
 
   const infoTile = (label, content) => `
     <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px;">
-      <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">${label}</div>
+      <div style="font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">${label}</div>
       ${content}
     </div>`;
   const inlineValue = content => `<div style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">${content}</div>`;
 
-  Modal.open('Detalhes do Lançamento', `
+  Modal.open(isIncome ? 'Detalhes da entrada' : 'Detalhes do gasto', `
     <div style="padding: 2px;">
       <!-- Cabeçalho: nome, situação e valor -->
       <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; margin-bottom: 16px; position: relative; overflow: hidden;">
@@ -64,13 +64,13 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
             </div>
             <div style="min-width: 0;">
               <h3 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; line-height: 1.3; word-break: break-word;">
-                ${item?.is_priority ? '<span title="Item Prioritário" style="margin-right: 4px;">⭐</span>' : ''}${H(description)}
+                ${item?.is_priority ? '<span title="Importante" style="margin-right: 4px;">⭐</span>' : ''}${H(description)}
               </h3>
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span class="badge ${isIncome ? 'badge-green' : 'badge-red'}" style="font-size: 10px; text-transform: uppercase;">
-                  ${isIncome ? 'Receita' : 'Despesa'}
+                <span class="badge ${isIncome ? 'badge-green' : 'badge-red'}" style="font-size: 12px;">
+                  ${isIncome ? 'Entrada' : 'Gasto'}
                 </span>
-                <span class="badge" style="font-size: 10px; background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border);">
+                <span class="badge" style="font-size: 12px; background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border);">
                   ${natureLabel}
                 </span>
                 ${statusBadgeHtml}
@@ -81,17 +81,17 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
 
         <div style="padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px;">
           <div>
-            <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">
-              ${isPaid ? 'Valor Líquido Liquidado' : 'Valor Total'}
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 2px;">
+              ${isPaid ? (isIncome ? 'Você recebeu' : 'Você pagou') : 'Valor'}
             </div>
             <div style="font-size: 26px; font-weight: 900; color: ${isIncome ? 'var(--accent-light)' : '#f87171'}; letter-spacing: -0.02em;">
               ${isIncome ? '+' : '-'}${fmt.currency(netAmount)}
             </div>
           </div>
           ${(penalty > 0 || discount > 0) && isPaid ? `
-            <div style="text-align: right; font-size: 11px; color: var(--text-muted); background: rgba(255,255,255,0.02); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);">
-              <div>Base: <strong>${fmt.currency(baseAmount)}</strong></div>
-              ${penalty > 0 ? `<div style="color: #f87171;">Juros/Multa: +${fmt.currency(penalty)}</div>` : ''}
+            <div style="text-align: right; font-size: 12px; color: var(--text-muted); background: rgba(255,255,255,0.02); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);">
+              <div>Valor da conta: <strong>${fmt.currency(baseAmount)}</strong></div>
+              ${penalty > 0 ? `<div style="color: #f87171;">Juros e multa: +${fmt.currency(penalty)}</div>` : ''}
               ${discount > 0 ? `<div style="color: var(--accent-light);">Desconto: -${fmt.currency(discount)}</div>` : ''}
             </div>
           ` : ''}
@@ -99,27 +99,27 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px;">
-        ${infoTile('📅 Vencimento / Competência', `
+        ${infoTile(isIncome ? '📅 Data' : '📅 Vence em', `
           <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${txDate ? H(fmt.date(txDate)) : '—'}</div>
           ${nextBusinessDay && !isPaid ? `
-            <div style="font-size: 10px; color: #60a5fa; font-weight: 600; margin-top: 2px;">
-              📅 Prorroga: ${fmt.date(nextBusinessDay)} (1º dia útil)
+            <div style="font-size: 12px; color: #60a5fa; font-weight: 600; margin-top: 2px;">
+              Pode pagar até ${fmt.date(nextBusinessDay)}, porque o dia ${Number(txDate.slice(8, 10))} é fim de semana ou feriado
             </div>
           ` : ''}
           ${tx?.competence_date ? `
-            <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
-              Ref: ${H(fmtCompetence(tx.competence_date))}
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              É de ${H(fmtCompetence(tx.competence_date))}
             </div>
           ` : ''}
         `)}
-        ${infoTile('💳 Conta / Cartão', `
-          ${inlineValue(`${isCreditCard ? '💳' : '🏦'} ${H(acc.name || 'Conta Geral')}`)}
-          <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
-            ${acc.bank ? H(BANKS[acc.bank]?.name || acc.bank) : 'Geral'} • ${isCreditCard ? 'Cartão de Crédito' : (ACCOUNT_TYPES[acc.type] || 'Conta Corrente')}
+        ${infoTile('💳 Conta ou cartão', `
+          ${inlineValue(`${isCreditCard ? '💳' : '🏦'} ${H(acc.name || 'Não informada')}`)}
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+            ${[acc.bank && (BANKS[acc.bank]?.name || acc.bank), ACCOUNT_TYPES[isCreditCard ? 'credit' : acc.type]].filter(Boolean).map(H).join(' • ')}
           </div>
         `)}
-        ${infoTile('📁 Categoria', inlineValue(`<span>${H(catIcon)}</span> ${H(catName)}`))}
-        ${infoTile('👤 Responsável / Membro', inlineValue(`
+        ${infoTile(isIncome ? '📁 Tipo de entrada' : '📁 Tipo de gasto', inlineValue(`<span>${H(catIcon)}</span> ${H(catName)}`))}
+        ${infoTile('👤 De quem é', inlineValue(`
           <span style="width: 8px; height: 8px; border-radius: 50%; background: ${H(userColor)}; display: inline-block;"></span>
           ${H(userName)}
         `))}
@@ -127,7 +127,7 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
 
       ${notes ? `
         <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 16px;">
-          <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">📝 Observações</div>
+          <div style="font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">📝 Anotação</div>
           <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; word-break: break-word;">${H(notes)}</div>
         </div>
       ` : ''}
@@ -135,14 +135,14 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
       ${pixCode ? `
         <div style="background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.3); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
           <div style="min-width: 0; flex: 1;">
-            <div style="font-size: 11px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
-              <span>⚡</span> Chave PIX / Código Copia e Cola
+            <div style="font-size: 12px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
+              <span>⚡</span> Código PIX
             </div>
-            <div style="font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace;">
+            <div style="font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace;">
               ${H(pixCode)}
             </div>
           </div>
-          <button class="btn btn-sm" id="tdm-btn-copy-pix" style="background: rgba(6,182,212,0.2); color: #38bdf8; border-color: rgba(6,182,212,0.5); font-size: 11px; font-weight: 700; flex-shrink: 0; padding: 4px 10px; border-radius: 6px;">
+          <button class="btn btn-sm" id="tdm-btn-copy-pix" style="background: rgba(6,182,212,0.2); color: #38bdf8; border-color: rgba(6,182,212,0.5); font-size: 12px; font-weight: 700; flex-shrink: 0; padding: 4px 10px; border-radius: 6px;">
             📋 Copiar
           </button>
         </div>
@@ -157,11 +157,11 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
         </button>
         ${isPaid ? `
           <button type="button" class="btn btn-secondary" id="tdm-btn-pay" style="flex: 1; min-width: 150px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px; background: rgba(255,255,255,0.06);" ${disabledAttr}>
-            <span>↩️</span> Desfazer Pagamento
+            <span>↩️</span> ${isIncome ? 'Marcar como não recebido' : 'Desfazer pagamento'}
           </button>
         ` : `
           <button type="button" class="btn btn-primary" id="tdm-btn-pay" style="flex: 1; min-width: 150px; background: #10b981; border-color: #10b981; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px;" ${disabledAttr}>
-            <span>✅</span> Liquidar / Pagar
+            <span>✅</span> ${isIncome ? 'Já recebi' : 'Marcar como pago'}
           </button>
         `}
       </div>
@@ -171,7 +171,7 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
   if (pixCode) {
     document.getElementById('tdm-btn-copy-pix').onclick = () => {
       navigator.clipboard.writeText(pixCode);
-      toast('Código PIX copiado para a área de transferência!', 'success');
+      toast('Código PIX copiado! Cole no app do seu banco.', 'success');
     };
   }
 
@@ -188,7 +188,7 @@ function openTransactionDetailsModal({ tx, item, accounts = [], categories = [],
     Modal.close();
     if (isPaid) {
       await window.api.transactions.togglePaid(tx.id);
-      toast('Pagamento desfeito! Lançamento voltou para pendente.');
+      toast('Desfeito!');
       onUpdate?.();
     } else {
       openPaymentDateModal((tx || item).id, txDate, () => onUpdate?.());

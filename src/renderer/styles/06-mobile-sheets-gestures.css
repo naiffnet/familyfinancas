@@ -1,64 +1,7 @@
 /* ══════════════════════════════════════════════════════════
-   06-mobile-sheets-gestures.css — Celular: barra de orçamento, lançamento rápido e gestos
+   06-mobile-sheets-gestures.css — Celular: janela de lançamento rápido
    ══════════════════════════════════════════════════════════ */
 @media (max-width: 768px) {
-  /* ══════════════════════════════════════════
-     BARRA DE ORÇAMENTO DO CARTÃO PRINCIPAL
-     ══════════════════════════════════════════ */
-  .hero-budget-bar-wrap {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-  }
-
-  .hero-budget-labels {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-    font-size: 10px;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-
-  .hero-budget-bar-bg {
-    height: 6px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 3px;
-    overflow: hidden;
-  }
-
-  .hero-budget-bar-fill {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* Pontos indicadores do carrossel de cartões */
-  .slider-dots {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 5px;
-    margin-top: 6px;
-    height: 10px;
-  }
-
-  .slider-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--border);
-    transition: all 0.25s ease;
-    cursor: pointer;
-  }
-
-  .slider-dot.active {
-    background: var(--accent, #10b981);
-    width: 16px;
-    border-radius: 3px;
-  }
-
   /* ══════════════════════════════════════════
      QUICK ENTRY BOTTOM SHEET
      ══════════════════════════════════════════ */
@@ -125,8 +68,8 @@
     background: rgba(255,255,255,0.07);
     border: 1px solid var(--border);
     border-radius: 50%;
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -153,7 +96,7 @@
     background: transparent !important;
     color: var(--text-muted) !important;
     transition: all 0.2s ease !important;
-    min-height: 40px !important;
+    min-height: 44px !important;
   }
 
   .type-toggle-btn.active-expense {
@@ -177,7 +120,7 @@
   }
 
   .qe-amount-label {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -201,7 +144,7 @@
   }
 
   .qe-cats-label {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -244,15 +187,12 @@
   }
 
   .qe-cat-name {
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-align: center;
     line-height: 1.2;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .qe-cat-chip.selected .qe-cat-name {
@@ -280,7 +220,7 @@
   }
 
   .qe-field label {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -294,9 +234,8 @@
     border-radius: 10px !important;
     padding: 8px 10px !important;
     color: var(--text-primary) !important;
-    font-size: 13px !important;
     font-weight: 600 !important;
-    min-height: 40px !important;
+    min-height: 44px !important;
   }
 
   /* Botão Salvar */
@@ -318,102 +257,9 @@
     transform: scale(0.97) !important;
   }
 
-  .quick-entry-submit.submit-expense {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
-    color: #fff !important;
-    box-shadow: 0 6px 18px rgba(239,68,68,0.35) !important;
-  }
-
-  .quick-entry-submit.submit-income {
+  .quick-entry-submit {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
     color: #fff !important;
-    box-shadow: 0 6px 18px rgba(16,185,129,0.35) !important;
-  }
-
-  /* ══════════════════════════════════════════
-     SWIPE-TO-PAY
-     ══════════════════════════════════════════ */
-  .lean-tx-item {
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.2s ease;
-    touch-action: pan-y;
-    will-change: transform;
-  }
-
-  .lean-tx-swipe-reveal-pay {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 16px;
-    font-size: 11px;
-    font-weight: 800;
-    gap: 4px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #fff;
-    transform: translateX(-100%);
-  }
-
-  /* Agrupamento por data na lista */
-  .tx-group-header {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 12px 2px 4px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .tx-group-header::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-    opacity: 0.5;
-  }
-
-  /* ══════════════════════════════════════════
-     MICRO-ANIMAÇÕES
-     ══════════════════════════════════════════ */
-  @keyframes slide-up-fade {
-    from { transform: translateY(14px); opacity: 0; }
-    to   { transform: translateY(0);   opacity: 1; }
-  }
-
-  .mobile-lean-container > * {
-    animation: slide-up-fade 0.4s cubic-bezier(0.32, 0.72, 0, 1) both;
-  }
-
-  .mobile-lean-container > *:nth-child(1) { animation-delay: 0.00s; }
-  .mobile-lean-container > *:nth-child(2) { animation-delay: 0.04s; }
-  .mobile-lean-container > *:nth-child(3) { animation-delay: 0.08s; }
-  .mobile-lean-container > *:nth-child(4) { animation-delay: 0.12s; }
-  .mobile-lean-container > *:nth-child(5) { animation-delay: 0.16s; }
-  .mobile-lean-container > *:nth-child(6) { animation-delay: 0.20s; }
-
-  /* Skeleton loading */
-  .skeleton-block {
-    background: linear-gradient(90deg,
-      var(--bg-raised, rgba(255,255,255,0.05)) 25%,
-      rgba(255,255,255,0.09) 50%,
-      var(--bg-raised, rgba(255,255,255,0.05)) 75%
-    );
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.4s infinite;
-    border-radius: 10px;
-  }
-
-  @keyframes skeleton-shimmer {
-    0%   { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
   }
 }
 

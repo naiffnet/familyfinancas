@@ -33,8 +33,9 @@ function _budgetSummary(budgets) {
   const left = total - spent;
   const pct = total > 0 ? Math.min(100, (spent / total) * 100) : 0;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const worst = budgets.map(b => ({ name: b.category_name, left: _budgetState(b).left })).sort((a, b) => a.left - b.left)[0];
   const sentence = over
-    ? `🔴 ${plural(over, 'limite passou', 'limites passaram')} do combinado${near ? ` e ${plural(near, 'está', 'estão')} quase no fim` : ''}.`
+    ? `🔴 ${H(worst.name)} ${worst.left < 0 ? `passou <b class="money-num">${fmt.currency(-worst.left)}</b> do limite` : 'chegou no limite'}${over > 1 ? `, e mais ${plural(over - 1, 'limite também passou', 'limites também passaram')}` : ''}. Segure esse gasto até o fim do mês.`
     : near
       ? `🟡 ${plural(near, 'limite está', 'limites estão')} quase no fim. Vá com calma nesses gastos.`
       : '🟢 Tudo dentro do combinado até agora.';
@@ -42,7 +43,7 @@ function _budgetSummary(budgets) {
     <section class="bs-summary" aria-label="Resumo dos limites">
       <div class="bs-sum-item"><span>Limite do mês</span><b class="money-num">${fmt.currency(total)}</b></div>
       <div class="bs-sum-item"><span>Já gasto</span><b class="money-num">${fmt.currency(spent)}</b></div>
-      <div class="bs-sum-item ${left >= 0 ? 'ok' : 'bad'}"><span>${left >= 0 ? 'Ainda pode gastar' : 'Passou'}</span><b class="money-num">${fmt.currency(Math.abs(left))}</b></div>
+      <div class="bs-sum-item ${left >= 0 ? 'ok' : 'bad'}"><span>${left >= 0 ? 'Ainda cabe nos limites' : 'Passou'}</span><b class="money-num">${fmt.currency(Math.abs(left))}</b></div>
       <div class="bs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Quanto do limite total já foi gasto"><span class="${left < 0 ? 'bad' : (over || near) ? 'warn' : ''}" style="width:${pct.toFixed(1)}%"></span></div>
       <p class="bs-sum-caption">${sentence}</p>
     </section>`;
@@ -66,6 +67,7 @@ function _budgetCard(b, canEdit) {
       <div class="bs-bar"><span class="${st.cls}" style="width:${Math.min(100, s.pct).toFixed(1)}%"></span></div>
       <footer class="bs-card-foot">
         <span>Gastou ${fmt.currency(s.spent)} de ${fmt.currency(s.amount)} (${s.pct.toFixed(0)}%)</span>
+        <button type="button" class="btn btn-ghost btn-sm bs-spending" data-category="${H(b.category_name)}">Ver gastos</button>
         ${canEdit ? `<button type="button" class="btn btn-ghost btn-sm bs-edit" data-cat-id="${Number(b.category_id) || 0}" data-amount="${Number(b.amount) || 0}" data-cat-name="${H(b.category_name)}">✏️ Mudar</button>` : ''}
       </footer>
     </article>`;
@@ -195,6 +197,12 @@ async function renderBudget() {
     });
     summary.innerHTML = _budgetSummary(budgets);
     grid.innerHTML = sorted.map(b => _budgetCard(b, isAdmin)).join('');
+    grid.querySelectorAll('.bs-spending').forEach(btn => {
+      btn.onclick = async () => {
+        const txs = await window.api.reports.getCashflow({ userId, month: State.currentMonth, year: State.currentYear });
+        openCategorySpendingModal(btn.dataset.category, Array.isArray(txs) ? txs : [], budgets);
+      };
+    });
     grid.querySelectorAll('.bs-edit').forEach(btn => {
       btn.onclick = () => openBudgetModal(null, Number(btn.dataset.catId) || 0, Number(btn.dataset.amount) || 0, btn.dataset.catName);
     });

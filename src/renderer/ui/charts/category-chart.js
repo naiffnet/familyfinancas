@@ -8,7 +8,7 @@ function chartOptions(type) {
   const base = {
     responsive: true, maintainAspectRatio: true,
     layout: {
-      padding: { left: hasAxes ? 60 : 20, right: 15, top: 10, bottom: 5 }
+      padding: { left: hasAxes ? 4 : 20, right: 15, top: 10, bottom: 5 }
     },
     plugins: {
       legend: { display: type === 'doughnut' || type === 'line', position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 10, boxWidth: 12 } },
@@ -27,10 +27,10 @@ function chartOptions(type) {
         ticks: {
           color: '#64748b',
           font: { size: 11 },
+          maxTicksLimit: 6,
           callback: (v) => {
-            const absVal = Math.abs(v);
-            const formattedVal = absVal >= 1000 ? (absVal / 1000).toFixed(0) + 'k' : absVal.toFixed(0);
-            return v < 0 ? `-R$ ${formattedVal}` : `R$ ${formattedVal}`;
+            const reais = Math.round(Math.abs(v)).toLocaleString('pt-BR');
+            return v < 0 ? `-R$ ${reais}` : `R$ ${reais}`;
           }
         }
       }
@@ -43,8 +43,8 @@ function chartOptions(type) {
 function _chartFilterSelect(id, label, options) {
   return `
     <div class="form-group" style="margin: 0; flex: 1; min-width: 110px;">
-      <label style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block; font-weight:600;">${label}</label>
-      <select id="${id}" style="padding: 4px 8px; font-size: 11px; width: 100%; height: 28px;">
+      <label style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; display: block; font-weight:600;">${label}</label>
+      <select id="${id}" style="padding: 4px 8px; font-size: 12px; width: 100%; height: 28px;">
         ${options.map(([value, text], i) => `<option value="${value}" ${i === 0 ? 'selected' : ''}>${text}</option>`).join('')}
       </select>
     </div>`;
@@ -61,13 +61,13 @@ function setupCategoryInteractiveChart(wrapperElementId, prefix, txs) {
   wrapper.innerHTML = `
     <div class="chart-filters-container" style="margin-bottom: 16px; padding: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border); border-radius: var(--radius-sm);">
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-        ${_chartFilterSelect(`${prefix}-metric-type`, 'Métrica', [['amount', '💰 Valor (R$)'], ['count', '🔄 Repetições']])}
-        ${_chartFilterSelect(`${prefix}-payment-status`, 'Pagamento', [['all', '👁️ Todas'], ['paid', '✅ Pagas'], ['pending', '⏳ Pendentes']])}
-        ${_chartFilterSelect(`${prefix}-tx-type`, 'Fluxo', [['expense', 'Saídas'], ['income', 'Entradas']])}
-        ${_chartFilterSelect(`${prefix}-chart-type`, 'Tipo de Gráfico', [['doughnut', '🍩 Rosca'], ['horizontalBar', '📊 Barras Lat.'], ['polarArea', '❄️ Área Polar']])}
+        ${_chartFilterSelect(`${prefix}-metric-type`, 'Mostrar', [['amount', '💰 Valor'], ['count', '🔄 Quantas vezes']])}
+        ${_chartFilterSelect(`${prefix}-payment-status`, 'Pagamento', [['all', '👁️ Todas'], ['paid', '✅ Pagas'], ['pending', '⏳ Falta pagar']])}
+        ${_chartFilterSelect(`${prefix}-tx-type`, 'O quê', [['expense', 'Gastos'], ['income', 'Entradas']])}
+        ${_chartFilterSelect(`${prefix}-chart-type`, 'Desenho', [['doughnut', '🍩 Rosca'], ['horizontalBar', '📊 Barras'], ['polarArea', '❄️ Leque']])}
       </div>
       <div style="border-top: 1px solid var(--border); padding-top: 8px;">
-        <label style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: block; font-weight:600;">Exibir Categorias</label>
+        <label style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: block; font-weight:600;">Tipos de gasto</label>
         <div id="${prefix}-categories-checkboxes" style="display: flex; gap: 8px; flex-wrap: wrap; max-height: 55px; overflow-y: auto; padding-right: 4px;"></div>
       </div>
     </div>
@@ -89,7 +89,7 @@ function setupCategoryInteractiveChart(wrapperElementId, prefix, txs) {
   const canvas          = document.getElementById(`${prefix}-canvas`);
 
   const categoryOf = t => ({
-    name: t.category_name || 'Sem Categoria',
+    name: t.category_name || 'Outros',
     icon: t.category_icon || '📋',
     color: t.category_color || '#94a3b8',
   });
@@ -103,7 +103,7 @@ function setupCategoryInteractiveChart(wrapperElementId, prefix, txs) {
     const prevChecked = cbContainer.dataset.checkedCats ? JSON.parse(cbContainer.dataset.checkedCats) : null;
 
     cbContainer.innerHTML = uniqueCats.map(c => `
-      <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); cursor: pointer; user-select: none; background: rgba(255,255,255,0.03); padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px;">
+      <label style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); cursor: pointer; user-select: none; background: rgba(255,255,255,0.03); padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px;">
         <input type="checkbox" class="${prefix}-cat-check" value="${H(c.name)}" ${!prevChecked || prevChecked.includes(c.name) ? 'checked' : ''} style="margin: 0; cursor: pointer;">
         <span>${H(c.icon)} ${H(c.name)}</span>
       </label>
@@ -136,19 +136,22 @@ function setupCategoryInteractiveChart(wrapperElementId, prefix, txs) {
     const total = catList.reduce((acc, c) => acc + c[metric], 0);
 
     listEl.innerHTML = catList.length === 0
-      ? `<div class="no-data" style="font-size: 12px;">Nenhum lançamento no filtro.</div>`
+      ? `<div class="no-data" style="font-size: 12px;">Nada para mostrar com essas escolhas.</div>`
       : catList.map(c => `
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 12px;">
+          <button type="button" class="chart-cat-row" data-category="${H(c.name)}" title="Ver os lançamentos">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
               <div style="width: 8px; height: 8px; border-radius: 50%; background: ${H(c.color)}; flex-shrink: 0;"></div>
               <span style="font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${H(c.icon)} ${H(c.name)}</span>
             </div>
             <div style="text-align: right; flex-shrink: 0;">
-              <span style="font-weight: 700; color: var(--text-primary);">${metric === 'amount' ? fmt.currency(c.amount) : c.count + ' un.'}</span>
-              <span style="color: var(--text-muted); font-size: 10px; margin-left: 4px;">(${total > 0 ? ((c[metric] / total) * 100).toFixed(1) : '0'}%)</span>
+              <span style="font-weight: 700; color: var(--text-primary);">${metric === 'amount' ? fmt.currency(c.amount) : c.count + (c.count === 1 ? ' vez' : ' vezes')}</span>
+              <span style="color: var(--text-muted); font-size: 12px; margin-left: 4px;">(${total > 0 ? Math.round((c[metric] / total) * 100) : '0'}%)</span>
             </div>
-          </div>
+          </button>
         `).join('');
+    listEl.querySelectorAll('.chart-cat-row').forEach(row => {
+      row.onclick = () => openCategorySpendingModal(row.dataset.category, txs, [], txTypeSelect.value);
+    });
 
     if (State.charts[prefix]) {
       State.charts[prefix].destroy();
@@ -162,7 +165,7 @@ function setupCategoryInteractiveChart(wrapperElementId, prefix, txs) {
       options.indexAxis = 'y';
       options.plugins.legend = { display: false };
       if (metric === 'count') {
-        options.scales.x.ticks.callback = options.scales.y.ticks.callback = (v) => `${v} un`;
+        options.scales.x.ticks.callback = options.scales.y.ticks.callback = (v) => `${v}`;
       }
     }
 

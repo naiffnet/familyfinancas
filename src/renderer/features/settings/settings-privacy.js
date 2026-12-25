@@ -31,23 +31,17 @@ function renderSettingsLgpdTab(bodyEl) {
     </div>
   `;
 
-  // Mesmo overlay usado na tela de login (app.html)
-  const showLegalText = (title, text) => {
-    document.getElementById('lgpd-modal-title').textContent = title;
-    document.getElementById('lgpd-modal-content').textContent = text;
-    document.getElementById('lgpd-modal-overlay').style.display = 'flex';
-  };
   document.getElementById('btn-show-terms-settings').onclick = () => showLegalText('Termos de Uso', TERMS_OF_USE_TEXT);
   document.getElementById('btn-show-privacy-settings').onclick = () => showLegalText('Política de Privacidade (LGPD)', PRIVACY_POLICY_TEXT);
 
   document.getElementById('btn-export-my-data').onclick = async () => {
     try {
       const data = await window.api.auth.exportMyData(State.user.id);
-      if (!data) { toast('Erro ao exportar seus dados', 'error'); return; }
+      if (!data) { toast('Não deu para baixar seus dados', 'error'); return; }
       downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `meus-dados-financeiro-${fmt.todayUtc()}.json`);
-      toast('Seus dados foram exportados com sucesso!', 'success');
+      toast('Pronto! A cópia dos seus dados foi baixada.', 'success');
     } catch (err) {
-      toast('Erro ao exportar dados: ' + err.message, 'error');
+      toast('Não deu para baixar: ' + err.message, 'error');
     }
   };
 
@@ -56,21 +50,21 @@ function renderSettingsLgpdTab(bodyEl) {
 
 function openDeleteMyAccountModal() {
   if (State.user.username === 'adm') {
-    toast('O administrador do sistema (adm) não pode ser excluído!', 'error');
+    toast('A conta do administrador do app não pode ser apagada.', 'error');
     return;
   }
-  Modal.open('⚠️ Confirmar Exclusão de Conta', `
+  Modal.open('Apagar minha conta', `
     <div style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px;">
-      Esta ação é irreversível. Para confirmar a exclusão completa de todos os seus dados cadastrais e financeiros do sistema, digite a sua senha de acesso abaixo:
+      Não dá para desfazer. Sua conta e todos os seus dados serão apagados para sempre. Para confirmar, digite sua senha.
     </div>
     <div class="form-group">
-      <label for="delete-account-password">Sua Senha de Acesso</label>
-      <input type="password" id="delete-account-password" placeholder="Digite sua senha atual" style="width:100%;">
+      <label for="delete-account-password">Sua senha</label>
+      <input type="password" id="delete-account-password" placeholder="A senha que você usa para entrar" style="width:100%;">
     </div>
     <p class="auth-error" id="delete-account-error" style="margin: 0; font-size: 12px;"></p>
     <div class="modal-footer" style="padding:0;border:none;margin-top:16px">
       <button class="btn btn-secondary" id="btn-cancel-delete">Cancelar</button>
-      <button class="btn btn-danger" id="btn-confirm-delete" style="background-color: #ef4444; border-color: #ef4444; color: #ffffff;">Excluir Conta Permanentemente</button>
+      <button class="btn btn-danger" id="btn-confirm-delete" style="background-color: #ef4444; border-color: #ef4444; color: #ffffff;">Apagar para sempre</button>
     </div>
   `);
 
@@ -79,25 +73,27 @@ function openDeleteMyAccountModal() {
   const fail = (message) => {
     errEl.textContent = message;
     confirmBtn.disabled = false;
-    confirmBtn.textContent = 'Excluir Conta Permanentemente';
+    confirmBtn.textContent = 'Apagar para sempre';
   };
 
   document.getElementById('btn-cancel-delete').onclick = Modal.close;
   confirmBtn.onclick = async () => {
     const password = document.getElementById('delete-account-password').value;
     errEl.textContent = '';
-    if (!password) { errEl.textContent = 'Por favor, insira sua senha.'; return; }
+    if (!password) { errEl.textContent = 'Digite sua senha.'; return; }
     confirmBtn.disabled = true;
-    confirmBtn.textContent = 'Processando...';
+    confirmBtn.textContent = 'Apagando...';
 
-    const authCheck = await window.api.auth.login({ username: State.user.username, password });
-    if (!authCheck.success) return fail('Senha incorreta. Acesso negado.');
-
-    const delRes = await window.api.auth.deleteSelf(State.user.id);
-    if (!delRes.success) return fail(delRes.error || 'Erro ao processar exclusão de dados.');
+    let delRes;
+    try {
+      delRes = await window.api.auth.deleteSelf(State.user.id, password);
+    } catch (e) {
+      return fail(e.message);
+    }
+    if (!delRes.success) return fail(delRes.error || 'Não deu para apagar. Tente de novo.');
 
     Modal.close();
-    toast('Sua conta e todos os seus dados foram purgados do sistema.', 'success');
+    toast('Sua conta e seus dados foram apagados.', 'success');
     localStorage.removeItem('sessionToken');
     sessionStorage.removeItem('sessionToken');
     State.user = null;

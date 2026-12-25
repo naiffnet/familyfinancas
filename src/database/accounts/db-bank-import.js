@@ -217,7 +217,7 @@ module.exports = (Base) => class extends Base {
       success: true,
       matchedCount,
       createdCount,
-      message: `Conciliação concluída: ${matchedCount} lançamento(s) vinculados e ${createdCount} criado(s)!`
+      message: `Pronto! ${matchedCount} já estavam anotados e ${createdCount} foram trazidos do extrato.`
     };
   }
 };

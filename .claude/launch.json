@@ -10,6 +10,16 @@
         "DATABASE_PATH": "scratch/demo-dashboard.db",
         "PORT": "3000"
       }
+    },
+    {
+      "name": "familia-ficticia",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/start-web-dev.js"],
+      "port": 3111,
+      "env": {
+        "DATABASE_PATH": "scratch/familia-ficticia/teste.db",
+        "PORT": "3111"
+      }
     }
   ]
 }

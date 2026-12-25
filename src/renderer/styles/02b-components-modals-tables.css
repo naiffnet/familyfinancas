@@ -45,7 +45,7 @@
 ═════════════════════════════════════════ */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; font-weight: 600; padding: 3px 8px;
+  font-size: 12px; font-weight: 600; padding: 3px 8px;
   border-radius: 20px; white-space: nowrap;
 }
 .badge-green { background: var(--accent-dim); color: var(--accent-light); }
@@ -66,7 +66,7 @@
 .account-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--border-light); }
 .account-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
 .account-type-badge {
-  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 8px;
 }
 
@@ -83,7 +83,7 @@
 }
 .settings-item-info { flex: 1; }
 .settings-item-name { font-size: 14px; font-weight: 500; }
-.settings-item-sub { font-size: 11px; color: var(--text-muted); }
+.settings-item-sub { font-size: 12px; color: var(--text-muted); }
 .settings-item-actions { display: flex; gap: 6px; }
 
 /* ════════════════════════════════════════
@@ -93,7 +93,7 @@
 table { width: 100%; border-collapse: collapse; }
 thead th {
   text-align: left; padding: 10px 16px;
-  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
@@ -377,4 +377,44 @@ tbody td { padding: 12px 16px; font-size: 13px; }
     background: transparent !important;
     color: #0f172a !important;
   }
+}
+
+/* ════════════════════════════════════════
+   "MAIS OPÇÕES" DOS FORMULÁRIOS
+═════════════════════════════════════════ */
+.more-options { margin: 4px 0 14px; padding: 0 12px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.more-options > summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+.more-options[open] { padding-bottom: 12px; }
+.more-options-title { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.more-options-hint { margin: 2px 0 10px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+
+/* Linha tocável da lista de tipos do gráfico */
+.chart-cat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.chart-cat-row:hover { background: var(--bg-hover); }
+
+/* Gastos de um tipo (janela aberta pelo Início, Limites e Análises) */
+.cat-spend-total { font-size: 15px; color: var(--text-secondary); }
+.cat-spend-total b { color: var(--text-primary); }
+.cat-spend-limit { margin-top: 6px; font-size: 14px; color: var(--text-secondary); }
+.cat-spend ul { list-style: none; margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.cat-spend-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.cat-spend-item:disabled { cursor: default; }
+.cat-spend-item:not(:disabled):hover { border-color: var(--accent); }
+.cat-spend-text, .cat-spend-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cat-spend-text strong { font-size: 14px; overflow-wrap: anywhere; }
+.cat-spend-side { align-items: flex-end; flex-shrink: 0; font-size: 14px; }
+.cat-spend-item small { font-size: 12.5px; color: var(--text-secondary); }
+
+/* Telas que não fazem sentido para filhos (o servidor confere o acesso de novo) */
+body.is-child .adult-only { display: none !important; }
+
+/* Tabela no computador, cartões no celular: nome e valor em destaque, o resto numa linha embaixo */
+.tc-sub { display: none; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--text-secondary); }
+@media (max-width: 768px) {
+  .table-cards thead, .table-cards td:not(.tc-main):not(.tc-val):not(.no-data) { display: none; }
+  .table-cards tr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  .table-cards td { display: block; padding: 0; font-size: 14px; }
+  .table-cards .tc-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .table-cards .tc-val { flex-shrink: 0; }
+  .table-cards .tc-sub { display: block; }
 }

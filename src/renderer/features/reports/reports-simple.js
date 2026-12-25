@@ -59,7 +59,7 @@ async function renderReportsSummary(content) {
   const noPenaltyText = !summary
     ? 'Nenhum juro ou multa registrado neste mês.'
     : hasOverdue
-      ? 'Nenhum juro ou multa registrado neste mês, mas há contas atrasadas em aberto.'
+      ? 'Você tem contas atrasadas que podem gerar juros.'
       : 'Nenhuma conta em atraso.';
 
   // Assinaturas
@@ -67,35 +67,47 @@ async function renderReportsSummary(content) {
   const subsAnnual = Number(radar?.totalAnnual || 0);
   const subsCount = (radar?.subscriptions || []).length;
 
-  // Guardado: mesma conta do destaque (entrou − saiu), para os números baterem na tela.
+  // Sobra: mesma conta do destaque (entrou − saiu), para os números baterem na tela.
   const savingsPct = income > 0 ? Math.round((result / income) * 100) : 0;
 
   // Próximos 30 dias
   const negRisk = !!forecast?.hasNegativeRisk;
+  // Moradia pesa em quase toda casa: a dica aponta o maior gasto que dá para diminuir
+  const cuttable = Object.values(cats).filter(c => !/moradia|aluguel|casa|sa[uú]de|educa|escola|imposto|d[ií]vida/i.test(c.name))
+    .sort((a, b) => b.amount - a.amount)[0];
   const minBal = Number(forecast?.minProjectedBalance || 0);
   const finalBal = Number(forecast?.finalProjectedBalance || 0);
 
   const tip = penalty > 0
     ? `Você pagou <b class="money-num">${fmt.currency(penalty)}</b> só de juros e multas. Pagar as contas no dia certo é dinheiro que fica com você.`
     : negRisk
-      ? `O saldo pode ficar negativo em ${H(fmt.date(forecast.firstNegativeDate))}. Se der, adie uma compra grande ou separe dinheiro para esse dia.`
+      ? `Em ${H(fmt.date(forecast.firstNegativeDate))} pode faltar <b class="money-num">${fmt.currency(Math.abs(minBal))}</b>. Veja o que dá para adiar.`
       : topCats[0] && pct(topCats[0].amount) >= 40
-        ? `<b>${escapeHtml(topCats[0].name)}</b> levou ${pct(topCats[0].amount)}% dos gastos. É o lugar onde um pequeno corte faz mais diferença.`
+        ? cuttable && cuttable.name !== topCats[0].name
+          ? `<b>${escapeHtml(topCats[0].name)}</b> é seu maior gasto. Para economizar, comece por <b>${escapeHtml(cuttable.name)}</b>: <b class="money-num">${fmt.currency(cuttable.amount)}</b> no mês.`
+          : `<b>${escapeHtml(topCats[0].name)}</b> é seu maior gasto: de cada R$ 100, R$ ${pct(topCats[0].amount)} foram para lá.`
         : subsAnnual > 0
           ? `As assinaturas custam <b class="money-num">${fmt.currency(subsAnnual)}</b> por ano. Vale conferir se todas ainda são usadas.`
-          : 'Continue lançando os gastos do dia a dia: quanto mais completo, mais certeiro fica o resumo.';
+          : 'Continue anotando os gastos do dia a dia: quanto mais completo, mais certeiro fica o resumo.';
 
-  const card = ({ q, a, cls = '', detail, tab }) => `
+  const tipCategory = (cuttable || topCats[0])?.name;
+  const tipButton = penalty > 0 ? ['tab', 'interest', 'Ver os juros']
+    : negRisk ? ['tab', 'forecast', 'Ver os próximos 30 dias']
+    : topCats[0] && pct(topCats[0].amount) >= 40 ? ['category', tipCategory, 'Ver esses gastos']
+    : subsAnnual > 0 ? ['tab', 'subscriptions', 'Ver assinaturas']
+    : null;
+
+  const card = ({ q, a, cls = '', detail, tab, action }) => `
     <article class="rs-q ${cls}">
       <div class="rs-q-title">${q}</div>
       <div class="rs-q-answer">${a}</div>
       <div class="rs-q-detail">${detail}</div>
-      <button type="button" class="rs-q-link" data-goto-tab="${tab}">Ver detalhes</button>
+      ${action || `<button type="button" class="rs-q-link" data-goto-tab="${tab}">Ver detalhes</button>`}
     </article>`;
 
   content.innerHTML = `
     <section class="rs-hero ${result >= 0 ? 'ok' : 'bad'}">
-      <div class="rs-hero-label">Em ${escapeHtml(monthLabel)}, até agora</div>
+      <div class="rs-hero-label">Em ${escapeHtml(monthLabel)}${toPay > 0 ? ', até agora' : ''}</div>
       <div class="rs-hero-value money-num">${result >= 0 ? 'Sobrou' : 'Faltou'} ${fmt.currency(Math.abs(result))}</div>
       <div class="rs-hero-row">
         <span>Entrou <b class="money-num">${fmt.currency(income)}</b></span>
@@ -109,30 +121,30 @@ async function renderReportsSummary(content) {
         q: 'Onde mais gastei?',
         a: topCats[0] ? `${H(topCats[0].icon)} ${escapeHtml(topCats[0].name)}` : 'Nenhum gasto ainda',
         detail: topCats.length
-          ? topCats.map(c => `${escapeHtml(c.name)}: <b class="money-num">${fmt.currency(c.amount)}</b> (${pct(c.amount)}%)`).join('<br>')
-          : 'Lance seus gastos para ver para onde o dinheiro vai.',
+          ? topCats.map(c => `<button type="button" class="rs-cat" data-spending-category="${H(c.name)}">${escapeHtml(c.name)}: <b class="money-num">${fmt.currency(c.amount)}</b> ›</button>`).join('')
+          : 'Anote seus gastos para ver para onde o dinheiro vai.',
         tab: 'categories',
       })}
       ${card({
-        q: 'Vou ficar no vermelho?',
-        a: forecast ? (negRisk ? '⚠️ Pode ficar' : '✅ Não, pelo que está previsto') : 'Sem previsão',
+        q: 'Vai faltar dinheiro?',
+        a: forecast ? (negRisk ? '⚠️ Pode faltar' : '✅ Não, pelo que está previsto') : 'Sem previsão',
         cls: negRisk ? 'bad' : 'ok',
         detail: forecast
           ? (negRisk
-              ? `Em ${H(fmt.date(forecast.firstNegativeDate))} o saldo pode chegar a <b class="money-num">${fmt.currency(minBal)}</b>.`
-              : `O saldo mais baixo dos próximos 30 dias deve ser <b class="money-num">${fmt.currency(minBal)}</b>. Daqui a 30 dias: <b class="money-num">${fmt.currency(finalBal)}</b>.`)
+              ? `Em ${H(fmt.date(forecast.firstNegativeDate))} o saldo pode ficar em <b class="money-num">${fmt.currency(minBal)}</b>.`
+              : `No dia mais apertado dos próximos 30 dias você deve ter <b class="money-num">${fmt.currency(minBal)}</b>. Daqui a 30 dias, <b class="money-num">${fmt.currency(finalBal)}</b>.`)
           : 'Cadastre suas contas para o app prever o saldo.',
         tab: 'forecast',
       })}
       ${card({
-        q: 'Quanto guardei?',
-        a: income > 0 ? `${savingsPct > 0 ? savingsPct : 0}% do que entrou` : '—',
+        q: 'Quanto sobrou?',
+        a: income > 0 ? `${savingsPct > 0 ? `R$ ${savingsPct} de cada R$ 100` : 'Nada ainda'}` : '—',
         cls: savingsPct >= 10 ? 'ok' : savingsPct < 0 ? 'bad' : 'warn',
         detail: income > 0
           ? (result >= 0
-              ? `Sobraram <b class="money-num">${fmt.currency(result)}</b>. Guardar 10% ou mais por mês já é um ótimo começo.`
+              ? `Sobraram <b class="money-num">${fmt.currency(result)}</b>${toPay > 0 ? ` até agora, mas ainda faltam <b class="money-num">${fmt.currency(toPay)}</b> para pagar` : ''}. Guardar 10% ou mais por mês já é um ótimo começo.`
               : `Saiu mais do que entrou. Vale olhar os maiores gastos para equilibrar.`)
-          : 'Lance o que você recebe para calcular.',
+          : 'Anote o que você recebe para calcular.',
         tab: 'dre',
       })}
       ${card({
@@ -145,21 +157,26 @@ async function renderReportsSummary(content) {
       })}
       ${card({
         q: 'Paguei juros por atraso?',
-        a: penalty > 0 ? `Sim, <span class="money-num">${fmt.currency(penalty)}</span>` : hasOverdue ? 'Ainda não' : '🎉 Não',
+        a: penalty > 0 ? `Sim, <span class="money-num">${fmt.currency(penalty)}</span>` : hasOverdue ? 'Cuidado' : '🎉 Não',
         cls: penalty > 0 ? 'bad' : hasOverdue ? 'warn' : 'ok',
         detail: penalty > 0
           ? `${lateCount} conta${lateCount > 1 ? 's' : ''} paga${lateCount > 1 ? 's' : ''} com atraso neste mês.`
           : `${noPenaltyText}${discount > 0 ? ` E você ainda economizou <b class="money-num">${fmt.currency(discount)}</b> com descontos.` : ''}`,
         tab: 'interest',
+        action: !(penalty > 0) && hasOverdue ? '<button type="button" class="rs-q-link" data-action="navigate" data-page="dashboard">Ver contas atrasadas</button>' : '',
       })}
     </div>
 
     <section class="rs-tip">
       <span class="rs-tip-icon" aria-hidden="true">💡</span>
-      <div><b>Dica do mês</b><br>${tip}</div>
+      <div><b>Dica do mês</b><br>${tip}
+        ${tipButton ? `<button type="button" class="rs-q-link" ${tipButton[0] === 'tab' ? `data-goto-tab="${tipButton[1]}"` : `data-spending-category="${H(tipButton[1])}"`}>${tipButton[2]}</button>` : ''}</div>
     </section>
   `;
 
+  content.querySelectorAll('[data-spending-category]').forEach(b => {
+    b.onclick = () => openCategorySpendingModal(b.dataset.spendingCategory, list, []);
+  });
   content.querySelectorAll('[data-goto-tab]').forEach(b => {
     b.addEventListener('click', () => {
       document.querySelector(`.report-tab[data-tab="${b.dataset.gotoTab}"]`)?.click();

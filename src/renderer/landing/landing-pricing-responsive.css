@@ -804,6 +804,7 @@
 @media (max-width: 640px) {
   .landing-header {
     height: 65px;
+    margin: 0 -16px;
   }
   .nav-cta {
     display: none;

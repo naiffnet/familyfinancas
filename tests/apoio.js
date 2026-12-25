@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const AppDatabase = require('../src/database/db');
-const { createRpcRegistry, applyArgScope } = require('../src/server/rpc-registry');
+const { createRpcRegistry, applyArgScope, runAsActor } = require('../src/server/rpc-registry');
 const { validateRpcArgs } = require('../src/server/rpc-validators');
 const { PUBLIC_CHANNELS } = require('../src/server/security');
 
@@ -58,7 +58,7 @@ function createApp() {
     const invalid = validateRpcArgs(channel, args);
     if (invalid) return { invalid };
     if (!PUBLIC_CHANNELS.has(channel) && !(session && registry.ownershipChecks[channel](session, ...args))) return { denied: true };
-    return registry.handlers[channel](...applyArgScope(registry.argScopers, channel, session, args));
+    return runAsActor(session, () => registry.handlers[channel](...applyArgScope(registry.argScopers, channel, session, args)));
   }
 
   const balance = (id) => db.db.prepare('SELECT balance FROM accounts WHERE id = ?').get(id).balance;

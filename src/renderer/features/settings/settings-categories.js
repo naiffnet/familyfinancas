@@ -11,11 +11,11 @@ function renderSettingsCategoriesTab(bodyEl, { categories }) {
       <span style="font-size:20px">${H(c.icon)}</span>
       <div style="width:10px;height:10px;border-radius:50%;background:${H(c.color)};flex-shrink:0"></div>
       <div class="settings-item-info">
-        <div class="settings-item-name">${H(c.name)} ${c.is_default ? '<span style="font-size:10px;color:var(--text-muted);margin-left:6px;opacity:0.7;">(do app)</span>' : ''}</div>
+        <div class="settings-item-name">${H(c.name)} ${c.is_default ? '<span style="font-size:12px;color:var(--text-muted);margin-left:6px;opacity:0.7;">já vem no app</span>' : ''}</div>
       </div>
       <div class="settings-item-actions" style="display: flex; align-items: center; gap: 6px;">
         ${(!c.is_default || canEditDefaults) ? `<button class="btn btn-secondary btn-sm cat-edit" data-id="${H(c.id)}">✏️</button>` : ''}
-        ${!c.is_default ? `<button class="btn btn-danger btn-sm cat-delete" data-id="${H(c.id)}">🗑</button>` : `<span title="Categoria que já vem no app (não dá para excluir)" style="font-size:14px;opacity:0.5;margin: 0 8px; cursor: help;">🔒</span>`}
+        ${!c.is_default ? `<button class="btn btn-danger btn-sm cat-delete" data-id="${H(c.id)}">🗑</button>` : ''}
       </div>
     </div>`;
 
@@ -33,20 +33,20 @@ function renderSettingsCategoriesTab(bodyEl, { categories }) {
   bodyEl.innerHTML = `
     <div class="settings-tab-header">
       <div>
-        <h3>Categorias</h3>
+        <h3>Tipos de gasto</h3>
         <p>Os nomes que separam os gastos e as entradas (Mercado, Luz, Salário...). Ajudam a ver para onde vai o dinheiro.</p>
       </div>
-      <button class="btn btn-primary btn-sm" id="btn-add-category">+ Nova categoria</button>
+      <button class="btn btn-primary btn-sm" id="btn-add-category">+ Novo tipo</button>
     </div>
 
     <div style="position:relative;margin-bottom:16px;">
       <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text-muted);pointer-events:none;">🔍</span>
-      <input type="text" id="settings-cat-search" aria-label="Procurar categoria" placeholder="Procurar categoria..." style="padding-left:34px;">
+      <input type="text" id="settings-cat-search" aria-label="Procurar tipo" placeholder="Procurar tipo..." style="padding-left:34px;">
     </div>
 
     <div class="categories-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
-      ${column('expense', '💸', 'Gastos', 'Nenhuma categoria de gasto')}
-      ${column('income', '💰', 'Entradas', 'Nenhuma categoria de entrada')}
+      ${column('expense', '💸', 'Gastos', 'Nenhum tipo de gasto')}
+      ${column('income', '💰', 'Entradas', 'Nenhum tipo de entrada')}
     </div>
   `;
 
@@ -66,9 +66,9 @@ function renderSettingsCategoriesTab(bodyEl, { categories }) {
   bodyEl.querySelectorAll('.cat-delete').forEach(btn => {
     btn.onclick = async () => {
       const cat = categoryOf(btn);
-      if (await Modal.confirm(`Excluir a categoria "${cat.name || ''}"? Os lançamentos dela ficam sem categoria.`)) {
+      if (await Modal.confirm(`Excluir o tipo "${cat.name || ''}"? Os gastos dele ficam sem tipo.`)) {
         await window.api.categories.delete(cat.id);
-        toast('Categoria excluída');
+        toast('Tipo excluído');
         openSettingsModal('categories');
       }
     };
@@ -82,14 +82,16 @@ function openCategoryModal(editCategory = null) {
   let { icon, color } = editCategory || { icon: '📋', color: COLORS[0] };
   const type = editCategory ? editCategory.type : 'expense';
 
-  Modal.open(editCategory ? 'Editar Categoria' : 'Nova Categoria', `
-    <div class="form-group"><label>Nome</label><input type="text" id="cat-name" placeholder="Nome da categoria" value="${H(editCategory?.name)}"></div>
-    <div class="form-group"><label>Tipo</label><select id="cat-type">
-      <option value="expense" ${type === 'expense' ? 'selected' : ''}>Despesa</option>
-      <option value="income" ${type === 'income' ? 'selected' : ''}>Receita</option>
+  Modal.open(editCategory ? 'Editar tipo' : 'Novo tipo', `
+    <div class="form-group"><label>Nome</label><input type="text" id="cat-name" placeholder="Ex: Mercado" value="${H(editCategory?.name)}"></div>
+    <div class="form-group"><label>É de gasto ou de entrada?</label><select id="cat-type">
+      <option value="expense" ${type === 'expense' ? 'selected' : ''}>Gasto</option>
+      <option value="income" ${type === 'income' ? 'selected' : ''}>Entrada</option>
     </select></div>
-    <div class="form-group"><label>Ícone</label><div class="icon-picker" id="cat-icon-picker">${[...ICONS_EXPENSE, ...ICONS_INCOME].map(i => `<button class="icon-btn ${i === icon ? 'selected' : ''}" data-icon="${i}">${i}</button>`).join('')}</div></div>
+    <details class="more-options"><summary>Desenho e cor</summary>
+    <div class="form-group"><label>Desenho</label><div class="icon-picker" id="cat-icon-picker">${[...ICONS_EXPENSE, ...ICONS_INCOME].map(i => `<button class="icon-btn ${i === icon ? 'selected' : ''}" data-icon="${i}">${i}</button>`).join('')}</div></div>
     <div class="form-group"><label>Cor</label><div class="color-picker" id="cat-color-picker">${colorSwatchesHtml(color)}</div></div>
+    </details>
     <div class="modal-footer" style="padding:0;border:none;margin-top:4px">
       <button class="btn btn-secondary" id="cat-cancel">Cancelar</button>
       <button class="btn btn-primary" id="cat-save">${editCategory ? 'Salvar' : 'Criar'}</button>
@@ -100,17 +102,17 @@ function openCategoryModal(editCategory = null) {
   document.getElementById('cat-cancel').onclick = Modal.close;
   document.getElementById('cat-save').onclick = async () => {
     const name = document.getElementById('cat-name').value.trim();
-    if (!name) { toast('Informe o nome', 'error'); return; }
+    if (!name) { toast('Digite o nome', 'error'); return; }
 
     const data = { name, type: document.getElementById('cat-type').value, color, icon };
     const res = editCategory
       ? await window.api.categories.update({ id: editCategory.id, ...data })
       : await window.api.categories.create({ user_id: State.user.id, ...data });
     if (res && res.error) {
-      toast(`Erro ao ${editCategory ? 'atualizar' : 'criar'} categoria: ${res.error}`, 'error');
+      toast(`Não deu para salvar: ${res.error}`, 'error');
       return;
     }
-    toast(editCategory ? 'Categoria atualizada' : 'Categoria criada');
+    toast(editCategory ? 'Tipo salvo' : 'Tipo criado');
     Modal.close(); renderSettings();
   };
 }

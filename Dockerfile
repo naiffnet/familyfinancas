@@ -37,6 +37,8 @@ EXPOSE 3000
 # Variáveis de ambiente de produção padrão
 ENV NODE_ENV=production
 ENV PORT=3000
+# Horário de Brasília: sem isto, depois das 21h o servidor já considera o dia seguinte
+ENV TZ=America/Sao_Paulo
 
 # O volume do Fly é montado em /data DEPOIS da imagem: os arquivos já existentes nele
 # pertencem ao root (criados quando o app rodava como root) e o chown da imagem não vale

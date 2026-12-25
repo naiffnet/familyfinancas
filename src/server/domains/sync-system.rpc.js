@@ -4,7 +4,7 @@
  */
 const os = require('os');
 const QRCode = require('qrcode');
-const { isSameFamilyUser, isSystemAdminSession } = require('../security');
+const { isSameFamilyUser, isSystemAdminSession, isHostedServer } = require('../security');
 const { exportFinancialWorkbook } = require('../../domains/exports/excel-exporter');
 const {
   testBackupIntegrityPayload,
@@ -29,6 +29,7 @@ function scopeToSessionFamily(session, args) {
 }
 
 const hasFamily = (session) => !!(session && session.familyId);
+const hasFamilyOrAdmin = (session) => isSystemAdminSession(session) || hasFamily(session);
 
 module.exports = function createSyncSystemRpc(db) {
   // Busca de duplicados: userId e accountId são opcionais, mas se vierem precisam ser da família.
@@ -43,13 +44,19 @@ module.exports = function createSyncSystemRpc(db) {
   // Mesclar ou descartar um par exige que os dois lançamentos sejam da família.
   const pairInFamily = (session, d) => db.checkTransactionFamily(d.primaryTxId, session.familyId)
     && db.checkTransactionFamily(d.duplicateTxId, session.familyId);
+  // mergeBatch aceita também os nomes antigos dos campos
+  const normalizePair = (p) => ({
+    primaryTxId: p.primaryTxId || p.tx1_id || p.tx1Id,
+    duplicateTxId: p.duplicateTxId || p.tx2_id || p.tx2Id,
+  });
 
   return {
     'server:getInfo': {
       access: 'public',
       handler: async () => {
         const port = Number(process.env.PORT) || 3000;
-        const interfaces = os.networkInterfaces();
+        // Na nuvem não há Wi-Fi de casa: os endereços seriam os internos do servidor
+        const interfaces = isHostedServer() ? {} : os.networkInterfaces();
         const ips = [];
         for (const ifaceList of Object.values(interfaces)) {
           for (const iface of ifaceList || []) {
@@ -61,7 +68,7 @@ module.exports = function createSyncSystemRpc(db) {
         let qrCode = null;
         if (ips.length > 0) {
           try {
-            qrCode = await QRCode.toDataURL(`http://${ips[0]}:${port}`);
+            qrCode = await QRCode.toDataURL(`http://${ips[0]}:${port}/app.html`);
           } catch (e) {}
         }
         let lanEnabled = process.env.LAN_ENABLED === '1';
@@ -73,7 +80,9 @@ module.exports = function createSyncSystemRpc(db) {
       },
     },
     'server:setLanEnabled': {
-      access: 'family-admin',
+      access: 'custom',
+      // No computador da família o responsável decide; na nuvem a opção vale para todos
+      canAccess: (session) => isSystemAdminSession(session) || (session.profileType === 2 && !isHostedServer()),
       handler: ({ enabled } = {}) => {
         const val = enabled ? '1' : '0';
         db.db.prepare("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)").run();
@@ -87,17 +96,17 @@ module.exports = function createSyncSystemRpc(db) {
       handler: () => db.getServerLogs(),
     },
     'server:getMetrics': {
-      access: 'family-admin',
+      access: 'system-admin',
       handler: () => db.getSystemMetrics(),
     },
     'logs:getByFamily': {
       access: 'custom',
-      canAccess: (session, id) => isSystemAdminSession(session) || (id !== null && id !== undefined && Number(id) === Number(session.familyId)),
+      canAccess: (session, id) => isSystemAdminSession(session) || (session.profileType === 2 && !!id && Number(id) === Number(session.familyId)),
       handler: (id) => db.getFamilyLogs(id),
     },
     'audit:getLogs': {
       access: 'custom',
-      canAccess: (session, d) => isSystemAdminSession(session) || session.profileType === 2 || isSameFamilyUser(db, d ? d.userId : null, session.familyId),
+      canAccess: hasFamilyOrAdmin,
       // Não-admins: familyId sempre vem da sessão e o resultado é filtrado estritamente pela
       // família (queryAuditLogs também inclui registros com family_id NULL, que são globais).
       scopeArgs: (session, args) => {
@@ -105,6 +114,8 @@ module.exports = function createSyncSystemRpc(db) {
         const [payload, ...rest] = scopeToSessionFamily(session, args);
         payload.familyId = session.familyId || -1;
         payload[STRICT_FAMILY] = true;
+        // Só o responsável vê o histórico da família; os demais, apenas o próprio
+        if (session.profileType !== 2) payload.userId = session.userId;
         return [payload, ...rest];
       },
       handler: (d) => {
@@ -188,7 +199,7 @@ module.exports = function createSyncSystemRpc(db) {
       access: 'custom',
       canAccess: (session, d) => {
         if (!d || !Array.isArray(d.pairs)) return true;
-        return d.pairs.every(p => pairInFamily(session, p));
+        return d.pairs.every(p => !!p && pairInFamily(session, normalizePair(p)));
       },
       handler: (d) => db.mergeBatchTransactions(d),
     },

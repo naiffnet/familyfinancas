@@ -41,7 +41,7 @@ function _familyRowHtml(f) {
       <td>
         <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
           <button class="btn btn-secondary btn-sm btn-view-family-logs" data-id="${H(f.id)}" data-name="${H(f.name)}" style="background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); color: #60a5fa;" title="Ver logs de atividades desta família">🪵 Logs</button>
-          <button class="btn btn-secondary btn-sm btn-edit-family" data-id="${H(f.id)}" title="Editar quotas e limites da família">✏️ Editar</button>
+          <button class="btn btn-secondary btn-sm btn-edit-family" data-id="${H(f.id)}" title="Mudar nome e limites da família">✏️ Editar</button>
           ${f.id === 1
             ? `<span style="font-size:12px;opacity:0.5;color:var(--text-muted);" title="A Família Mestra não pode ser excluída">🔒 Mestra</span>`
             : `<button class="btn btn-primary btn-sm btn-access-family" data-id="${H(f.id)}" style="background: var(--accent); border-color: var(--accent); color: white;" title="Acessar painel e dados desta família">👁️ Acessar</button>
@@ -57,7 +57,7 @@ function _familyRowHtml(f) {
 async function _accessFamily(familyId, familyName) {
   const members = await window.api.auth.getUsers({ familyId });
   if (!members || members.length === 0) {
-    toast('Esta família ainda não possui nenhum membro cadastrado para visualização!', 'error');
+    toast('Esta família ainda não tem ninguém cadastrado.', 'error');
     return;
   }
   const targetUser = members.find(u => u.profile_type === 2) || members.find(u => u.profile_type === 3) || members[0];
@@ -81,7 +81,7 @@ async function _deleteFamily(id, name) {
     toast(`Família "${name}" excluída com sucesso.`);
     renderFamilies();
   } else {
-    toast(`Erro ao excluir: ` + r.error, 'error');
+    toast(`Não deu para excluir: ` + r.error, 'error');
   }
 }
 
@@ -93,11 +93,11 @@ async function renderFamilies() {
     page.innerHTML = `
       <div style="padding: 50px 20px; text-align: center; color: var(--text-muted);">
         <div style="font-size: 52px; margin-bottom: 16px;">🔒</div>
-        <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Acesso Restrito ao ADM Geral</h3>
+        <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Só para o administrador</h3>
         <p style="font-size: 13px; max-width: 450px; margin: 0 auto 20px auto; line-height: 1.5;">
-          Este painel é exclusivo para o Administrador Global Master / Dono do Aplicativo para gestão de múltiplas famílias.
+          Só quem administra o app pode abrir esta tela.
         </p>
-        <button class="btn btn-primary" data-action="navigate" data-page="dashboard">Voltar ao Dashboard</button>
+        <button class="btn btn-primary" data-action="navigate" data-page="dashboard">Voltar para o Início</button>
       </div>
     `;
     return;
@@ -114,25 +114,25 @@ async function renderFamilies() {
     page.innerHTML = `
       <div class="page-header">
         <div>
-          <h2 class="page-title">Famílias & Governança Geral</h2>
-          <p class="page-subtitle">Monitore as famílias cadastradas, quotas de uso e logs de atividades do VPS.</p>
+          <h2 class="page-title">Famílias</h2>
+          <p class="page-subtitle">As famílias que usam o app, o limite de cada uma e o que aconteceu.</p>
         </div>
       </div>
 
       <div class="adm-families-grid">
-        <div class="adm-card" style="grid-column: span 2; overflow-x: auto;">
-          <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <span>👥 Famílias no Servidor</span>
-            <button class="btn btn-primary btn-sm" id="btn-adm-new-family">+ Criar Família</button>
+        <div class="adm-card" style="overflow-x: auto;">
+          <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
+            <span>👥 Famílias</span>
+            <button class="btn btn-primary btn-sm" id="btn-adm-new-family">+ Criar família</button>
           </div>
           <table class="adm-table">
             <thead>
               <tr>
                 <th>Nome da Família</th>
                 <th>Data de Criação</th>
-                <th style="text-align: center;">Membros / Quota</th>
-                <th style="text-align: center;">Contas / Quota</th>
-                <th style="text-align: center;">Transações</th>
+                <th style="text-align: center;">Pessoas / limite</th>
+                <th style="text-align: center;">Contas / limite</th>
+                <th style="text-align: center;">Lançamentos</th>
                 <th style="text-align: center;">Volume Gasto</th>
                 <th style="text-align: center;">Ações</th>
               </tr>
@@ -145,10 +145,10 @@ async function renderFamilies() {
 
         <div class="adm-card" style="display: flex; flex-direction: column; max-height: 500px;">
           <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-            <span>💻 Logs do Servidor (VPS)</span>
+            <span>💻 O que aconteceu no app</span>
             <div style="display: flex; align-items: center; gap: 8px;">
               <span id="active-log-filter" style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">Filtro: Todos</span>
-              <button class="btn btn-secondary btn-sm" id="btn-clear-log-filter" style="display: none; padding: 2px 8px; font-size: 11px;">✕ Limpar</button>
+              <button class="btn btn-secondary btn-sm" id="btn-clear-log-filter" style="display: none; padding: 2px 8px; font-size: 12px;">✕ Limpar</button>
             </div>
           </div>
           <div class="adm-logs-console" style="flex-grow: 1; overflow-y: auto;">
@@ -160,13 +160,13 @@ async function renderFamilies() {
       <div class="settings-section" style="margin-top: 24px;">
         <div class="settings-section-title">🔧 Guia de Suporte ao Cliente (Troubleshooting)</div>
         <div class="card" style="padding: 20px; background: rgba(16, 185, 129, 0.02); border: 1px solid var(--border);">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
             <div>
               <h4 style="margin: 0 0 10px 0; color: var(--accent-light); font-size: 14px; font-weight: 700;">🧩 Diagnóstico por Logs</h4>
               <ul style="margin: 0; padding-left: 20px; font-size: 12px; color: var(--text-secondary); line-height: 1.6;">
                 <li><strong>Erros de Login/Acesso:</strong> Filtrar por <code>auth:login</code>. Senhas incorretas ou usuários inexistentes serão indicados nos logs de erro.</li>
                 <li><strong>Lançamentos Duplicados ou Perdidos:</strong> O log <code>transaction:create</code> e <code>transaction:delete</code> mostra exatamente quem fez a ação, o valor e a descrição.</li>
-                <li><strong>Excesso de Quotas:</strong> Se o cliente não conseguir criar contas ou membros, verifique se atingiu o limite da família. O log registrará as tentativas de criação frustradas.</li>
+                <li><strong>Limite cheio:</strong> Se o cliente não conseguir criar contas ou membros, verifique se atingiu o limite da família. O log registrará as tentativas de criação frustradas.</li>
               </ul>
             </div>
             <div>
@@ -209,7 +209,7 @@ async function renderFamilies() {
         renderLogsInConsole(await window.api.logs.getByFamily(id));
       } catch (e) {
         console.error(e);
-        toast('Erro ao buscar logs da família', 'error');
+        toast('Não deu para abrir os registros', 'error');
       }
     });
     onFamilyButton('.btn-edit-family', id => openAdmEditFamilyModal(id));
@@ -225,7 +225,7 @@ async function renderFamilies() {
 }
 
 function openAdmNewFamilyModal() {
-  Modal.open('👑 Nova Família & Admin', `
+  Modal.open('Nova família', `
     <div class="form-group">
       <label>Nome da Família</label>
       <input type="text" id="adm-family-name" placeholder="Ex: Família Souza">
@@ -233,37 +233,37 @@ function openAdmNewFamilyModal() {
     
     <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
       <div class="form-group" style="margin-bottom: 0;">
-        <label>Membros Máximos (Quota)</label>
+        <label>Quantas pessoas</label>
         <input type="number" id="adm-family-quota-users" min="1" max="50" value="6">
       </div>
       <div class="form-group" style="margin-bottom: 0;">
-        <label>Contas Máximas (Quota)</label>
+        <label>Quantas contas</label>
         <input type="number" id="adm-family-quota-accounts" min="1" max="100" value="10">
       </div>
     </div>
     
     <div style="border-top: 1px dashed var(--border); margin: 15px 0;"></div>
-    <div style="font-size: 12px; font-weight: 600; color: var(--accent-light); margin-bottom: 8px;">Membro Administrador Local (Adm da Família)</div>
+    <div style="font-size: 12px; font-weight: 600; color: var(--accent-light); margin-bottom: 8px;">Responsável pela família</div>
     
     <div class="form-group">
-      <label>Nome Completo do Adm da Família</label>
+      <label>Nome do responsável</label>
       <input type="text" id="adm-user-name" placeholder="Ex: Carlos Souza">
     </div>
     
     <div class="form-group">
-      <label>Nome de Usuário</label>
+      <label>Nome para entrar</label>
       <input type="text" id="adm-user-username" placeholder="Ex: carlos_souza">
     </div>
     
     <div class="form-group">
-      <label>Senha de Acesso</label>
-      <input type="password" id="adm-user-password" placeholder="Defina a senha inicial">
+      <label>Senha</label>
+      <input type="password" id="adm-user-password" placeholder="8 letras ou números, ou mais">
     </div>
     
     <p class="auth-error" id="adm-family-error"></p>
     <div class="modal-footer" style="padding:0;border:none;margin-top:16px">
       <button class="btn btn-secondary" id="adm-family-cancel">Cancelar</button>
-      <button class="btn btn-primary" id="adm-family-save">Criar Família & Admin</button>
+      <button class="btn btn-primary" id="adm-family-save">Criar família</button>
     </div>
   `);
 
@@ -290,7 +290,7 @@ function openAdmNewFamilyModal() {
     }
     
     if (quota_users <= 0 || quota_accounts <= 0) {
-      errEl.textContent = 'As quotas devem ser maiores do que zero!';
+      errEl.textContent = 'Os limites precisam ser maiores que zero.';
       return;
     }
 
@@ -317,22 +317,22 @@ async function openAdmEditFamilyModal(familyId) {
   const f = families.find(fam => fam.id === familyId);
   if (!f) return;
 
-  Modal.open('✏️ Editar Família & Quotas', `
+  Modal.open('✏️ Editar família', `
     <div class="form-group">
       <label>Nome da Família</label>
       <input type="text" id="edit-fam-name" value="${H(f.name)}">
     </div>
     
     <div style="border-top: 1px dashed var(--border); margin: 15px 0;"></div>
-    <div style="font-size: 12px; font-weight: 600; color: var(--accent-light); margin-bottom: 12px;">Limites de Quotas de Uso</div>
+    <div style="font-size: 12px; font-weight: 600; color: var(--accent-light); margin-bottom: 12px;">Limites da família</div>
     
     <div class="form-group">
-      <label>Quota de Usuários (Máximo de Perfis)</label>
+      <label>Quantas pessoas</label>
       <input type="number" id="edit-fam-quota-users" min="1" max="50" value="${H(f.quota_users)}">
     </div>
     
     <div class="form-group">
-      <label>Quota de Contas Bancárias (Máximo)</label>
+      <label>Quantas contas</label>
       <input type="number" id="edit-fam-quota-accounts" min="1" max="100" value="${H(f.quota_accounts)}">
     </div>
     
@@ -357,7 +357,7 @@ async function openAdmEditFamilyModal(familyId) {
     }
     
     if (quota_users <= 0 || quota_accounts <= 0) {
-      errEl.textContent = 'As quotas devem ser maiores do que zero!';
+      errEl.textContent = 'Os limites precisam ser maiores que zero.';
       return;
     }
 

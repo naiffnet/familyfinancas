@@ -3,9 +3,10 @@
  * Projeções Financeiras e Auditoria: Fluxo de Caixa Preditivo (7–90d),
  * Auditoria de Juros/Multas/Descontos e Simulador de Cenários de Estresse.
  */
-const { lastDayOfMonth, monthParams, toLocalDateString } = require('../helpers/dates');
+const { cardPurchaseDueDate, clampedDateString, monthParams, shiftMonth, toLocalDateString } = require('../helpers/dates');
 const { netAmount, round1, round2 } = require('../helpers/money');
 const { notDeletedSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+const { installmentAt } = require('../services/recurring-generator');
 
 // Encargos contam no mês do pagamento; sem ele, no do vencimento.
 const PAID_ON = 'COALESCE(t.payment_date, t.date)';
@@ -163,39 +164,54 @@ module.exports = (Base) => class extends Base {
     const user = userId && this.db.prepare('SELECT family_id FROM users WHERE id = ?').get(userId);
     if (!user) return { timeline: [], initialBalance: 0, hasNegativeRisk: false };
 
+    // Família inteira só para quem pode ver tudo; os demais projetam os próprios dados
+    const viewer = getViewerScope(this, userId);
+    const who = [viewer.kind === 'own' ? null : user.family_id, viewer.userId];
+
     const accounts = this.db.prepare(`
       SELECT a.* FROM accounts a
       JOIN users u ON a.user_id = u.id
       WHERE (u.family_id = ? OR a.user_id = ?) AND a.is_active = 1 AND a.type IN ('checking', 'wallet', 'savings')
-    `).all(user.family_id, userId);
+    `).all(...who);
 
-    const pendingTxsOfDay = this.db.prepare(`
-      SELECT t.type, t.amount
+    const startDate = new Date();
+    const today = toLocalDateString(startDate);
+    const byDate = {};
+    let overdueExpense = 0;
+    // Compra no cartão pesa no vencimento da fatura, não no dia da compra. Conta atrasada precisa
+    // ser paga já: entra hoje. Entrada atrasada não conta, porque não é certo que venha.
+    const plan = (item, date) => {
+      let when = item.account_type === 'credit' ? cardPurchaseDueDate(item.closing_day, item.due_day, date) : date;
+      if (when < today) {
+        if (item.type !== 'expense') return;
+        overdueExpense += netAmount(item);
+        when = today;
+      }
+      if (!byDate[when]) byDate[when] = { income: 0, expense: 0 };
+      byDate[when][item.type] += netAmount(item);
+    };
+
+    this.db.prepare(`
+      SELECT t.type, t.date, t.amount, t.penalty_amount, t.discount_amount,
+             a.type as account_type, a.closing_day, a.due_day
       FROM transactions t
       JOIN users u ON t.user_id = u.id
-      WHERE ${notDeletedSql('t')} AND (u.family_id = ? OR t.user_id = ?) AND t.date = ? AND t.is_paid = 0 AND t.is_avulso != 2
-    `);
-    // Só recorrências ativas que ainda NÃO viraram lançamento no mês; dia 31 cai no último dia de meses curtos.
-    const pendingRecurringOfDay = this.db.prepare(`
-      SELECT ri.type, ri.amount
+      LEFT JOIN accounts a ON t.account_id = a.id
+      WHERE ${notDeletedSql('t')} AND (u.family_id = ? OR t.user_id = ?)
+        AND t.is_paid = 0 AND t.is_avulso != 2 AND t.type IN ('income', 'expense')
+        AND COALESCE(a.type, 'checking') IN ('checking', 'wallet', 'savings', 'credit')
+    `).all(...who).forEach(t => plan(t, String(t.date).slice(0, 10)));
+
+    // Recorrências que ainda não viraram lançamento, só nos meses em que a série vale
+    const recurring = this.db.prepare(`
+      SELECT ri.*, a.type as account_type, a.closing_day, a.due_day as card_due_day
       FROM recurring_items ri
       JOIN users u ON ri.user_id = u.id
-      WHERE (u.family_id = ? OR ri.user_id = ?)
-        AND ri.is_active = 1
-        AND ${notDeletedSql('ri')}
-        AND (ri.due_day = ? OR (ri.due_day > ? AND ? = ?))
-        AND NOT EXISTS (
-          SELECT 1 FROM transactions t
-          WHERE t.recurring_item_id = ri.id AND ${notDeletedSql('t')} AND ${inMonthSql('t.date')}
-        )
-    `);
-    const invoicesDueOnDay = this.db.prepare(`
-      SELECT inv.amount
-      FROM invoices inv
-      JOIN accounts a ON inv.card_account_id = a.id
-      JOIN users u ON a.user_id = u.id
-      WHERE (u.family_id = ? OR a.user_id = ?) AND inv.due_date = ? AND inv.is_paid = 0
-    `);
+      JOIN accounts a ON ri.account_id = a.id
+      WHERE (u.family_id = ? OR ri.user_id = ?) AND ri.is_active = 1 AND ${notDeletedSql('ri')}
+        AND ri.type IN ('income', 'expense') AND a.type IN ('checking', 'wallet', 'savings', 'credit')
+    `).all(...who);
+    const hasTx = this.db.prepare(`SELECT 1 FROM transactions WHERE recurring_item_id = ? AND ${inMonthSql()}`);
 
     const initialBalance = accounts.reduce((sum, a) => sum + (a.balance || 0), 0);
     const overdraftAvailable = accounts.reduce((sum, a) => sum + (a.overdraft_limit || 0), 0);
@@ -206,30 +222,21 @@ module.exports = (Base) => class extends Base {
     let firstNegativeDate = null;
     let minBalance = initialBalance;
 
-    const startDate = new Date();
+    const lastDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + totalDays - 1);
+    const monthsAhead = (lastDate.getFullYear() - startDate.getFullYear()) * 12 + lastDate.getMonth() - startDate.getMonth();
+    for (const item of recurring) {
+      for (let k = 0; k <= monthsAhead; k++) {
+        const at = shiftMonth(startDate.getFullYear(), startDate.getMonth() + 1, k);
+        if (installmentAt(item, at.year, at.month) === null || hasTx.get(item.id, ...monthParams(at.month, at.year))) continue;
+        plan({ type: item.type, amount: item.amount, account_type: item.account_type, closing_day: item.closing_day, due_day: item.card_due_day },
+          clampedDateString(at.year, at.month, item.due_day || 1));
+      }
+    }
 
     for (let i = 0; i < totalDays; i++) {
       const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
       const dateStr = toLocalDateString(d);
-      const year = d.getFullYear();
-      const month = d.getMonth() + 1;
-      const day = d.getDate();
-      const lastDay = lastDayOfMonth(year, month);
-
-      let dailyIncome = 0;
-      let dailyExpense = 0;
-
-      const pending = [
-        ...pendingTxsOfDay.all(user.family_id, userId, dateStr),
-        ...pendingRecurringOfDay.all(user.family_id, userId, day, lastDay, day, lastDay, ...monthParams(month, year))
-      ];
-      for (const item of pending) {
-        if (item.type === 'income') dailyIncome += item.amount;
-        else if (item.type === 'expense') dailyExpense += item.amount;
-      }
-      for (const inv of invoicesDueOnDay.all(user.family_id, userId, dateStr)) {
-        dailyExpense += inv.amount;
-      }
+      const { income: dailyIncome, expense: dailyExpense } = byDate[dateStr] || { income: 0, expense: 0 };
 
       currentBalance = currentBalance + dailyIncome - dailyExpense;
       if (currentBalance < minBalance) minBalance = currentBalance;
@@ -250,6 +257,7 @@ module.exports = (Base) => class extends Base {
       timeline,
       initialBalance: round2(initialBalance),
       overdraftAvailable,
+      overdueExpense: round2(overdueExpense),
       finalProjectedBalance: round2(currentBalance),
       minProjectedBalance: round2(minBalance),
       hasNegativeRisk: firstNegativeDate !== null,
@@ -267,7 +275,7 @@ module.exports = (Base) => class extends Base {
     const baseEssential = dre.totalEssential || 2500;
     const baseLifestyle = dre.totalLifestyle || 1500;
     const liquidReserve = (patrimony?.distribution || [])
-      .filter(d => ['checking', 'cdb_di'].includes(d.key))
+      .filter(d => ['checking', 'cash', 'cdb_di'].includes(d.key))
       .reduce((sum, d) => sum + d.amount, 0) || patrimony.totalAssets || 10000;
 
     const simulatedIncome = Math.max(0, baseIncome * (1 - (incomeShockPct / 100)));
@@ -279,19 +287,20 @@ module.exports = (Base) => class extends Base {
 
     let emergencyRunwayMonths = 999;
     let stressStatus = 'safe';
-    let stressDiagnosis = '🟢 Finanças Resilientes: O orçamento continua gerando superávit mesmo sob o cenário de estresse.';
+    let stressDiagnosis = '🟢 Mesmo com esse imprevisto, ainda sobra dinheiro no mês.';
 
     if (simulatedNetMonthly < 0) {
       emergencyRunwayMonths = round1(liquidReserve / Math.abs(simulatedNetMonthly));
+      const monthsText = String(emergencyRunwayMonths).replace('.', ',');
       if (emergencyRunwayMonths < 3) {
         stressStatus = 'critical';
-        stressDiagnosis = `🔴 Risco Alto: A reserva cobrirá apenas ${emergencyRunwayMonths} meses de déficit. Recomenda-se cortar despesas variáveis imediatamente.`;
+        stressDiagnosis = `🔴 Seu dinheiro dura só ${monthsText} meses. Corte os gastos extras já.`;
       } else if (emergencyRunwayMonths < 6) {
         stressStatus = 'warning';
-        stressDiagnosis = `🟡 Atenção: Sobrevida estimada de ${emergencyRunwayMonths} meses. Reserva cobre o período de reestruturação.`;
+        stressDiagnosis = `🟡 Dá para aguentar ${monthsText} meses. Use esse tempo para se ajeitar.`;
       } else {
         stressStatus = 'moderate';
-        stressDiagnosis = `🟢 Resiliência Moderada: Sobrevida de ${emergencyRunwayMonths} meses de reserva em caixa.`;
+        stressDiagnosis = `🟢 Dá para aguentar ${monthsText} meses com o dinheiro que você tem.`;
       }
     }
 

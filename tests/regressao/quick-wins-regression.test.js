@@ -124,7 +124,11 @@ describe('Regressão do lote rápido (revisão 2)', () => {
     assert.strictEqual(maskCpf('123.456.789-12'), '***.***.***-12');
     assert.strictEqual(maskEmail('rita@example.com'), 'r***@example.com');
     assert.strictEqual(maskPhone('(51) 99876-1234'), '(**) *****-1234');
+    assert.deepStrictEqual(db.exportMyData(kidA).data.family_members.map(m => m.id), [kidA], 'sem "ver tudo", só a própria pessoa');
+    const before = db.getUserPermissions(kidA);
+    db.updateUserPermissions({ targetUserId: kidA, can_view_all: 1 });
     const kidExport = db.exportMyData(kidA);
+    db.updateUserPermissions({ ...before, targetUserId: kidA });
     const rita = kidExport.data.family_members.find(m => m.id === respA);
     assert.strictEqual(rita.cpf, '***.***.***-12');
     assert.strictEqual(rita.email, 'r***@example.com');

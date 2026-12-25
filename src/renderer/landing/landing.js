@@ -50,87 +50,87 @@ function toggleFaq(questionBtn) {
 const FEATURES_DATA = {
   cards: {
     icon: '💳',
-    badge: 'Controle de Crédito',
-    title: 'Faturas & Cartões de Crédito Inteligentes',
-    tagline: 'Chega de surpresas no fim do mês! Domine os ciclos de fechamento e vencimento de todos os seus cartões.',
-    problem: 'A maioria das famílias se desorganiza porque não sabe quanto do limite total já está ocupado com compras parceladas antigas e quando cada valor será cobrado.',
+    badge: 'Cartões',
+    title: 'Cartões e faturas',
+    tagline: 'Saiba quanto vem na fatura antes de ela chegar.',
+    problem: 'As parcelas antigas ocupam o limite, e a fatura chega maior do que se esperava.',
     benefits: [
-      { title: 'Ciclo Bancário em Tempo Real', desc: 'Cadastre o dia de fechamento (melhor dia de compras) e vencimento exatos de cada cartão.' },
-      { title: 'Widget de Limite Donut', desc: 'Visualize em gráfico visual de 360° quanto do limite total está livre e quanto está comprometido.' },
-      { title: 'Quitação & Liberação em 1 Clique', desc: 'Ao pagar a fatura, o app debita da sua conta corrente e restaura o limite do cartão automaticamente.' },
-      { title: 'Personalização com as Cores do seu Banco', desc: 'Identificação visual com Nubank, Inter, Itaú, Bradesco, C6 e outros bancos do Brasil.' }
+      { title: 'Dia certo', desc: 'Você cadastra o dia em que a fatura fecha e o dia em que vence.' },
+      { title: 'Quanto ainda pode usar', desc: 'O app mostra quanto do limite já está ocupado e quanto sobra.' },
+      { title: 'Marcar como paga', desc: 'Ao marcar a fatura como paga, o valor sai da conta escolhida e o limite volta.' },
+      { title: 'A cara do seu banco', desc: 'Cada cartão aparece com as cores do banco.' }
     ],
-    highlight: '💡 Dica de Ouro: Compras feitas após o fechamento da fatura caem apenas no mês seguinte, garantindo até 40 dias de prazo para pagar!'
+    highlight: '💡 Compras feitas depois que a fatura fecha só entram na fatura seguinte.'
   },
   reneg: {
     icon: '🤝',
-    badge: 'Recurso Exclusivo • NOVO',
-    title: 'Renegociação & Parcelamento Guiado de Faturas',
-    tagline: 'Atrasou o cartão ou a fatura pesou? Faça acordos com entrada e parcelamento sem perder o controle do limite.',
-    problem: 'Ao parcelar uma fatura atrasada com o banco, o usuário não sabe como lançar no controle financeiro, bagunça os meses futuros e perde a noção do limite.',
+    badge: 'Novo',
+    title: 'Acordo da fatura',
+    tagline: 'A fatura pesou e você combinou parcelas com o banco? Anote aqui.',
+    problem: 'Depois do acordo, fica difícil saber quanto falta pagar e quanto do limite está preso.',
     benefits: [
-      { title: 'Simulador em Tempo Real', desc: 'Simule entrada à vista e parcelamentos de 2x até 36x com juros compostos ou valores fixos fornecidos pelo banco.' },
-      { title: 'Amortização Contábil Atômica', desc: 'Dá baixa na fatura anterior com status "Renegociada" e debita a entrada da conta corrente na hora.' },
-      { title: 'Comprometimento Inteligente do Limite', desc: 'O limite do cartão segura o saldo financiado e vai liberando mês a mês conforme cada parcela do acordo for quitada.' },
-      { title: 'Transparência Familiar', desc: 'Toda a renegociação fica registrada no histórico para que todos acompanhem a extinção da dívida.' }
+      { title: 'Veja o total', desc: 'O app mostra quanto você vai pagar no total e quanto é a mais que a fatura.' },
+      { title: 'Entrada e parcelas', desc: 'A entrada e as parcelas ficam anotadas nos meses certos.' },
+      { title: 'Limite do cartão', desc: 'O limite volta aos poucos, conforme você paga as parcelas.' },
+      { title: 'Todos acompanham', desc: 'A família vê quanto falta para terminar.' }
     ],
-    highlight: '⭐ Diferencial Único: Nenhum outro aplicativo financeiro no Brasil realiza a gestão contábil de acordos de fatura com controle de limite como o FinançasFamília!'
+    highlight: '⭐ O acordo é feito com o banco. O app só anota e organiza.'
   },
   recurring: {
     icon: '🔄',
-    badge: 'Automação & Auto-Healing',
-    title: 'Motor de Recorrências Inteligente',
-    tagline: 'Automatize todas as contas fixas, parcelamentos e salários com inteligência de auto-correção.',
-    problem: 'Digitar água, luz, internet, aluguel, assinaturas e parcelamentos todo mês consome tempo e gera esquecimentos que custam multas.',
+    badge: 'Contas de todo mês',
+    title: 'Contas que se repetem entram sozinhas',
+    tagline: 'Cadastre uma vez e pronto: todo mês elas aparecem.',
+    problem: 'Anotar água, luz, aluguel e parcelas todo mês cansa, e esquecer custa multa.',
     benefits: [
-      { title: 'Geração Mensal Automática', desc: 'O sistema projeta e cria os lançamentos fixos no primeiro dia do mês sem você precisar redigitar nada.' },
-      { title: 'Auto-Healing (Auto-Cura)', desc: 'Se você corrigir o valor ou descrição de uma recorrência, o sistema atualiza retroativamente mantendo a coerência histórica.' },
-      { title: 'Controle de Parcelas (Ex: 1/12 a 12/12)', desc: 'Numeração progressiva com contagem regressiva para você saber a data exata em que uma dívida será quitada.' },
-      { title: 'Despesas Fixas vs Variáveis', desc: 'Saiba exatamente quanto do seu salário já nasce comprometido antes mesmo de iniciar o mês.' }
+      { title: 'Todo mês, sozinhas', desc: 'Contas, parcelas e salário aparecem no mês sem digitar de novo.' },
+      { title: 'Mudou o valor?', desc: 'Mude só este mês ou este mês e os próximos.' },
+      { title: 'Parcelas contadas', desc: 'Você vê 1/12, 2/12… e sabe quando termina.' },
+      { title: 'O que já tem dono', desc: 'Veja quanto do que entra já vai para as contas do mês.' }
     ],
-    highlight: '🚀 Economia de Tempo: Economize mais de 2 horas por mês que antes eram perdidas preenchendo planilhas manuais.'
+    highlight: '🚀 Menos digitação e menos conta esquecida.'
   },
   family: {
     icon: '👨‍👩‍👧‍👦',
-    badge: 'Planejamento Familiar',
-    title: 'Perfis Familiares & Mesadas Gamificadas',
-    tagline: 'Uma solução completa para toda a casa: dos responsáveis aos filhos aprendendo sobre o valor do dinheiro.',
-    problem: 'Aplicativos individuais não servem para uma família, e envolver os filhos nas finanças sem expor contas sigilosas costumava ser um obstáculo.',
+    badge: 'Para a casa toda',
+    title: 'Cada filho com a sua tela',
+    tagline: 'Adultos veem tudo. Filhos veem o que é deles.',
+    problem: 'É difícil ensinar os filhos a cuidar do dinheiro sem mostrar todas as contas da casa.',
     benefits: [
-      { title: 'Níveis de Permissão por Perfil', desc: 'Perfis dedicados para Responsáveis (administração total), Colaboradores e Filhos/Caçulas.' },
-      { title: 'Painel Lúdico de Mesada', desc: 'Interface visual educativa e divertida para os pequenos acompanharem tarefas, mesadas e metas de brinquedos.' },
-      { title: 'Privacidade Sob Medida', desc: 'Cada membro pode manter contas particulares ou compartilhar gastos comuns da casa.' },
-      { title: 'Auditoria de Eventos', desc: 'Registro transparente de quem lançou ou editou cada despesa da família.' }
+      { title: 'Você escolhe', desc: 'O responsável decide o que cada pessoa pode ver.' },
+      { title: 'Tela para crianças', desc: 'Quanto tem, quanto já gastou e um botão para anotar.' },
+      { title: 'Cofrinhos', desc: 'Os filhos maiores podem juntar dinheiro para o que querem comprar.' },
+      { title: 'Quem mudou o quê', desc: 'Dá para ver quem anotou ou mudou cada gasto.' }
     ],
-    highlight: '🧸 Educação Financeira Infantil: Ensine seus filhos a poupar e planejar sonhos desde pequenos com um painel interativo!'
+    highlight: '🧸 Aprender a cuidar da mesada desde cedo ajuda para a vida toda.'
   },
   security: {
     icon: '🛡️',
     badge: 'Privacidade & LGPD',
-    title: 'Criptografia Forte AES-256 & Privacidade Total',
-    tagline: 'Seus dados financeiros não são produto. Tenha a segurança de um cofre bancário no seu próprio computador.',
-    problem: 'Aplicativos financeiros gratuitos na nuvem vendem hábitos de consumo e dados bancários para empresas de crédito e publicidade.',
+    title: 'Privacidade & Controle dos Seus Dados',
+    tagline: 'Seus dados financeiros não são produto: sem anúncios, sem venda e com você no controle.',
+    problem: 'Muita gente deixa de organizar as contas por medo de não saber quem vê seus dados e para que eles são usados.',
     benefits: [
-      { title: '100% Local & Offline', desc: 'O banco de dados SQLite fica no seu computador ou servidor pessoal. Ninguém na internet tem acesso aos seus dados.' },
-      { title: 'Criptografia Militar AES-256-GCM', desc: 'Documentos sensíveis (como CPF, contatos e perguntas de segurança) são criptografados antes de gravar no disco.' },
-      { title: 'Conformidade Rigorosa com a LGPD', desc: 'Garantia de que suas informações financeiras jamais serão monitoradas, mineradas ou compartilhadas.' },
-      { title: 'Backups em 1 Clique', desc: 'Gere backups brutos do banco `.db` ou exportações formatadas em Excel a qualquer momento.' }
+      { title: 'Cada Família Separada', desc: 'Uma família não enxerga a outra, e o responsável escolhe o que cada pessoa da casa pode ver e mudar.' },
+      { title: 'Dados Pessoais Criptografados', desc: 'CPF, contatos, data de nascimento e pergunta de segurança são criptografados (AES-256-GCM) antes de gravar.' },
+      { title: 'Seus Direitos na LGPD', desc: 'Veja, corrija, baixe ou apague seus dados direto em Configurações, sem precisar pedir para ninguém.' },
+      { title: 'Cópias & Exportação', desc: 'O app faz uma cópia de segurança por dia, e você exporta seu histórico em Excel, CSV ou JSON quando quiser.' }
     ],
-    highlight: '🔒 Privacidade Inegociável: Nem mesmo os desenvolvedores do software têm acesso aos valores, saldos ou transações da sua família.'
+    highlight: '🔒 No programa instalado, seus dados ficam só no seu computador. No site, ficam em servidor de hospedagem em São Paulo.'
   },
   reports: {
     icon: '📊',
-    badge: 'Inteligência Financeira',
-    title: 'Relatórios Avançados & Fluxo de Caixa',
-    tagline: 'Transforme números brutos em decisões inteligentes com gráficos interativos e previsibilidade financeira.',
-    problem: 'Saber apenas quanto sobrou na conta é arriscado; é fundamental entender o destino de cada centavo e antecipar os próximos meses.',
+    badge: 'Análises',
+    title: 'Veja o que entra e o que sai',
+    tagline: 'Descubra para onde foi o dinheiro e onde dá para economizar.',
+    problem: 'Saber só quanto tem na conta não mostra onde o dinheiro foi parar.',
     benefits: [
-      { title: 'Fluxo de Caixa Mensal & Anual', desc: 'Gráficos comparativos de Receitas vs Despesas vs Saldo Líquido acumulado mês a mês.' },
-      { title: 'Distribuição por Categorias', desc: 'Gráfico em rosca dinâmico para identificar onde cortar gastos supérfluos sem sacrificar o conforto.' },
-      { title: 'Evolução Patrimonial', desc: 'Acompanhe a curva de valorização e acúmulo de patrimônio e investimentos da família.' },
-      { title: 'Exportação Excel com Abas Mensais', desc: 'Gera relatórios XLSX profissionais com abas individuais por mês e resumo anual para auditoria ou imposto de renda.' }
+      { title: 'Mês a mês', desc: 'Compare o que entrou e o que saiu em cada mês.' },
+      { title: 'Por tipo de gasto', desc: 'Mercado, casa, lazer: toque em um deles e veja cada gasto.' },
+      { title: 'Próximos 30 dias', desc: 'Saiba antes se algum dia pode faltar dinheiro.' },
+      { title: 'Planilha', desc: 'Baixe tudo para abrir no Excel quando quiser.' }
     ],
-    highlight: '📈 Previsibilidade Absoluta: Tome decisões com base em dados reais e alcance suas metas familiares muito mais rápido!'
+    highlight: '📈 Com o mês à vista, fica mais fácil decidir o próximo passo.'
   }
 };
 

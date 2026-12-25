@@ -18,9 +18,6 @@ const State = {
   highlightCardColor: null,
   highlightCardName: null,
   highlightInvoiceId: null,
-  highlightAccountId: null,
-  highlightAccountColor: null,
-  highlightAccountName: null,
   dashboardCardMemberFilter: 'all',
 };
 
@@ -47,8 +44,8 @@ const fmt = {
   },
   /** 'AAAA-MM', formato de <input type="month"> e prefixo das datas do banco. */
   monthDb: (y, m) => `${y}-${String(m).padStart(2, '0')}`,
-  /** Hoje em UTC ('AAAA-MM-DD'). No Brasil já é "amanhã" a partir das 21h; para a data local use dateDb(). */
-  todayUtc: () => new Date().toISOString().split('T')[0],
+  /** Hoje ('AAAA-MM-DD') na data do próprio aparelho; o nome é antigo. */
+  todayUtc: () => fmt.dateDb(new Date()),
   time: (d) => {
     if (!d) return '';
     const isoString = d.includes(' ') ? d.replace(' ', 'T') : d;
@@ -70,7 +67,8 @@ const H = escapeHtml;
 
 /**
  * Fatura em que cai uma compra no cartão: { month, year, dueDate }.
- * Mesma regra de getCardBillingCycle (backend): compra depois do fechamento vai para o mês seguinte.
+ * Mesma regra de cardPurchaseDueDate (backend): compra depois do fechamento vai para o mês seguinte,
+ * e a fatura vence no primeiro dia de vencimento depois do fechamento.
  * Autocontida e neste arquivo porque tests/consistency-regression.test.js extrai a função pelo texto.
  */
 function getCardInvoiceRef(dateStr, closingDay, dueDay) {
@@ -89,6 +87,9 @@ function getCardInvoiceRef(dateStr, closingDay, dueDay) {
     month++;
     if (month > 12) { month = 1; year++; }
   }
+  const nextMonth = due <= closing;
+  const dueMonth = nextMonth ? month % 12 + 1 : month;
+  const dueYear = nextMonth && month === 12 ? year + 1 : year;
   const pad = n => String(n).padStart(2, '0');
-  return { month, year, dueDate: `${year}-${pad(month)}-${pad(Math.min(due, lastDay(year, month)))}` };
+  return { month, year, dueDate: `${dueYear}-${pad(dueMonth)}-${pad(Math.min(due, lastDay(dueYear, dueMonth)))}` };
 }

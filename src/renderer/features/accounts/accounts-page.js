@@ -22,7 +22,7 @@ function _accountCardHtml(acc, { headerRight, chip, number, holderMeta, footer, 
           ${chip}
           <div class="phys-card-number">${number}</div>
         </div>
-        ${!canEdit && acc.type !== 'voucher' ? '<span title="Apenas Leitura" style="font-size:12px;">🔒</span>' : ''}
+        ${!canEdit && acc.type !== 'voucher' ? '<span title="Você só pode ver" style="font-size:12px;">🔒</span>' : ''}
       </div>
       <div class="phys-card-holder-row">
         <span class="phys-holder-name">${H(acc.name.toUpperCase())}</span>
@@ -59,7 +59,7 @@ function _bankCardHtml(acc) {
         </div>
       </div>
       ${(acc.forecasted_income > 0 || overdraft > 0) ? `
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,0.75);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.75);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
         <span>Entradas do mês: <strong style="color:#fff;">${fmt.currency(acc.forecasted_income)}</strong></span>
         ${overdraft > 0 ? `<span title="Saldo somado ao limite do cheque especial">Com cheque especial: <strong style="color:#6ee7b7;">${fmt.currency(realBalance + overdraft)}</strong></span>` : ''}
       </div>` : ''}`,
@@ -101,7 +101,7 @@ function _creditCardHtml(acc) {
       <div class="phys-bar-bg">
         <div class="phys-bar-fill" style="width:${pct}%;background:${barCol};"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,0.72);">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.72);">
         <span>Limite total: <strong style="color:#fff;">${fmt.currency(limit)}</strong></span>
         <span>${pct}% do limite usado</span>
       </div>`,
@@ -146,7 +146,7 @@ async function renderAccounts() {
   const creditAccounts = accounts.filter(a => a.type === 'credit');
 
   page.innerHTML = `
-    <div class="page-header" style="align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+    <div class="page-header">
       <div>
         <h2 class="page-title">Bancos & Cartões</h2>
         <p class="page-subtitle">Onde está o dinheiro da família e quanto já foi usado de cada cartão.</p>

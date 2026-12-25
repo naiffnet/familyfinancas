@@ -172,13 +172,13 @@ const NFCeCameraManager = {
     try {
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) await this.scanPdf(file, onResult);
       else await this.scanImage(file, onResult);
-    } catch (err) { console.error(err); toast('Erro ao processar arquivo da nota: ' + err.message, 'error'); }
+    } catch (err) { console.error(err); toast('Não deu para ler este arquivo. Tente outra foto.', 'error'); }
   },
 
   async scanPdf(file, onResult) {
     if (!window.pdfjsLib) throw new Error('Leitor de PDF não inicializado.');
-    toast('Lendo páginas e dados fiscais do PDF...', 'info');
-    const pdfDoc = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, allCodes = [];
+    toast('Lendo o PDF...', 'info');
+    const pdfDoc = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise, allCodes = [];
     let fullPdfText = '';
     for (let pageNum = 1; pageNum <= Math.min(pdfDoc.numPages, 4); pageNum++) {
       const page = await pdfDoc.getPage(pageNum);
@@ -194,7 +194,7 @@ const NFCeCameraManager = {
       playScanBeep(); vibrateDevice(80);
       this.stop();
       onResult(merged);
-    } else { toast('Nenhum dado fiscal ou QR Code legível foi identificado neste PDF.', 'warning'); }
+    } else { toast('Não achamos os dados da compra neste PDF.', 'warning'); }
   },
 
   async scanImage(file, onResult) {
@@ -211,7 +211,7 @@ const NFCeCameraManager = {
     }
     URL.revokeObjectURL(objectUrl);
     if (codes.length) this.handleDetectedCodes(codes, onResult);
-    else toast('Nenhum QR Code legível encontrado nesta imagem.', 'warning');
+    else toast('Não achamos o QR Code nesta foto. Tente mais perto e com luz.', 'warning');
   },
 
   async toggleTorch() {

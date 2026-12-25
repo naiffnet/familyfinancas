@@ -19,7 +19,7 @@
 #page-recurring .ps-sum-caption { grid-column: 1 / -1; font-size: 13px; color: var(--text-secondary); margin-top: -4px; }
 @media (max-width: 640px) {
   #page-recurring .ps-summary { gap: 8px 10px; padding: 14px; height: auto; max-height: none; overflow: visible; }
-  #page-recurring .ps-sum-item span { font-size: 11.5px; }
+  #page-recurring .ps-sum-item span { font-size: 12px; }
   #page-recurring .ps-sum-item b { font-size: 15px; }
 }
 

@@ -93,7 +93,7 @@ function _hubTexts(acc, monthName, periodExpense) {
       _hubStat('Saídas do mês', acc.month_expenses, 'bad'),
       acc.overdraft_limit > 0 ? _hubStat('Com cheque especial', withOverdraft, withOverdraft >= 0 ? '' : 'bad', 'Saldo somado ao limite do cheque especial') : ''
     ],
-    newTx: '+ Lançar nesta conta',
+    newTx: '+ Anotar nesta conta',
     chartTitle: 'Quanto entrou e saiu'
   };
 }
@@ -172,7 +172,7 @@ async function openAccountHubModal(accountId, initialTab = 'txs', periodMode = '
           <button type="button" class="btn btn-primary btn-sm" id="btn-hub-new-tx">${texts.newTx}</button>
         </div>
         ${txs.length === 0
-          ? `<div class="ah-empty">📭 Nada lançado em ${monthName} ${texts.emptyPlace}. Use o botão acima para lançar.</div>`
+          ? `<div class="ah-empty">📭 Nada anotado em ${monthName} ${texts.emptyPlace}. Use o botão acima para anotar.</div>`
           : `<ul class="ah-tx-list">${txs.map(_hubTxRow).join('')}</ul>`}
       </div>
 

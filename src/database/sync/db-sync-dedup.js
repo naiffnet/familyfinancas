@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const { roundMoney } = require('../helpers/money');
 const { notDeletedSql } = require('../helpers/queries');
+const { currentActor } = require('../core/actor-context');
 const withDedup = require('./db-dedup');
 
 const EPOCH = '1970-01-01T00:00:00.000Z';
@@ -28,21 +29,31 @@ const positiveMoney = (value) => roundMoney(Math.abs(Number(value) || 0));
 
 module.exports = (Base) => class extends withDedup(Base) {
   // ── Guardas de isolamento familiar ──
+  // Quem não pode "editar tudo" (_syncEditorId preenchido) só grava as próprias linhas e contas.
+  _syncEditorId() {
+    const actor = currentActor();
+    return actor && !this.familyRights(actor).canEditAll ? actor.userId : null;
+  }
+
   _syncUserInFamily(uid, familyId) {
     if (!uid || !familyId) return false;
+    const editorId = this._syncEditorId();
+    if (editorId && Number(uid) !== editorId) return false;
     return !!this.db.prepare('SELECT 1 FROM users WHERE id = ? AND family_id = ?').get(uid, familyId);
   }
 
   _syncAccountInFamily(accountId, familyId) {
     if (!accountId || !familyId) return false;
-    return !!this.db.prepare('SELECT 1 FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND u.family_id = ?').get(accountId, familyId);
+    const editorId = this._syncEditorId();
+    return !!this.db.prepare('SELECT 1 FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND u.family_id = ? AND (? IS NULL OR u.id = ?)').get(accountId, familyId, editorId, editorId);
   }
 
   _syncCategoryAllowed(categoryId, familyId) {
     if (!categoryId) return true; // categoria é opcional
+    const ownOnly = this._onlyOwnUserId();
     return !!this.db.prepare(
-      'SELECT 1 FROM categories c WHERE c.id = ? AND (c.user_id IS NULL OR EXISTS (SELECT 1 FROM users u WHERE u.id = c.user_id AND u.family_id = ?))'
-    ).get(categoryId, familyId);
+      'SELECT 1 FROM categories c WHERE c.id = ? AND (c.user_id IS NULL OR EXISTS (SELECT 1 FROM users u WHERE u.id = c.user_id AND u.family_id = ? AND (? IS NULL OR u.id = ?)))'
+    ).get(categoryId, familyId, ownOnly, ownOnly);
   }
 
   /**
@@ -53,14 +64,12 @@ module.exports = (Base) => class extends withDedup(Base) {
   _syncFind(table, item, familyId) {
     const syncId = item.sync_id || crypto.randomUUID();
     const existing = this.db.prepare(`
-      SELECT x.*, u.family_id AS owner_family_id
-      FROM ${table} x LEFT JOIN users u ON u.id = x.user_id
-      WHERE x.sync_id = ?
+      SELECT * FROM ${table} WHERE sync_id = ?
     `).get(syncId);
 
     let refused = null;
     if (existing) {
-      if (existing.owner_family_id === null || Number(existing.owner_family_id) !== Number(familyId)) refused = 'rejected';
+      if (!this._syncUserInFamily(existing.user_id, familyId)) refused = 'rejected';
       else if (!isNewerOrEqualTimestamp(item.updated_at, existing.updated_at)) refused = 'stale';
     }
     return { syncId, existing, refused };
@@ -110,12 +119,13 @@ module.exports = (Base) => class extends withDedup(Base) {
     let suspect = null;
     if (!existing) {
       // Registro novo vindo do celular: passa pelo motor anti-duplicidade
+      const ownOnly = this._onlyOwnUserId();
       const nearbyTxs = this.db.prepare(`
         SELECT t.* FROM transactions t
         JOIN users u ON t.user_id = u.id
-        WHERE u.family_id = ? AND ${notDeletedSql('t')}
+        WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND ${notDeletedSql('t')}
         AND abs(julianday(t.date) - julianday(?)) <= 3
-      `).all(familyId, tx.date);
+      `).all(familyId, ownOnly, ownOnly, tx.date);
       for (const cand of nearbyTxs) {
         const score = this.calculateSimilarity(tx, cand);
         if (score >= 95) return 'duplicate';
@@ -266,11 +276,12 @@ module.exports = (Base) => class extends withDedup(Base) {
       serverChanges.transactions = this._syncChangedSince('transactions', familyId, since).all();
       serverChanges.accounts = this._syncChangedSince('accounts', familyId, since).all();
       serverChanges.recurring = this._syncChangedSince('recurring_items', familyId, since).all();
+      const ownOnly = this._onlyOwnUserId();
       serverChanges.categories = this.db.prepare(`
         SELECT c.* FROM categories c
         LEFT JOIN users u ON c.user_id = u.id
-        WHERE (c.user_id IS NULL OR u.family_id = ?) AND julianday(c.updated_at) > julianday(?)
-      `).all(familyId, since);
+        WHERE (c.user_id IS NULL OR (u.family_id = ? AND (? IS NULL OR u.id = ?))) AND julianday(c.updated_at) > julianday(?)
+      `).all(familyId, ownOnly, ownOnly, since);
     })();
 
     return result;
@@ -278,11 +289,12 @@ module.exports = (Base) => class extends withDedup(Base) {
 
   /** Consulta pronta (já com parâmetros) do que mudou na família; julianday() iguala os formatos de data. */
   _syncChangedSince(table, familyId, since, columns = 'x.*') {
+    const ownOnly = this._onlyOwnUserId();
     return this.db.prepare(`
       SELECT ${columns} FROM ${table} x
       JOIN users u ON x.user_id = u.id
-      WHERE u.family_id = ? AND julianday(x.updated_at) > julianday(?)
-    `).bind(familyId, since);
+      WHERE u.family_id = ? AND (? IS NULL OR u.id = ?) AND julianday(x.updated_at) > julianday(?)
+    `).bind(familyId, ownOnly, ownOnly, since);
   }
 
   /** Diz apenas se há alterações na nuvem, de forma leve (< 100 bytes). */

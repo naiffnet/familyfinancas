@@ -22,6 +22,14 @@ function recurringFilters(d) {
   };
 }
 
+/** Aceita os dois estilos de nome; a checagem e a gravação leem sempre o mesmo valor. */
+const transferPayload = (d) => ({
+  ...d,
+  user_id: d.user_id || d.userId,
+  from_account_id: d.from_account_id || d.fromAccountId,
+  to_account_id: d.to_account_id || d.toAccountId,
+});
+
 module.exports = function createLedgerRpc(db) {
   // Referências opcionais do payload: ausentes passam; presentes precisam ser da família da sessão.
   const accountRefOk = (session, id) => !id || db.checkAccountFamily(id, session.familyId);
@@ -94,8 +102,12 @@ module.exports = function createLedgerRpc(db) {
     },
     'accounts:transfer': {
       access: 'custom',
-      canAccess: (session, d) => db.checkAccountFamily(d.fromAccountId || d.from_account_id, session.familyId) && db.checkAccountFamily(d.toAccountId || d.to_account_id, session.familyId),
-      handler: (d) => db.transferBetweenAccounts(d),
+      canAccess: (session, d) => {
+        const { user_id, from_account_id, to_account_id } = transferPayload(d);
+        return isSameFamilyUser(db, user_id, session.familyId)
+          && db.checkAccountFamily(from_account_id, session.familyId) && db.checkAccountFamily(to_account_id, session.familyId);
+      },
+      handler: (d) => db.transferBetweenAccounts(transferPayload(d)),
     },
     'accounts:reconcileOfx': {
       access: 'custom',
@@ -147,7 +159,8 @@ module.exports = function createLedgerRpc(db) {
     },
     'recurring:update': {
       access: 'custom',
-      canAccess: (session, d) => !!d && db.checkRecurringFamily(d.id, session.familyId) && accountRefOk(session, d.account_id),
+      canAccess: (session, d) => !!d && db.checkRecurringFamily(d.id, session.familyId)
+        && accountRefOk(session, d.account_id) && categoryRefOk(session, d.category_id),
       handler: (d) => db.updateRecurringItem(d),
     },
     'recurring:delete': {

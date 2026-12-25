@@ -10,8 +10,10 @@ async function main() {
   console.log('========================================================\n');
 
   const testsDir = path.join(__dirname, '..', 'tests');
+  // `npm test -- cartao sync` roda só os arquivos cujo nome contém um dos textos
+  const wanted = process.argv.slice(2);
   const files = fs.readdirSync(testsDir, { recursive: true })
-    .filter(f => f.endsWith('.test.js'))
+    .filter(f => f.endsWith('.test.js') && (wanted.length === 0 || wanted.some(w => f.includes(w))))
     .sort()
     .map(f => path.join(testsDir, f));
 

@@ -48,8 +48,16 @@ module.exports = (Base) => class extends Base {
     return { success: true };
   }
 
+  /** Lançamentos e contas fixas da categoria ficam sem categoria; os limites de gasto dela saem junto. */
   deleteCategory(id) {
-    this.db.prepare('DELETE FROM categories WHERE id = ? AND is_default = 0').run(id);
+    const category = this.db.prepare('SELECT is_default FROM categories WHERE id = ?').get(id);
+    if (!category || category.is_default) return { success: false, error: 'Esta categoria não pode ser excluída.' };
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE transactions SET category_id = NULL WHERE category_id = ?').run(id);
+      this.db.prepare('UPDATE recurring_items SET category_id = NULL WHERE category_id = ?').run(id);
+      this.db.prepare('DELETE FROM budgets WHERE category_id = ?').run(id);
+      this.db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+    })();
     return { success: true };
   }
 

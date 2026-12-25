@@ -25,6 +25,7 @@ const CLIENT_RPC_MANIFEST = {
     login:                   { channel: 'auth:login' },
     logout:                  { channel: 'auth:logout', argMode: 'none' },
     register:                { channel: 'auth:register' },
+    acceptTerms:             { channel: 'auth:acceptTerms', argMode: 'none' },
     getUsers:                { channel: 'auth:getUsers' },
     updateUser:              { channel: 'auth:updateUser' },
     deleteUser:              { channel: 'auth:deleteUser' },

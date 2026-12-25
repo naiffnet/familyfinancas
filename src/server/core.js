@@ -8,9 +8,9 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const logger = require('./logger');
-const { validateRpcArgs } = require('./rpc-validators');
+const { validateRpcArgs, isBadPayloadError } = require('./rpc-validators');
 
 const {
   PUBLIC_CHANNELS,
@@ -19,9 +19,10 @@ const {
   extractSessionToken,
   setSessionCookie,
   clearSessionCookie,
-  recordLoginAttempt,
   checkLoginLock,
   loginAttemptKey,
+  recordAttemptResult,
+  clientIp: clientIpOf,
   isSameFamilyUser,
   canRegisterIntoFamily,
   parseAllowedOrigins,
@@ -32,6 +33,7 @@ const {
   buildHandlers,
   createOwnershipChecks,
   applyArgScope,
+  runAsActor,
 } = require('./rpc-registry');
 
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
@@ -63,8 +65,7 @@ function createExpressApp(db) {
     crossOriginEmbedderPolicy: false,
   }));
 
-  // Atrás do proxy do Fly.io/Render: usa o primeiro X-Forwarded-For como req.ip
-  // (necessário para o rate limit por IP e para o bloqueio usuário+IP).
+  // Atrás de um proxy: req.ip vem do X-Forwarded-For (no Fly.io, ver clientIp em security.js).
   app.set('trust proxy', 1);
 
   // Allowlist exata (CORS_ORIGINS) + localhost/LAN privada via URL parse estrito.
@@ -94,11 +95,6 @@ function createExpressApp(db) {
     }
   });
 
-  app.get('/', (req, res) => {
-    res.setHeader('Cache-Control', HTML_CACHE_CONTROL);
-    res.sendFile(path.join(RENDERER_DIR, 'app.html'));
-  });
-
   app.use('/js/vendor', express.static(path.join(RENDERER_DIR, 'js', 'vendor'), {
     maxAge: '30d',
     immutable: true,
@@ -121,32 +117,49 @@ function createExpressApp(db) {
     }
   }));
 
+  const keyGenerator = (req) => ipKeyGenerator(clientIpOf(req));
   const generalLimiter = rateLimit({
+    keyGenerator,
     windowMs: 60 * 1000,
     max: 200,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Muitas requisições. Tente novamente em 1 minuto.' }
+    message: { error: 'Muitos toques seguidos. Espere 1 minuto e tente de novo.' }
   });
   app.use('/api/', generalLimiter);
 
-  const authLimiter = rateLimit({
+  // Senha certa não conta nas 10 tentativas (a família divide o mesmo Wi-Fi), só no teto de 40 logins
+  const authLimits = [40, 10].map(max => rateLimit({
+    keyGenerator,
     windowMs: 15 * 60 * 1000,
-    max: 10,
+    max,
+    skipSuccessfulRequests: max === 10,
+    requestWasSuccessful: (req, res) => res.locals.loggedIn === true,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Muitas tentativas de autenticação. Tente novamente em 15 minutos.' }
-  });
+  }));
+  const [loginCeiling, failedAttempts] = authLimits;
 
   const sensitiveChannelLimiter = (req, res, next) => {
     const { channel } = req.body || {};
     if (channel && SENSITIVE_CHANNELS.has(channel)) {
-      return authLimiter(req, res, next);
+      return loginCeiling(req, res, (err) => (err ? next(err) : failedAttempts(req, res, next)));
     }
     next();
   };
 
-  app.get('/api/admin/backup', (req, res) => {
+  const adminKeyLimiter = rateLimit({
+    keyGenerator,
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Muitas tentativas. Tente novamente em 15 minutos.' }
+  });
+
+  app.get('/api/admin/backup', adminKeyLimiter, (req, res) => {
     const adminKey = req.headers['x-admin-key'];
     const expectedKey = process.env.ADMIN_OPERATION_KEY;
     if (!expectedKey || expectedKey.length < 16) {
@@ -166,7 +179,7 @@ function createExpressApp(db) {
 
   app.post('/api/rpc', sensitiveChannelLimiter, async (req, res) => {
     if (db._isRestoring) {
-      return res.status(503).json({ error: 'Banco de dados em restauração. Tente novamente em instantes.' });
+      return res.status(503).json({ error: 'Estamos recuperando os dados. Tente de novo em alguns minutos.' });
     }
     const { channel } = req.body || {};
     let { args } = req.body || {};
@@ -212,9 +225,9 @@ function createExpressApp(db) {
     // scopeArgs também roda em canais públicos (ex.: auth:register recebe o visualizador, se houver sessão).
     args = applyArgScope(argScopers, channel, session, args);
 
-    // Bloqueio por usuário+IP para login e redefinição de senha por pergunta secreta.
-    const clientIp = req.ip || '';
-    const attemptKey = loginAttemptKey(channel, args);
+    // Bloqueio por tentativas erradas: login, pergunta secreta e senha atual.
+    const clientIp = clientIpOf(req);
+    const attemptKey = loginAttemptKey(channel, args, session);
     if (attemptKey) {
       const lockCheck = checkLoginLock(attemptKey, clientIp);
       if (!lockCheck.allowed) {
@@ -223,7 +236,7 @@ function createExpressApp(db) {
     }
 
     try {
-      const result = await handler(...args);
+      const result = await runAsActor(session, () => handler(...args), { ip: clientIp });
 
       if (channel === 'auth:logout') {
         if (token) {
@@ -233,18 +246,22 @@ function createExpressApp(db) {
         return res.json({ result: { success: true } });
       }
 
-      if (attemptKey) {
-        recordLoginAttempt(attemptKey, !!(result && result.success), clientIp);
-      }
+      recordAttemptResult(channel, attemptKey, result, clientIp);
 
       if (channel === 'auth:login' && result && result.success) {
         // O token vai somente no cookie HttpOnly (nunca no corpo JSON, fora do alcance de XSS).
         const sessionToken = db.createSession(result.user);
         setSessionCookie(req, res, sessionToken);
+        res.locals.loggedIn = true;
       }
 
       res.json({ result });
     } catch (err) {
+      // Tipo errado, campo faltando ou registro em uso: o pedido é que está errado, não o servidor
+      if (isBadPayloadError(err)) {
+        logger.warn('Pedido RPC recusado', { channel, err });
+        return res.status(400).json({ error: 'Não deu para salvar. Confira os dados: algo está errado ou já existe.' });
+      }
       // Detalhes do erro ficam só no log estruturado sem PII; o cliente recebe mensagem genérica + ID de correlação.
       const errorId = logger.newCorrelationId();
       logger.error('Erro interno no despachante RPC', { errorId, channel, err });
@@ -268,6 +285,7 @@ module.exports = {
   createRpcRegistry,
   createOwnershipChecks,
   applyArgScope,
+  runAsActor,
   buildHandlers,
   PUBLIC_CHANNELS,
   isSameFamilyUser,

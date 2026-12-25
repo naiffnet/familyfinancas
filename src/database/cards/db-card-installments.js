@@ -8,6 +8,7 @@
  */
 const { getCardBillingCycle, pad2 } = require('../helpers/dates');
 const { roundMoney } = require('../helpers/money');
+const { installmentAt } = require('../services/recurring-generator');
 
 /** Parcela atual e quantas faltam, dados os meses desde o início da série (mínimo 0). */
 function installmentProgress(item, monthsSinceStart) {
@@ -40,6 +41,7 @@ module.exports = (Base) => class extends Base {
 
       // Rateia o desconto em centavos inteiros; a última parcela absorve a sobra
       const totalCents = Math.round(discount * 100);
+      if (discount > roundMoney(eligible.reduce((sum, tx) => sum + tx.amount, 0))) return null;
       const n = eligible.length;
       const baseCents = n > 0 ? Math.floor(totalCents / n) : 0;
       const remainderCents = totalCents - baseCents * n;
@@ -51,6 +53,15 @@ module.exports = (Base) => class extends Base {
         if (tx.invoice_id) previousInvoiceIds.add(tx.invoice_id);
         // invoice_id = NULL: a parcela sai da fatura antiga. Sem isso, pagar a fatura antiga
         // (ainda inexistente a de destino) marcaria como pagas parcelas já antecipadas.
+        // Saindo do mês de origem, a parcela se solta da série e deixa um marcador (is_avulso = 2)
+        // no lugar; sem ele o gerador criaria a mesma parcela de novo e ela seria cobrada em dobro.
+        if (tx.recurring_item_id && String(tx.date).slice(0, 7) !== targetDate.slice(0, 7)) {
+          this.db.prepare(`
+            INSERT INTO transactions (user_id, account_id, category_id, recurring_item_id, type, amount, description, date, competence_date, is_paid, is_avulso)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 0, 2)
+          `).run(tx.user_id, tx.account_id, tx.category_id, tx.recurring_item_id, tx.type, `[ADIANTADA] ${tx.description}`, tx.date, tx.competence_date);
+          this.db.prepare('UPDATE transactions SET recurring_item_id = NULL, is_avulso = 1 WHERE id = ?').run(tx.id);
+        }
         this.db.prepare(`
           UPDATE transactions
           SET date = ?, invoice_id = NULL, discount_amount = ROUND(COALESCE(discount_amount, 0) + ?, 2)
@@ -59,6 +70,8 @@ module.exports = (Base) => class extends Base {
       });
       return total;
     })();
+
+    if (totalAnticipated === null) return { success: false, error: 'O desconto não pode ser maior que a soma das parcelas.' };
 
     // Recalcula as faturas abertas de onde as parcelas saíram e a fatura de destino.
     for (const oldInvoiceId of previousInvoiceIds) {
@@ -167,6 +180,19 @@ module.exports = (Base) => class extends Base {
         SET repeat_months = ?, is_active = ?
         WHERE id = ?
       `).run(newRepeatMonths, newIsActive, item.id);
+
+      // Meses futuros já abertos na tela têm a parcela lançada: some com as que foram adiantadas
+      const generated = this.db.prepare(`
+        SELECT id, date FROM transactions
+        WHERE recurring_item_id = ? AND (is_paid = 0 OR is_paid IS NULL) AND is_avulso != 2
+      `).all(item.id);
+      for (const t of generated) {
+        const [y, m] = String(t.date).split('-').map(n => parseInt(n, 10));
+        const isFuture = y * 12 + m > Number(targetY) * 12 + Number(targetM);
+        if (isFuture && installmentAt({ ...item, repeat_months: newRepeatMonths }, y, m) === null) {
+          this.db.prepare('DELETE FROM transactions WHERE id = ?').run(t.id);
+        }
+      }
 
       // 3. Recalcular fatura atual
       this.recalculateCardInvoiceByMonthYear(cardAccountId, targetM, targetY);
