@@ -18,10 +18,14 @@ module.exports = (Base) => class extends Base {
     return this.db.prepare(`
       SELECT b.*, c.name as category_name, c.color, c.icon,
         COALESCE((
-          SELECT SUM(${netAmountSql('t')})
-          FROM transactions t LEFT JOIN users u ON t.user_id = u.id
-          WHERE ${notDeletedSql('t')} AND t.category_id=b.category_id${scope.sql}
-            AND t.type='expense' AND t.is_paid=1 AND ${inMonthSql('t.date')}
+          SELECT ROUND(SUM(${netAmountSql('t')}), 2)
+          FROM transactions t
+          LEFT JOIN accounts a ON t.account_id = a.id
+          LEFT JOIN users u ON t.user_id = u.id
+          WHERE ${notDeletedSql('t')} AND t.is_avulso != 2
+            AND t.category_id=b.category_id${scope.sql}
+            AND t.type='expense' AND (t.is_paid=1 OR a.type='credit')
+            AND ${inMonthSql('t.date')}
         ), 0) as spent
       FROM budgets b JOIN categories c ON b.category_id = c.id
       WHERE b.user_id=? AND b.month=? AND b.year=?
@@ -129,13 +133,18 @@ module.exports = (Base) => class extends Base {
       let projectedYield = 0;
 
       if (g.deadline) {
-        const d = new Date(g.deadline);
-        monthsRemaining = Math.max(1, (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()));
+        const parts = String(g.deadline).split(/[ T]/)[0].split('-').map(Number);
+        const d = (parts.length === 3 && parts[0] && parts[1] && parts[2])
+          ? new Date(parts[0], parts[1] - 1, parts[2])
+          : new Date(g.deadline);
+        if (!isNaN(d.getTime())) {
+          monthsRemaining = Math.max(1, (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()));
+        }
       }
 
       if (remaining > 0 && monthsRemaining > 0) {
         if (yieldRate > 0) {
-          const monthlyRate = (yieldRate / 100) / 12;
+          const monthlyRate = Math.pow(1 + (yieldRate / 100), 1 / 12) - 1;
           const n = monthsRemaining;
           const compFactor = Math.pow(1 + monthlyRate, n);
           const annuityFactor = (compFactor - 1) / monthlyRate;

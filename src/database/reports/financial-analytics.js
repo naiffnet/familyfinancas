@@ -218,6 +218,17 @@ module.exports = (Base) => class extends Base {
       }
     }
 
+    // Passivo real ainda em aberto de cartões arquivados (faturas não pagas com dívida > 0)
+    const archivedCardDebt = this.db.prepare(`
+      SELECT COALESCE(SUM(i.amount), 0) as total
+      FROM invoices i
+      JOIN accounts a ON i.card_account_id = a.id
+      LEFT JOIN users u ON a.user_id = u.id
+      WHERE a.type = 'credit' AND a.is_active = 0
+        AND i.is_paid = 0 AND i.amount > 0${scope.sql}
+    `).get(...scope.params).total;
+    totalLiabilities += Number(archivedCardDebt || 0);
+
     const distribution = Object.keys(classNames).map(key => {
       const amount = allocationMap[key] || 0;
       const pct = totalAssets > 0 ? (amount / totalAssets) * 100 : 0;
@@ -260,18 +271,29 @@ module.exports = (Base) => class extends Base {
       .all(wholeFamily ? user.family_id : viewer.userId);
 
     const period = monthParamsOrCurrent(month, year);
-    const totalOf = this.db.prepare(`
+    const incStmt = this.db.prepare(`
       SELECT COALESCE(SUM(${netAmountSql('t')}), 0) as total
       FROM transactions t
-      WHERE ${notDeletedSql('t')} AND t.user_id = ? AND t.type = ? AND ${inMonthSql(PAID_ON)}${hidePrivateSql('t', viewer.userId)}
+      LEFT JOIN accounts a ON t.account_id = a.id
+      WHERE ${notDeletedSql('t')} AND t.user_id = ?
+        AND t.type = 'income' AND ${inMonthSql(PAID_ON)}${hidePrivateSql('t', viewer.userId)}
+    `);
+    const expStmt = this.db.prepare(`
+      SELECT COALESCE(SUM(${netAmountSql('t')}), 0) as total
+      FROM transactions t
+      LEFT JOIN accounts a ON t.account_id = a.id
+      WHERE ${notDeletedSql('t')} AND t.user_id = ?
+        AND t.type = 'expense' AND t.is_avulso != 2
+        AND (t.is_paid = 1 OR a.type = 'credit')
+        AND ${inMonthSql(PAID_ON)}${hidePrivateSql('t', viewer.userId)}
     `);
 
     let totalFamilyIncome = 0;
     let totalFamilyExpenses = 0;
 
     const memberStats = members.map(mUser => {
-      const income = totalOf.get(mUser.id, 'income', ...period).total;
-      const expense = totalOf.get(mUser.id, 'expense', ...period).total;
+      const income = incStmt.get(mUser.id, ...period).total;
+      const expense = expStmt.get(mUser.id, ...period).total;
       totalFamilyIncome += income;
       totalFamilyExpenses += expense;
 

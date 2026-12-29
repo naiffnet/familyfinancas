@@ -207,9 +207,10 @@ module.exports = (Base) => class extends Base {
       SELECT ri.*, a.type as account_type, a.closing_day, a.due_day as card_due_day
       FROM recurring_items ri
       JOIN users u ON ri.user_id = u.id
-      JOIN accounts a ON ri.account_id = a.id
+      LEFT JOIN accounts a ON ri.account_id = a.id
       WHERE (u.family_id = ? OR ri.user_id = ?) AND ri.is_active = 1 AND ${notDeletedSql('ri')}
-        AND ri.type IN ('income', 'expense') AND a.type IN ('checking', 'wallet', 'savings', 'credit')${hidePrivateSql('ri', viewer.userId)}
+        AND ri.type IN ('income', 'expense')
+        AND (ri.account_id IS NULL OR (a.is_active = 1 AND a.type IN ('checking', 'wallet', 'savings', 'credit')))${hidePrivateSql('ri', viewer.userId)}
     `).all(...who);
     const hasTx = this.db.prepare(`SELECT 1 FROM transactions WHERE recurring_item_id = ? AND ${inMonthSql()}`);
 
@@ -267,13 +268,36 @@ module.exports = (Base) => class extends Base {
   }
 
   simulateStressScenarios(userId, { incomeShockPct = 0, fixedExpenseShockPct = 0, variableExpenseShockPct = 0 } = {}) {
-    const dre = this.getPersonalDRE(userId);
+    let dre = this.getPersonalDRE(userId);
     const patrimony = this.getPatrimonyAllocation(userId);
 
-    // Sem dados no mês, simula com valores de exemplo.
-    const baseIncome = dre.grossIncome || 5000;
-    const baseEssential = dre.totalEssential || 2500;
-    const baseLifestyle = dre.totalLifestyle || 1500;
+    const hasDreMovement = (d) => d && ((d.grossIncome || 0) > 0 || (d.totalEssential || 0) > 0 || (d.totalLifestyle || 0) > 0);
+    let usedFallbackDefaults = false;
+
+    if (!hasDreMovement(dre)) {
+      const now = new Date();
+      const prevDres = [];
+      for (let k = 1; k <= 3; k++) {
+        const prev = shiftMonth(now.getFullYear(), now.getMonth() + 1, -k);
+        const prevDre = this.getPersonalDRE(userId, prev.month, prev.year);
+        if (hasDreMovement(prevDre)) prevDres.push(prevDre);
+      }
+      if (prevDres.length > 0) {
+        const avg = (field) => round2(prevDres.reduce((s, d) => s + (d[field] || 0), 0) / prevDres.length);
+        dre = {
+          grossIncome: avg('grossIncome'),
+          totalEssential: avg('totalEssential'),
+          totalLifestyle: avg('totalLifestyle')
+        };
+      } else {
+        usedFallbackDefaults = true;
+      }
+    }
+
+    // Sem dados no mês nem nos 3 meses anteriores, simula com valores de exemplo.
+    const baseIncome = usedFallbackDefaults ? 5000 : (dre.grossIncome || 0);
+    const baseEssential = usedFallbackDefaults ? 2500 : (dre.totalEssential || 0);
+    const baseLifestyle = usedFallbackDefaults ? 1500 : (dre.totalLifestyle || 0);
     const liquidReserve = (patrimony?.distribution || [])
       .filter(d => ['checking', 'cash', 'cdb_di'].includes(d.key))
       .reduce((sum, d) => sum + d.amount, 0) || patrimony.totalAssets || 10000;
@@ -325,7 +349,8 @@ module.exports = (Base) => class extends Base {
         variableExpenseShockPct
       },
       stressStatus,
-      stressDiagnosis
+      stressDiagnosis,
+      usedFallbackDefaults
     };
   }
 };

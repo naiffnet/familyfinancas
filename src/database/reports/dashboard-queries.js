@@ -92,7 +92,6 @@ module.exports = (Base) => class extends Base {
     }
     const period = monthParams(month, year);
     const now = new Date();
-    const today = now.getDate();
 
     const scope = scopeSql(getViewerScope(this, userId), TX_FAMILY_COLS, TX_OWN_COLS);
     const alertDays = this.getSettings(userId).alert_days_before || 3;
@@ -116,8 +115,8 @@ module.exports = (Base) => class extends Base {
       if (acc.type === 'credit') {
         const cycle = getCardBillingCycle(acc.closing_day, acc.due_day, month, year);
         const cycleSpent = this.db.prepare(`
-          SELECT COALESCE(SUM(amount),0) as v FROM transactions
-          WHERE ${notDeletedSql()} AND account_id=? AND type='expense'
+          SELECT ROUND(COALESCE(SUM(${netAmountSql()}), 0), 2) as v FROM transactions
+          WHERE ${notDeletedSql()} AND account_id=? AND type='expense' AND is_avulso != 2
           AND date >= ? AND date <= ?
         `).get(acc.id, cycle.start, cycle.end).v;
 
@@ -145,11 +144,25 @@ module.exports = (Base) => class extends Base {
     `).all(...scope.params, ...period);
 
     const priorityItems = recurringOfMonth('ri.is_priority=1', 'ORDER BY t.is_paid ASC, t.date ASC');
-    const alertItems = recurringOfMonth('t.is_paid=0').filter((t) => {
-      if (!t.due_day) return false;
-      const daysLeft = t.due_day - today;
-      return daysLeft >= 0 && daysLeft <= alertDays;
-    });
+
+    // Alertas de vencimento pela data real (hoje .. hoje + alertDays), cobrindo virada de mês
+    const todayStr = toLocalDateString(now);
+    const limitDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + alertDays);
+    const limitStr = toLocalDateString(limitDate);
+    if (limitDate.getMonth() !== now.getMonth() || limitDate.getFullYear() !== now.getFullYear()) {
+      this.generateMonthlyRecurrences(limitDate.getMonth() + 1, limitDate.getFullYear());
+    }
+    const alertItems = this.db.prepare(`
+      SELECT t.*, ri.is_priority, ri.due_day, ri.name as rec_name, ri.icon as rec_icon,
+             a.name as account_name, ${OWNER_COLUMNS}
+      FROM transactions t
+      JOIN recurring_items ri ON t.recurring_item_id = ri.id ${ACCOUNT_AND_USERS_JOINS}
+      LEFT JOIN users u_rec ON ri.user_id = u_rec.id
+      WHERE ${notDeletedSql('t')}${scope.sql}
+        AND t.is_paid = 0 AND t.is_avulso != 2
+        AND substr(t.date, 1, 10) >= ? AND substr(t.date, 1, 10) <= ?
+      ORDER BY t.date ASC
+    `).all(...scope.params, todayStr, limitStr);
 
     const totalRecurring = monthValue('COUNT(*)', "t.type='expense'");
     const paidRecurring = monthValue('COUNT(*)', "t.type='expense' AND t.is_paid=1");

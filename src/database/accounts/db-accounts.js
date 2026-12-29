@@ -7,7 +7,7 @@ const withCategories = require('./db-categories');
 const withBankImport = require('./db-bank-import');
 const { monthParams, shiftMonth, getCardBillingCycle } = require('../helpers/dates');
 const { roundMoney } = require('../helpers/money');
-const { notDeletedSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
+const { notDeletedSql, netAmountSql, inMonthSql, getViewerScope, scopeSql } = require('../helpers/queries');
 const { encryptField, decryptField } = require('../core/crypto-utils');
 
 const DATE_RANGE_SQL = 'date >= ? AND date <= ?';
@@ -44,10 +44,10 @@ const ACCOUNT_DEFAULTS = {
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
 module.exports = (Base) => class extends withBankImport(withCategories(Base)) {
-  /** Soma bruta (só amount, sem multa/desconto) dos lançamentos da conta que atendem ao filtro. */
+  /** Soma líquida (amount + multa - desconto) dos lançamentos da conta que atendem ao filtro. */
   _sumAccountTransactions(accountId, filterSql, params = []) {
     return this.db.prepare(`
-      SELECT COALESCE(SUM(amount), 0) as total
+      SELECT ROUND(COALESCE(SUM(${netAmountSql()}), 0), 2) as total
       FROM transactions
       WHERE ${notDeletedSql()} AND account_id = ? AND ${filterSql}
     `).get(accountId, ...params).total;
@@ -98,7 +98,7 @@ module.exports = (Base) => class extends withBankImport(withCategories(Base)) {
     try {
       const [month, year] = inMonth;
       const cycle = getCardBillingCycle(acc.closing_day, acc.due_day, month, year);
-      const month_invoice = this._sumAccountTransactions(acc.id, `type = 'expense' AND ${DATE_RANGE_SQL}`, [cycle.start, cycle.end]);
+      const month_invoice = this._sumAccountTransactions(acc.id, `type = 'expense' AND is_avulso != 2 AND ${DATE_RANGE_SQL}`, [cycle.start, cycle.end]);
 
       // Parcelas FUTURAS também prendem limite: no banco, uma compra de 1.200 em 3x já ocupa 1.200.
       const credit_used = roundMoney(
@@ -316,7 +316,23 @@ module.exports = (Base) => class extends withBankImport(withCategories(Base)) {
 
   deleteAccount(id) {
     const acc = this.db.prepare('SELECT a.name, a.user_id, u.family_id FROM accounts a JOIN users u ON a.user_id = u.id WHERE a.id = ?').get(id);
-    this.db.prepare('UPDATE accounts SET is_active = 0 WHERE id = ?').run(id);
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE accounts SET is_active = 0 WHERE id = ?').run(id);
+      this.db.prepare(`
+        UPDATE transactions SET invoice_id = NULL
+        WHERE invoice_id IN (
+          SELECT id FROM invoices
+          WHERE card_account_id = ? AND is_paid = 0 AND COALESCE(is_renegotiated, 0) = 0 AND COALESCE(amount, 0) <= 0
+        )
+      `).run(id);
+      this.db.prepare(`
+        DELETE FROM invoices
+        WHERE card_account_id = ? AND is_paid = 0 AND COALESCE(is_renegotiated, 0) = 0 AND COALESCE(amount, 0) <= 0
+      `).run(id);
+      this.db.prepare(`
+        UPDATE recurring_items SET account_id = NULL WHERE account_id = ? AND is_active = 1
+      `).run(id);
+    })();
     if (acc) {
       this.logEvent('account:delete', `Conta bancária "${acc.name}" foi arquivada.`, acc.family_id);
       this.logAudit({

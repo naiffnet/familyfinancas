@@ -352,8 +352,11 @@ module.exports = (Base) => class extends Base {
       LEFT JOIN categories c ON ri.category_id = c.id
       LEFT JOIN accounts a ON ri.account_id = a.id
       LEFT JOIN users u ON ri.user_id = u.id
-      WHERE ri.type = 'expense'${scope.sql}
-      AND (ri.repeat_months IS NULL OR ri.repeat_months <= 1)
+      WHERE ri.type = 'expense'
+        AND ri.is_active = 1
+        AND (ri.is_deleted IS NULL OR ri.is_deleted = 0)
+        AND (ri.account_id IS NULL OR a.is_active = 1)${scope.sql}
+        AND (ri.repeat_months IS NULL OR ri.repeat_months <= 1)
       ORDER BY ri.amount DESC
     `).all(...scope.params);
 

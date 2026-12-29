@@ -59,17 +59,19 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
       WHERE a.type = 'credit'${scope.sql}
     `).all(...scope.params);
 
-    // Cria a fatura do mês (só se houver compras) ou atualiza a que ainda está em aberto
+    // Cria a fatura do mês (só para cartões ativos e com compras), limpa faturas abertas vazias
+    // ou atualiza a que ainda está em aberto
     for (const acc of creditAccounts) {
       const { txs, totalAmount } = this._cycleInvoiceTransactions(acc, month, year);
       const dueDateStr = cardInvoiceDueDate(acc.closing_day, acc.due_day, month, year);
 
       const existingInvoice = this.db.prepare(`
-        SELECT id, is_paid FROM invoices WHERE card_account_id = ? AND month = ? AND year = ?
+        SELECT id, is_paid, COALESCE(is_renegotiated, 0) as is_renegotiated
+        FROM invoices WHERE card_account_id = ? AND month = ? AND year = ?
       `).get(acc.id, month, year);
 
       if (!existingInvoice) {
-        if (totalAmount > 0) {
+        if (acc.is_active === 1 && totalAmount > 0) {
           const res = this.db.prepare(`
             INSERT INTO invoices (card_account_id, month, year, due_date, amount, is_paid)
             VALUES (?, ?, ?, ?, ?, 0)
@@ -77,10 +79,15 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
           this._linkTransactionsToInvoice(res.lastInsertRowid, txs);
         }
       } else if (existingInvoice.is_paid === 0) {
-        this.db.prepare(`
-          UPDATE invoices SET amount = ?, due_date = ? WHERE id = ?
-        `).run(totalAmount, dueDateStr, existingInvoice.id);
-        this._linkTransactionsToInvoice(existingInvoice.id, txs);
+        if (existingInvoice.is_renegotiated === 0 && txs.length === 0 && totalAmount <= 0) {
+          this.db.prepare('UPDATE transactions SET invoice_id = NULL WHERE invoice_id = ?').run(existingInvoice.id);
+          this.db.prepare('DELETE FROM invoices WHERE id = ?').run(existingInvoice.id);
+        } else {
+          this.db.prepare(`
+            UPDATE invoices SET amount = ?, due_date = ? WHERE id = ?
+          `).run(totalAmount, dueDateStr, existingInvoice.id);
+          this._linkTransactionsToInvoice(existingInvoice.id, txs);
+        }
       }
     }
 
@@ -92,7 +99,7 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
       JOIN accounts a ON i.card_account_id = a.id
       JOIN users u ON a.user_id = u.id
       LEFT JOIN accounts pa ON i.payment_account_id = pa.id
-      WHERE i.month = ? AND i.year = ?${scope.sql}
+      WHERE i.month = ? AND i.year = ? AND (a.is_active = 1 OR i.is_paid = 1 OR i.amount > 0)${scope.sql}
       ORDER BY i.due_date ASC
     `).all(month, year, ...scope.params);
   }
@@ -358,19 +365,18 @@ module.exports = (Base) => class extends withCardInstallments(Base) {
             payment_date = NULL
         WHERE invoice_id = ?
       `).run(invoiceId);
-    })();
 
-    // 4. FORA da transaction: gera as recorrências do mês (inclui parcelas de acordos de outras
-    // faturas), que precisam existir antes do recálculo.
-    this.generateMonthlyRecurrences(inv.month, inv.year);
+      // 4. Gera as recorrências do mês (inclui parcelas de acordos de outras faturas) e recalcula
+      // dentro da mesma transação (SAVEPOINT automático no better-sqlite3) para atomicidade total.
+      this.generateMonthlyRecurrences(inv.month, inv.year);
 
-    // 5. Recalcula com base nos lançamentos reais do ciclo
-    if (cardAcc) {
-      this.recalculateCardInvoice({ invoiceId, userId });
-      if (nextInvoice && nextInvoice.month && nextInvoice.year) {
-        this.recalculateCardInvoiceByMonthYear(cardAcc.id, nextInvoice.month, nextInvoice.year);
+      if (cardAcc) {
+        this.recalculateCardInvoice({ invoiceId, userId });
+        if (nextInvoice && nextInvoice.month && nextInvoice.year) {
+          this.recalculateCardInvoiceByMonthYear(cardAcc.id, nextInvoice.month, nextInvoice.year);
+        }
       }
-    }
+    })();
 
     const logMsg = `Fatura do cartão "${cardAcc ? cardAcc.name : 'Cartão'}" (Ref: ${invoiceRef(inv)}) foi reaberta com sucesso e teve seus valores recalculados.`;
     this.logEvent('invoice:reopen', logMsg, familyId);

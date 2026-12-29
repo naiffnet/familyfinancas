@@ -7,6 +7,8 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
 const helmet = require('helmet');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const logger = require('./logger');
@@ -159,7 +161,7 @@ function createExpressApp(db) {
     message: { error: 'Muitas tentativas. Tente novamente em 15 minutos.' }
   });
 
-  app.get('/api/admin/backup', adminKeyLimiter, (req, res) => {
+  app.get('/api/admin/backup', adminKeyLimiter, async (req, res) => {
     const adminKey = req.headers['x-admin-key'];
     const expectedKey = process.env.ADMIN_OPERATION_KEY;
     if (!expectedKey || expectedKey.length < 16) {
@@ -172,9 +174,35 @@ function createExpressApp(db) {
     if (!fs.existsSync(db.dbPath)) {
       return res.status(404).json({ error: 'Banco de dados não encontrado.' });
     }
-    res.setHeader('Content-Type', 'application/x-sqlite3');
-    res.setHeader('Content-Disposition', `attachment; filename="backup-financeiro-${new Date().toISOString().split('T')[0]}.db"`);
-    res.sendFile(db.dbPath);
+    const tmpPath = path.join(os.tmpdir(), `ff-admin-backup-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.db`);
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const suffix of ['', '-wal', '-shm']) {
+        try { if (fs.existsSync(tmpPath + suffix)) fs.unlinkSync(tmpPath + suffix); } catch (_) {}
+      }
+    };
+    try {
+      await db.backup(tmpPath);
+      res.setHeader('Content-Type', 'application/x-sqlite3');
+      res.setHeader('Content-Disposition', `attachment; filename="backup-financeiro-${new Date().toISOString().split('T')[0]}.db"`);
+      res.on('finish', cleanup);
+      res.on('close', cleanup);
+      res.sendFile(tmpPath, (err) => {
+        cleanup();
+        if (err && !res.headersSent) {
+          logger.error('Erro ao enviar backup administrativo', { err });
+          res.status(500).json({ error: GENERIC_SERVER_ERROR });
+        }
+      });
+    } catch (err) {
+      cleanup();
+      logger.error('Erro ao gerar snapshot WAL-safe do backup administrativo', { err });
+      if (!res.headersSent) {
+        res.status(500).json({ error: GENERIC_SERVER_ERROR });
+      }
+    }
   });
 
   app.post('/api/rpc', sensitiveChannelLimiter, async (req, res) => {

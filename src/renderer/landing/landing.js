@@ -166,16 +166,51 @@ function closeFeatureModal() {
 const incomeSlider = document.getElementById('calc-income-slider');
 
 function updateCalculator() {
-  const income = parseFloat(incomeSlider.value) || 7000;
+  const income = parseFloat(incomeSlider?.value) || 7000;
   const monthlySavings = income * 0.15;
   const yearlySavings = monthlySavings * 12;
+  const formatBrl = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const setMoney = (id, val) => {
-    document.getElementById(id).textContent = val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const el = document.getElementById(id);
+    if (el) el.textContent = formatBrl(val);
   };
   setMoney('calc-income-display', income);
   setMoney('calc-monthly-savings', monthlySavings);
   setMoney('calc-yearly-savings', yearlySavings);
   setMoney('calc-future-reserve', yearlySavings * 2 * 1.10);
+
+  const dynamicCta = document.getElementById('calc-dynamic-cta');
+  if (dynamicCta) {
+    dynamicCta.textContent = `Começar a guardar ${formatBrl(monthlySavings)}/mês agora ➔`;
+  }
+}
+
+// ── Barra Sticky Mobile: só aparece quando nem Hero nem seção PagBank estão visíveis ──
+function initMobileStickyCta() {
+  const stickyBar = document.getElementById('mobile-sticky-cta');
+  const heroEl = document.querySelector('.hero-section');
+  const supportEl = document.getElementById('apoio-section');
+  if (!stickyBar || !heroEl || typeof IntersectionObserver === 'undefined') return;
+
+  let heroVisible = true;
+  let supportVisible = false;
+
+  const syncVisibility = () => {
+    const shouldShow = !heroVisible && !supportVisible;
+    stickyBar.classList.toggle('is-visible', shouldShow);
+    stickyBar.setAttribute('aria-hidden', String(!shouldShow));
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.target === heroEl) heroVisible = entry.isIntersecting;
+      if (entry.target === supportEl) supportVisible = entry.isIntersecting;
+    });
+    syncVisibility();
+  }, { threshold: 0.05 });
+
+  observer.observe(heroEl);
+  if (supportEl) observer.observe(supportEl);
 }
 
 // ── Eventos ──
@@ -202,11 +237,24 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeFeatureModal();
+  if (e.key === 'Escape') {
+    closeFeatureModal();
+    return;
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    const card = e.target.closest?.('.clickable-card[data-landing-action="open-feature"]');
+    if (card) {
+      e.preventDefault();
+      openFeatureModal(card.dataset.feature);
+    }
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
   applyLandingTheme(currentLandingTheme());
-  incomeSlider.addEventListener('input', updateCalculator);
+  if (incomeSlider) {
+    incomeSlider.addEventListener('input', updateCalculator);
+  }
   updateCalculator();
+  initMobileStickyCta();
 });

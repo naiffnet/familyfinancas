@@ -33,7 +33,12 @@ function generateMonthlyRecurrences(db, month, year) {
   const targetMonth = month !== undefined ? month : now.getMonth() + 1;
   const targetYear = year !== undefined ? year : now.getFullYear();
 
-  const activeItems = db.prepare(`SELECT ri.* FROM recurring_items ri WHERE ri.is_active = 1`).all();
+  const activeItems = db.prepare(`
+    SELECT ri.*
+    FROM recurring_items ri
+    LEFT JOIN accounts a ON ri.account_id = a.id
+    WHERE ri.is_active = 1 AND (ri.account_id IS NULL OR a.is_active = 1)
+  `).all();
 
   db.transaction(() => {
     for (const item of activeItems) {

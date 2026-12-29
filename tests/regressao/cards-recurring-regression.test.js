@@ -325,4 +325,82 @@ describe('Cartões e recorrências: regressões financeiras', () => {
     const created = db.db.prepare('SELECT created_at FROM recurring_items WHERE id = ?').get(id).created_at;
     assert.ok(created.slice(0, 10) === before || created.slice(0, 10) === after, `created_at ${created} deve ser a data local`);
   });
+
+  test('cartão excluído com fatura em aberto R$ 0,00 não aparece em getCardInvoices e registro vazio é limpo', () => {
+    const card = newCard('NU PJ Zerado', 5, 15);
+    const txId = db.createTransaction({ user_id: userId, account_id: card, type: 'expense', amount: 120, description: 'Compra removida', date: '2026-09-01', is_paid: 0 }).id;
+    let inv = db.getCardInvoices(userId, 9, 2026).find(i => i.card_account_id === card);
+    assert.ok(inv && inv.amount === 120);
+
+    // Exclui a compra -> fatura fica sem compras no ciclo; ao consultar getCardInvoices o registro vazio é limpo
+    db.deleteTransaction(txId);
+    const invsAfterTxDelete = db.getCardInvoices(userId, 9, 2026).filter(i => i.card_account_id === card);
+    assert.strictEqual(invsAfterTxDelete.length, 0);
+    assert.strictEqual(db.db.prepare('SELECT COUNT(*) c FROM invoices WHERE card_account_id = ? AND month = 9 AND year = 2026').get(card).c, 0);
+
+    // Insere manualmente uma fatura legada R$ 0,00 em aberto e exclui o cartão: deleteAccount limpa na hora
+    db.db.prepare(`
+      INSERT INTO invoices (card_account_id, month, year, due_date, amount, is_paid)
+      VALUES (?, 10, 2026, '2026-10-15', 0, 0)
+    `).run(card);
+    db.deleteAccount(card);
+    assert.strictEqual(db.db.prepare('SELECT COUNT(*) c FROM invoices WHERE card_account_id = ? AND month = 10 AND year = 2026').get(card).c, 0);
+    assert.strictEqual(db.getCardInvoices(userId, 10, 2026).filter(i => i.card_account_id === card).length, 0);
+  });
+
+  test('cartão excluído não gera novas faturas em meses futuros', () => {
+    const card = newCard('NU PJ Arquivado', 5, 15);
+    // Compra futura já registrada antes do arquivamento
+    db.createTransaction({ user_id: userId, account_id: card, type: 'expense', amount: 250, description: 'Compra futura', date: '2026-11-02', is_paid: 0 });
+    db.deleteAccount(card);
+
+    const novInvs = db.getCardInvoices(userId, 11, 2026).filter(i => i.card_account_id === card);
+    assert.strictEqual(novInvs.length, 0, 'cartão arquivado não deve gerar nova fatura em mês futuro');
+    assert.strictEqual(db.db.prepare('SELECT COUNT(*) c FROM invoices WHERE card_account_id = ? AND month = 11 AND year = 2026').get(card).c, 0);
+  });
+
+  test('faturas passadas já pagas (is_paid = 1) do cartão excluído continuam visíveis no histórico', () => {
+    const card = newCard('NU PJ Histórico', 5, 15);
+    db.createTransaction({ user_id: userId, account_id: card, type: 'expense', amount: 300, description: 'Compra paga', date: '2026-08-01', is_paid: 0 });
+    const inv = db.getCardInvoices(userId, 8, 2026).find(i => i.card_account_id === card);
+    assert.ok(inv);
+    const payRes = db.payCardInvoice({ invoiceId: inv.id, paymentAccountId: checkingId, paymentDate: '2026-08-15', userId });
+    assert.strictEqual(payRes.success, true);
+
+    db.deleteAccount(card);
+
+    const history = db.getCardInvoices(userId, 8, 2026).filter(i => i.card_account_id === card);
+    assert.strictEqual(history.length, 1);
+    assert.strictEqual(history[0].is_paid, 1);
+    assert.strictEqual(history[0].amount, 300);
+  });
+
+  test('recorrência ativa vinculada ao cartão excluído é desvinculada (account_id = NULL)', () => {
+    const card = newCard('NU PJ Recorrente', 5, 15);
+    const recId = db.createRecurringItem({
+      user_id: userId,
+      name: 'Assinatura Nuvem',
+      type: 'expense',
+      amount: 49.9,
+      account_id: card,
+      due_day: 3,
+      created_at: '2026-01-01 00:00:00'
+    }).id;
+
+    db.deleteAccount(card);
+
+    const rec = db.db.prepare('SELECT account_id, is_active FROM recurring_items WHERE id = ?').get(recId);
+    assert.strictEqual(rec.is_active, 1);
+    assert.strictEqual(rec.account_id, null, 'recorrência ativa deve ter account_id = NULL ao excluir o cartão');
+
+    // Gerar recorrências para um mês futuro não cria lançamentos no cartão arquivado
+    const future = shiftMonth(curMonth, curYear, 1);
+    const futurePrefix = `${future.year}-${String(future.month).padStart(2, '0')}`;
+    db.generateMonthlyRecurrences(future.month, future.year);
+    const futureCount = db.db.prepare(`
+      SELECT COUNT(*) c FROM transactions
+      WHERE recurring_item_id = ? AND date >= ? AND date <= ?
+    `).get(recId, `${futurePrefix}-01`, `${futurePrefix}-31`).c;
+    assert.strictEqual(futureCount, 0);
+  });
 });

@@ -28,12 +28,49 @@ if (fs.existsSync(dotenvPath)) {
   }
 }
 
-// Ensure DATA_ENCRYPTION_KEY is valid.
-let hexKey = process.env.DATA_ENCRYPTION_KEY;
-if (!hexKey || !/^[0-9a-fA-F]{64}$/.test(hexKey)) {
-  if (process.env.NODE_ENV === 'production') {
+const HEX_KEY_RE = /^[0-9a-fA-F]{64}$/;
+
+/**
+ * Resolve a chave AES-256-GCM (64 hex):
+ * 1. DATA_ENCRYPTION_KEY no ambiente (ou .env);
+ * 2. Electron empacotado (app.isPackaged) com safeStorage: lê ou gera e persiste em userData/.ff_key.enc;
+ * 3. Produção sem chave válida: falha fechada;
+ * 4. Desenvolvimento/testes: fallback determinístico local.
+ */
+function resolveEncryptionKey(env = process.env, electronMod = null) {
+  let hexKey = env.DATA_ENCRYPTION_KEY;
+  if (hexKey && HEX_KEY_RE.test(hexKey)) {
+    return Buffer.from(hexKey, 'hex');
+  }
+
+  let electron = electronMod;
+  if (!electron) {
+    try { electron = require('electron'); } catch (_) { electron = null; }
+  }
+
+  if (electron && electron.app && electron.app.isPackaged === true
+      && electron.safeStorage && typeof electron.safeStorage.isEncryptionAvailable === 'function'
+      && electron.safeStorage.isEncryptionAvailable()) {
+    const userDataDir = electron.app.getPath('userData');
+    const keyFile = path.join(userDataDir, '.ff_key.enc');
+    if (fs.existsSync(keyFile)) {
+      const decrypted = electron.safeStorage.decryptString(fs.readFileSync(keyFile));
+      if (HEX_KEY_RE.test(decrypted)) {
+        return Buffer.from(decrypted, 'hex');
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    if (!fs.existsSync(userDataDir)) {
+      fs.mkdirSync(userDataDir, { recursive: true });
+    }
+    const encryptedBuf = electron.safeStorage.encryptString(generated);
+    fs.writeFileSync(keyFile, encryptedBuf, { mode: 0o600 });
+    return Buffer.from(generated, 'hex');
+  }
+
+  if (env.NODE_ENV === 'production') {
     throw new Error("ERRO CRÍTICO DE SEGURANÇA: DATA_ENCRYPTION_KEY de 64 caracteres hexadecimais é obrigatória no ambiente de produção. Gere uma chave segura com 'node scripts/generate-keys.js'.");
-  } else if (process.env.NODE_ENV !== 'test') {
+  } else if (env.NODE_ENV !== 'test') {
     console.warn(
       "\n[Segurança] ================================================================\n" +
       "[Segurança] AVISO: DATA_ENCRYPTION_KEY ausente/inválida. Usando chave de DESENVOLVIMENTO\n" +
@@ -44,8 +81,10 @@ if (!hexKey || !/^[0-9a-fA-F]{64}$/.test(hexKey)) {
   }
   // Deterministic 256-bit dev key derived from app secret string
   hexKey = crypto.createHash('sha256').update('financas-familia-default-dev-key').digest('hex');
+  return Buffer.from(hexKey, 'hex');
 }
-const KEY = Buffer.from(hexKey, 'hex');
+
+const KEY = resolveEncryptionKey();
 
 function encryptField(plainText) {
   if (!plainText) return null;
@@ -85,4 +124,4 @@ function decryptField(payload) {
   }
 }
 
-module.exports = { encryptField, decryptField, isBase64 };
+module.exports = { encryptField, decryptField, isBase64, resolveEncryptionKey };

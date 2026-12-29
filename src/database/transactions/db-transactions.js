@@ -19,14 +19,24 @@ module.exports = (Base) => class extends Base {
    * origem criaria dinheiro do nada, então elas ficam neutras em update/toggle/delete.
    * Líquido = valor + multa/juros − desconto (mesma fórmula do Dashboard).
    */
+  _isCreditAccount(accountId) {
+    if (!accountId) return false;
+    const acc = this.db.prepare('SELECT type FROM accounts WHERE id = ?').get(accountId);
+    return !!(acc && acc.type === 'credit');
+  }
+
   _txBalanceEffects(tx) {
     if (!tx || !Number(tx.is_paid) || !tx.account_id) return [];
     const net = roundMoney(netAmount(tx));
-    if (tx.type === 'income') return [[tx.account_id, net]];
     if (tx.type === 'transfer') {
       if (!tx.transfer_to_account_id) return [];
-      return [[tx.account_id, -net], [tx.transfer_to_account_id, net]];
+      const effects = [];
+      if (!this._isCreditAccount(tx.account_id)) effects.push([tx.account_id, -net]);
+      if (!this._isCreditAccount(tx.transfer_to_account_id)) effects.push([tx.transfer_to_account_id, net]);
+      return effects;
     }
+    if (this._isCreditAccount(tx.account_id)) return [];
+    if (tx.type === 'income') return [[tx.account_id, net]];
     return [[tx.account_id, -net]];
   }
 
