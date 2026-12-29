@@ -30,6 +30,19 @@
 }
 #page-accounts .as-section-hint { font-size: 13px; font-weight: 500; color: var(--text-muted); }
 
+#page-accounts .as-view-toggle {
+  display: inline-flex; padding: 3px; gap: 2px;
+  background: var(--bg-raised); border: 1px solid var(--border); border-radius: 99px;
+}
+#page-accounts .as-vt-btn {
+  padding: 6px 12px; border: 0; border-radius: 99px; background: transparent;
+  font: inherit; font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
+}
+#page-accounts .as-vt-btn:hover { color: var(--text-primary); }
+#page-accounts .as-vt-btn.active { background: var(--accent); color: #fff; }
+#page-accounts .as-vt-btn:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+
 /* ---------- Janela da conta (extrato / gráfico / editar) ---------- */
 .ah-hub { width: 100%; max-width: 860px; min-width: 0; }
 .ah-hub [hidden] { display: none !important; }

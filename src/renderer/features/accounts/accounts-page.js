@@ -39,15 +39,88 @@ function _accountCardHtml(acc, { headerRight, chip, number, holderMeta, footer, 
     </div>`;
 }
 
-function _bankCardHtml(acc) {
-  const realBalance = Number(acc.balance);
-  const overdraft = Number(acc.overdraft_limit);
-  return _accountCardHtml(acc, {
-    headerRight: `<span class="phys-debit-badge">${(ACCOUNT_TYPES[acc.type] || 'CONTA').toUpperCase()}</span>`,
-    chip: acc.type === 'wallet' ? '<span style="font-size:26px;">💵</span>' : renderEmvChipSvg(getPhysicalCardSkin(acc).chip),
-    number: acc.agency ? `AG ${H(acc.agency)}${acc.account_number ? ' • ' + H(acc.account_number) : ''}` : H(_ownerFirstName(acc)),
-    holderMeta: H(_ownerFirstName(acc)),
-    footer: `
+function _getAccountsViewMode() {
+  try {
+    return localStorage.getItem('ff_accounts_view_mode') === 'monthly' ? 'monthly' : 'smart';
+  } catch (_) {
+    return 'smart';
+  }
+}
+
+function _setAccountsViewMode(mode) {
+  try {
+    localStorage.setItem('ff_accounts_view_mode', mode === 'monthly' ? 'monthly' : 'smart');
+  } catch (_) {}
+}
+
+function _monthlyCardFooterHtml(acc, monthLabel) {
+  const inc = Number(acc.forecasted_income) || 0;
+  const exp = Number(acc.month_expenses) || 0;
+  const net = inc - exp;
+  const realBalance = Number(acc.balance) || 0;
+  return `
+    <div class="phys-footer-nums">
+      <div>
+        <span class="phys-f-lbl">Entrou em ${monthLabel}</span>
+        <strong class="phys-f-val-lg money-num" style="color:#6ee7b7;">${fmt.currency(inc)}</strong>
+      </div>
+      <div style="text-align:right;">
+        <span class="phys-f-lbl">Saiu em ${monthLabel}</span>
+        <strong class="phys-f-val money-num" style="color:#fca5a5;">${fmt.currency(exp)}</strong>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.78);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
+      <span>Saldo só do mês: <strong class="money-num" style="color:${net >= 0 ? '#6ee7b7' : '#fca5a5'};">${net >= 0 ? '+' : ''}${fmt.currency(net)}</strong></span>
+      ${acc.type !== 'wallet' ? `<span title="Saldo acumulado desde a abertura">Acumulado: <strong class="money-num" style="color:#fff;">${fmt.currency(realBalance)}</strong></span>` : ''}
+    </div>`;
+}
+
+function _bankCardHtml(acc, viewMode = 'smart') {
+  const realBalance = Number(acc.balance) || 0;
+  const overdraft = Number(acc.overdraft_limit) || 0;
+  const inc = Number(acc.forecasted_income) || 0;
+  const exp = Number(acc.month_expenses) || 0;
+  const monthNet = inc - exp;
+  const monthLabel = fmt.monthName(State.currentMonth).toLowerCase();
+
+  let footer = '';
+  if (viewMode === 'monthly') {
+    footer = _monthlyCardFooterHtml(acc, monthLabel);
+  } else if (acc.type === 'wallet') {
+    // Carteira (Dinheiro): destaca o gasto do mês selecionado (evita assustar com saldo histórico negativo)
+    footer = `
+      <div class="phys-footer-nums">
+        <div>
+          <span class="phys-f-lbl">Gasto em ${monthLabel}</span>
+          <strong class="phys-f-val-lg money-num" style="color:${exp > 0 ? '#fca5a5' : '#6ee7b7'};">${fmt.currency(exp)}</strong>
+        </div>
+        <div style="text-align:right;">
+          <span class="phys-f-lbl">Entrou no mês</span>
+          <strong class="phys-f-val money-num" style="color:#6ee7b7;">${fmt.currency(inc)}</strong>
+        </div>
+      </div>
+      ${realBalance > 0 ? `
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.78);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
+        <span>Saldo em carteira: <strong class="money-num" style="color:#6ee7b7;">${fmt.currency(realBalance)}</strong></span>
+      </div>` : ''}`;
+  } else if (acc.type === 'savings' || acc.type === 'investment') {
+    // Poupança e Investimento: patrimônio acumulado + aporte/resgate do mês
+    const mainLabel = acc.type === 'investment' ? 'Patrimônio acumulado' : 'Total guardado';
+    const secLabel = acc.type === 'investment' ? 'Aporte / Resgate no mês' : 'Aporte no mês';
+    footer = `
+      <div class="phys-footer-nums">
+        <div>
+          <span class="phys-f-lbl">${mainLabel}</span>
+          <strong class="phys-f-val-lg money-num" style="color:${realBalance >= 0 ? '#6ee7b7' : '#fca5a5'};">${fmt.currency(realBalance)}</strong>
+        </div>
+        <div style="text-align:right;">
+          <span class="phys-f-lbl" title="Entradas menos saídas nesta conta em ${monthLabel}">${secLabel}</span>
+          <strong class="phys-f-val money-num" style="color:${monthNet >= 0 ? '#a7f3d0' : '#fca5a5'};">${monthNet >= 0 ? '+' : ''}${fmt.currency(monthNet)}</strong>
+        </div>
+      </div>`;
+  } else {
+    // Conta Corrente: saldo real do banco + projeção de fim de mês
+    footer = `
       <div class="phys-footer-nums">
         <div>
           <span class="phys-f-lbl">Saldo hoje</span>
@@ -58,11 +131,19 @@ function _bankCardHtml(acc) {
           <strong class="phys-f-val money-num" style="color:${acc.projected_balance >= 0 ? '#a7f3d0' : '#fca5a5'};">${fmt.currency(acc.projected_balance)}</strong>
         </div>
       </div>
-      ${(acc.forecasted_income > 0 || overdraft > 0) ? `
+      ${(inc > 0 || overdraft > 0) ? `
       <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.75);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
-        <span>Entradas do mês: <strong style="color:#fff;">${fmt.currency(acc.forecasted_income)}</strong></span>
+        <span>Entradas do mês: <strong style="color:#fff;">${fmt.currency(inc)}</strong></span>
         ${overdraft > 0 ? `<span title="Saldo somado ao limite do cheque especial">Com cheque especial: <strong style="color:#6ee7b7;">${fmt.currency(realBalance + overdraft)}</strong></span>` : ''}
-      </div>` : ''}`,
+      </div>` : ''}`;
+  }
+
+  return _accountCardHtml(acc, {
+    headerRight: `<span class="phys-debit-badge">${(ACCOUNT_TYPES[acc.type] || 'CONTA').toUpperCase()}</span>`,
+    chip: acc.type === 'wallet' ? '<span style="font-size:26px;">💵</span>' : renderEmvChipSvg(getPhysicalCardSkin(acc).chip),
+    number: acc.agency ? `AG ${H(acc.agency)}${acc.account_number ? ' • ' + H(acc.account_number) : ''}` : H(_ownerFirstName(acc)),
+    holderMeta: H(_ownerFirstName(acc)),
+    footer,
     openLabel: 'Ver extrato',
     noun: ' conta',
   });
@@ -110,24 +191,33 @@ function _creditCardHtml(acc) {
   });
 }
 
-function _voucherCardHtml(acc) {
+function _voucherCardHtml(acc, viewMode = 'smart') {
   const last4 = acc.card_last_digits ? String(acc.card_last_digits).slice(-4) : '0000';
+  const monthLabel = fmt.monthName(State.currentMonth).toLowerCase();
+  const exp = Number(acc.month_expenses) || 0;
+  const footer = viewMode === 'monthly'
+    ? _monthlyCardFooterHtml(acc, monthLabel)
+    : `
+      <div class="phys-footer-nums">
+        <div>
+          <span class="phys-f-lbl">Saldo disponível</span>
+          <strong class="phys-f-val-lg money-num" style="color:#6ee7b7;">${fmt.currency(acc.balance || 0)}</strong>
+        </div>
+        <div style="text-align:right;">
+          <span class="phys-f-lbl">Gasto em ${monthLabel}</span>
+          <strong class="phys-f-val money-num" style="color:${exp > 0 ? '#fde68a' : '#fff'};">${fmt.currency(exp)}</strong>
+        </div>
+      </div>
+      ${acc.benefit_monthly_credit ? `
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.75);border-top:1px solid rgba(255,255,255,0.1);padding-top:5px;">
+        <span>Recarga mensal: <strong class="money-num" style="color:#fff;">${fmt.currency(acc.benefit_monthly_credit)}</strong></span>
+      </div>` : ''}`;
   return _accountCardHtml(acc, {
     headerRight: `<span class="phys-debit-badge">${H(BENEFIT_TYPES[acc.benefit_type] || 'BENEFÍCIO')}</span>`,
     chip: renderEmvChipSvg('silver'),
     number: `•••• ${H(last4)}`,
     holderMeta: `RECARGA DIA ${H(acc.benefit_credit_day || 1)}`,
-    footer: `
-      <div class="phys-footer-nums">
-        <div>
-          <span class="phys-f-lbl">Saldo</span>
-          <strong class="phys-f-val-lg money-num" style="color:#6ee7b7;">${fmt.currency(acc.balance || 0)}</strong>
-        </div>
-        <div style="text-align:right;">
-          <span class="phys-f-lbl">Recarga por mês</span>
-          <strong class="phys-f-val money-num" style="color:#fff;">${acc.benefit_monthly_credit ? fmt.currency(acc.benefit_monthly_credit) : '—'}</strong>
-        </div>
-      </div>`,
+    footer,
     openLabel: 'Ver extrato',
   });
 }
@@ -144,6 +234,8 @@ async function renderAccounts() {
   const bankAccounts = accounts.filter(a => a.type !== 'credit' && a.type !== 'voucher');
   const voucherAccounts = accounts.filter(a => a.type === 'voucher');
   const creditAccounts = accounts.filter(a => a.type === 'credit');
+  const viewMode = _getAccountsViewMode();
+  const monthLabel = fmt.monthName(State.currentMonth);
 
   page.innerHTML = `
     <div class="page-header">
@@ -152,6 +244,11 @@ async function renderAccounts() {
         <p class="page-subtitle">Onde está o dinheiro da família e quanto já foi usado de cada cartão.</p>
       </div>
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <div id="accounts-period-slot"></div>
+        <div class="as-view-toggle" role="group" aria-label="Modo de visualização dos saldos">
+          <button type="button" class="as-vt-btn ${viewMode === 'smart' ? 'active' : ''}" data-view-mode="smart" title="Cada modalidade mostra o indicador ideal (Conta = saldo real, Carteira = gasto do mês, Poupança = total guardado)">Visão padrão</button>
+          <button type="button" class="as-vt-btn ${viewMode === 'monthly' ? 'active' : ''}" data-view-mode="monthly" title="Mostra apenas entradas e saídas de ${H(monthLabel)}/${H(State.currentYear)} em todas as contas">Só ${H(monthLabel.toLowerCase())}</button>
+        </div>
         <button class="btn btn-secondary" id="btn-import-statement" title="Trazer os lançamentos do arquivo de extrato do banco (OFX ou CSV)"><span>📥</span> Importar extrato</button>
         ${accounts.length > 1 ? '<button class="btn btn-secondary" id="btn-transfer" title="Registrar dinheiro passado de uma conta para outra">🔄 Passar entre contas</button>' : ''}
         <button class="btn btn-primary" id="btn-new-account">+ Adicionar banco ou cartão</button>
@@ -166,12 +263,12 @@ async function renderAccounts() {
         <button type="button" class="btn btn-primary" style="margin-top:14px" data-as-cta="btn-new-account">+ Adicionar banco ou cartão</button>
       </div>
     ` : `
-      ${renderAccountsSummarySimple(bankAccounts, voucherAccounts, creditAccounts)}
+      ${renderAccountsSummarySimple(bankAccounts, voucherAccounts, creditAccounts, viewMode)}
 
       <div style="margin-bottom: 30px;">
-        ${accountsSectionTitle('🏦', 'Contas e carteiras', 'Onde o dinheiro está guardado hoje', bankAccounts.length)}
+        ${accountsSectionTitle('🏦', 'Contas e carteiras', viewMode === 'monthly' ? `Movimento exclusivo de ${monthLabel.toLowerCase()}/${State.currentYear}` : 'Saldo real nos bancos, gastos do mês na carteira e patrimônio guardado', bankAccounts.length)}
         <div class="phys-wallet-grid">
-          ${bankAccounts.map(_bankCardHtml).join('') || `
+          ${bankAccounts.map(a => _bankCardHtml(a, viewMode)).join('') || `
             <div class="empty-state" style="grid-column: 1/-1; padding: 24px;">Nenhuma conta ainda. Cadastre a conta do banco ou o dinheiro da carteira.</div>`}
         </div>
       </div>
@@ -184,11 +281,22 @@ async function renderAccounts() {
 
       ${voucherAccounts.length > 0 ? `
       <div style="margin-bottom: 24px;">
-        ${accountsSectionTitle('🎟️', 'Vale-alimentação e benefícios', 'Saldo e recarga de cada cartão', voucherAccounts.length)}
-        <div class="phys-wallet-grid">${voucherAccounts.map(_voucherCardHtml).join('')}</div>
+        ${accountsSectionTitle('🎟️', 'Vale-alimentação e benefícios', viewMode === 'monthly' ? `Consumo em ${monthLabel.toLowerCase()}/${State.currentYear}` : 'Saldo disponível e consumo do mês', voucherAccounts.length)}
+        <div class="phys-wallet-grid">${voucherAccounts.map(a => _voucherCardHtml(a, viewMode)).join('')}</div>
       </div>` : ''}
     `}
   `;
+
+  const periodSlot = page.querySelector('#accounts-period-slot');
+  if (periodSlot && typeof buildPeriodSelector === 'function') {
+    periodSlot.appendChild(buildPeriodSelector(() => renderAccounts()));
+  }
+  page.querySelectorAll('.as-vt-btn').forEach(btn => {
+    btn.onclick = () => {
+      _setAccountsViewMode(btn.dataset.viewMode);
+      renderAccounts();
+    };
+  });
 
   const onCardButton = (selector, action) => page.querySelectorAll(selector).forEach(btn => {
     btn.onclick = (e) => {

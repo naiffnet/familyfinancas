@@ -4,11 +4,38 @@
  * e peças comuns aos dois formulários de conta (cadastro e aba "Editar" da janela da conta).
  */
 
-function renderAccountsSummarySimple(bankAccounts, voucherAccounts, creditAccounts) {
+function renderAccountsSummarySimple(bankAccounts, voucherAccounts, creditAccounts, viewMode = 'smart') {
   const sum = (list, field) => list.reduce((s, a) => s + (Number(a[field]) || 0), 0);
+  const monthName = fmt.monthName(State.currentMonth).toLowerCase();
+  const invoices = sum(creditAccounts, 'month_invoice');
+
+  if (viewMode === 'monthly') {
+    const allCash = [...bankAccounts, ...voucherAccounts];
+    const monthIn = sum(allCash, 'forecasted_income');
+    const monthOut = sum(allCash, 'month_expenses');
+    const monthNet = monthIn - monthOut - invoices;
+    return `
+      <section class="as-summary" aria-label="Resumo mensal das contas">
+        <div class="as-sum-item ok">
+          <span>Entrou em ${monthName}</span>
+          <b class="money-num">${fmt.currency(monthIn)}</b>
+          <small>Receitas nas contas e carteiras no mês</small>
+        </div>
+        <div class="as-sum-item warn">
+          <span>Saiu em ${monthName}</span>
+          <b class="money-num">${fmt.currency(monthOut)}</b>
+          <small>Pagamentos em contas/carteiras${invoices > 0 ? ` · + ${fmt.currency(invoices)} em faturas` : ''}</small>
+        </div>
+        <div class="as-sum-item ${monthNet >= 0 ? 'ok' : 'bad'}">
+          <span>Resultado só de ${monthName}</span>
+          <b class="money-num">${monthNet >= 0 ? '+' : ''}${fmt.currency(monthNet)}</b>
+          <small>Sem considerar saldos acumulados de meses anteriores</small>
+        </div>
+      </section>`;
+  }
+
   const inAccounts = sum(bankAccounts, 'balance');
   const inVouchers = sum(voucherAccounts, 'balance');
-  const invoices = sum(creditAccounts, 'month_invoice');
   const free = inAccounts - invoices;
 
   return `
@@ -20,7 +47,7 @@ function renderAccountsSummarySimple(bankAccounts, voucherAccounts, creditAccoun
       </div>
       ${creditAccounts.length ? `
       <div class="as-sum-item warn">
-        <span>Faturas de ${fmt.monthName(State.currentMonth).toLowerCase()}</span>
+        <span>Faturas de ${monthName}</span>
         <b class="money-num">${fmt.currency(invoices)}</b>
         <small>${creditAccounts.length} cartão${creditAccounts.length === 1 ? '' : 'ões'}</small>
       </div>
