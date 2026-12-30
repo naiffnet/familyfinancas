@@ -18,6 +18,7 @@ function renderSettingsLgpdTab(bodyEl) {
       <button class="btn btn-secondary btn-sm" id="btn-show-terms-settings" style="padding: 8px 16px;">📄 Ler os termos de uso</button>
       <button class="btn btn-secondary btn-sm" id="btn-show-privacy-settings" style="padding: 8px 16px;">🔒 Ler a política de privacidade</button>
       <button class="btn btn-secondary btn-sm" id="btn-export-my-data" style="padding: 8px 16px;">📦 Baixar meus dados</button>
+      <button class="btn btn-secondary btn-sm" id="btn-revoke-other-sessions" style="padding: 8px 16px;">🚪 Sair de outros aparelhos</button>
     </div>
     <div style="border-top: 1px dashed var(--border); margin: 16px 0;"></div>
     <div>
@@ -42,6 +43,20 @@ function renderSettingsLgpdTab(bodyEl) {
       toast('Pronto! A cópia dos seus dados foi baixada.', 'success');
     } catch (err) {
       toast('Não deu para baixar: ' + err.message, 'error');
+    }
+  };
+
+  document.getElementById('btn-revoke-other-sessions').onclick = async () => {
+    try {
+      const res = await window.api.auth.revokeOtherSessions();
+      if (res && res.success) {
+        const n = Number(res.revoked) || 0;
+        toast(n > 0 ? `Pronto! ${n} sessão(ões) em outros aparelhos encerrada(s).` : 'Nenhuma outra sessão ativa encontrada.', 'success');
+      } else {
+        toast('Não foi possível encerrar as outras sessões.', 'error');
+      }
+    } catch (err) {
+      toast('Erro ao encerrar sessões: ' + err.message, 'error');
     }
   };
 

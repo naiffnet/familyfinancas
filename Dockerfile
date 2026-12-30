@@ -26,7 +26,7 @@ COPY --chown=node:node --from=builder /app/node_modules ./node_modules
 COPY --chown=node:node package*.json ./
 COPY --chown=node:node server.js ./
 COPY --chown=node:node src/ ./src/
-COPY --chown=node:node scripts/ ./scripts/
+
 
 # Pasta de dados (volume)
 RUN mkdir -p /data && chown -R node:node /data

@@ -2,7 +2,7 @@
  * src/domains/exports/excel-exporter.js
  * Serviço isolado de geração de planilhas financeiras (.xlsx) mensais e anuais.
  */
-const XLSX = require('xlsx');
+const { buildXlsxBuffer, objectsToRows } = require('./xlsx-writer');
 const { pad2 } = require('../../database/helpers/dates');
 const { round2, netAmount } = require('../../database/helpers/money');
 
@@ -97,15 +97,15 @@ async function exportFinancialWorkbook(db, { userId, month, year, type }) {
     const txs = inPeriod(db.getTransactions({ userId }), `${period}-`);
     const recurringItems = db.getRecurringItems(userId);
 
-    const wb = XLSX.utils.book_new();
-    const addRows = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
-    const addObjects = (name, objects) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(objects), name);
+    const sheets = [];
+    const addRows = (name, rows) => sheets.push({ name, rows });
+    const addObjects = (name, objects) => sheets.push({ name, rows: objectsToRows(objects) });
     (isMonthly ? buildMonthlySheets : buildAnnualSheets)(addRows, addObjects, txs, recurringItems, year, month);
 
     return {
       success: true,
       filename: `relatorio-${isMonthly ? 'mensal' : 'anual'}-${period}.xlsx`,
-      content: XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }),
+      content: buildXlsxBuffer(sheets).toString('base64'),
       isWebDownload: true
     };
   } catch (err) {

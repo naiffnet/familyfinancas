@@ -148,6 +148,7 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
         <select id="avl-category">
           <!-- Preenchido dinamicamente -->
         </select>
+        <span class="cf-auto-cat-hint" id="avl-auto-cat-hint" style="display:none;">✨ Categoria sugerida pelo histórico</span>
       </div>
     </div>
     <div class="form-group">
@@ -191,6 +192,28 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
 
   // Carregar categorias correspondentes ao tipo inicial
   updateAvulsoCategories(typeVal);
+
+  // Títulos Associados (auto-categoria inteligente ao digitar)
+  const descInputEl = document.getElementById('avl-desc');
+  const catSelectEl = document.getElementById('avl-category');
+  const autoCatHint = document.getElementById('avl-auto-cat-hint');
+  let categoryManuallyPicked = isEdit && !!tx.category_id;
+  if (catSelectEl) {
+    catSelectEl.addEventListener('change', () => {
+      categoryManuallyPicked = true;
+      if (autoCatHint) autoCatHint.style.display = 'none';
+    });
+  }
+  if (descInputEl && typeof TitleSuggester !== 'undefined') {
+    descInputEl.addEventListener('input', () => {
+      if (categoryManuallyPicked || !catSelectEl) return;
+      const suggestedId = TitleSuggester.suggest(descInputEl.value, categories, currentType);
+      if (suggestedId && String(catSelectEl.value) !== String(suggestedId)) {
+        catSelectEl.value = String(suggestedId);
+        if (autoCatHint) autoCatHint.style.display = 'inline-block';
+      }
+    });
+  }
 
   const creditProductSelect = document.getElementById('avl-credit-product');
   const groupDueDate = document.getElementById('group-due-date');
@@ -298,6 +321,9 @@ async function openAvulsoModal(accounts, categories, tx = null, defaultType = 'e
       if (res && res.error) {
         toast(res.error, 'error');
         return;
+      }
+      if (typeof TitleSuggester !== 'undefined' && data.description && data.category_id) {
+        TitleSuggester.learn(data.description, data.category_id, data.type);
       }
       await showDidacticFeedback(data);
       Modal.close();

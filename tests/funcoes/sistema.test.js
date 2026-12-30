@@ -81,6 +81,8 @@ describe('Uma família nunca alcança os dados de outra', () => {
     b.categoria = await criar('categories:create', { type: 'expense', color: '#000000', icon: 'x' });
     b.fixa = await criar('recurring:create', { type: 'expense', amount: 10, due_day: 5, account_id: b.conta });
     b.meta = await criar('goals:create', { target_amount: 10 });
+    b.emprestimo = await criar('loans:create', { direction: 'lent', person_name: 'Fulano', amount: 50, loan_date: day(5) });
+    b.evento = await criar('eventBudgets:create', { target_amount: 500, start_date: day(1), end_date: day(20) });
     b.tx = await criar('transactions:create', { type: 'expense', amount: 10, description: 'B', date: day(5), is_paid: 0, account_id: b.conta });
     b.fatura = app.db.db.prepare("INSERT INTO invoices (card_account_id, month, year, due_date, amount) VALUES (?, 1, 2026, '2026-01-10', 9)").run(b.cartao).lastInsertRowid;
     ana.conta = (await ok(ana.call('accounts:create', { user_id: ana.id, name: 'A', type: 'checking', bank: 'nubank', balance: 100 }))).id;
@@ -108,7 +110,10 @@ describe('Uma família nunca alcança os dados de outra', () => {
       'transactions:create': { user_id: ana.id, account_id: b.conta, amount: 1, date: day(1) }, 'transactions:update': { id: b.tx }, 'transactions:delete': b.tx,
       'transactions:togglePaid': b.tx, 'transactions:togglePaidWithDate': b.tx, 'transactions:refund': { userId: ana.id, transactionId: b.tx },
       'budgets:set': { user_id: beto.id }, 'goals:getAll': beto.id, 'goals:create': { user_id: beto.id }, 'goals:update': { id: b.meta }, 'goals:delete': b.meta,
-      'goals:addDeposit': { goal_id: b.meta, amount: 1 }, 'permissions:get': beto.id, 'permissions:update': { targetUserId: beto.id },
+      'goals:addDeposit': { goal_id: b.meta, amount: 1 },
+      'loans:getAll': beto.id, 'loans:create': { user_id: beto.id, person_name: 'X', amount: 10 }, 'loans:settle': { id: b.emprestimo, amount: 10 }, 'loans:delete': b.emprestimo,
+      'eventBudgets:getAll': beto.id, 'eventBudgets:create': { user_id: beto.id, name: 'X', target_amount: 100 }, 'eventBudgets:addEntry': { event_budget_id: b.evento, description: 'X', amount: 10 }, 'eventBudgets:delete': b.evento,
+      'permissions:get': beto.id, 'permissions:update': { targetUserId: beto.id },
       'sync:mergeTransactions': { primaryTxId: ana.tx, duplicateTxId: b.tx }, 'sync:mergeBatch': { pairs: [{ primaryTxId: ana.tx, duplicateTxId: b.tx }] },
       'sync:dismissDuplicate': { primaryTxId: ana.tx, duplicateTxId: b.tx }, 'logs:getByFamily': beto.familyId,
       'auth:updateUser': { id: beto.id }, 'families:update': { id: beto.familyId, name: 'x' }, 'auth:deleteUser': beto.id, 'auth:deleteSelf': beto.id, 'auth:exportMyData': beto.id, 'auth:updatePositions': { positions: [{ id: beto.id }] },
@@ -116,7 +121,7 @@ describe('Uma família nunca alcança os dados de outra', () => {
     for (const [canal, dados] of Object.entries(rotas)) assert.deepStrictEqual(await ana.call(canal, dados), { denied: true }, canal);
 
     // Rota nova precisa entrar na lista acima ou aqui (públicas, só do administrador ou presas à família da sessão).
-    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'auth:acceptTerms',
+    const outras = ['auth:getUsers', 'families:getAll', 'audit:getLogs', 'sync:getStatus', 'sync:getHistory', 'importer:parseOfx', 'importer:parseCsv', 'server:setLanEnabled', 'auth:acceptTerms', 'auth:revokeOtherSessions',
       // A família vem sempre da sessão; as tentativas da vizinha estão em espaco-reservado.test.js
       ...['getMine', 'getFamily', 'getOpenBills', 'create', 'cancel', 'review', 'createOuting', 'deleteOuting'].map(n => `house:${n}`)];
     const semTeste = Object.entries(app.registry.definitions)

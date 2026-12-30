@@ -67,6 +67,11 @@ function createExpressApp(db) {
     crossOriginEmbedderPolicy: false,
   }));
 
+  app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+    next();
+  });
+
   // Atrás de um proxy: req.ip vem do X-Forwarded-For (no Fly.io, ver clientIp em security.js).
   app.set('trust proxy', 1);
 
@@ -82,7 +87,10 @@ function createExpressApp(db) {
     credentials: true,
   };
   app.use(cors(corsOptions));
-  app.use(express.json({ limit: '15mb' }));
+  // SEC-05: 15 MB só para sessões autenticadas (backup/OFX/CSV); anônimos limitados a 1 MB (protege VM 256 MB).
+  const smallJson = express.json({ limit: '1mb' });
+  const largeJson = express.json({ limit: '15mb' });
+  app.use((req, res, next) => (extractSessionToken(req) ? largeJson : smallJson)(req, res, next));
 
   app.get(['/health', '/healthz'], (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -205,7 +213,16 @@ function createExpressApp(db) {
     }
   });
 
-  app.post('/api/rpc', sensitiveChannelLimiter, async (req, res) => {
+  // SEC-03: defesa em profundidade contra CSRF — rejeita Origin não autorizado no servidor (HTTP 403).
+  const enforceAllowedOrigin = (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && !isOriginAllowed(origin, allowedOrigins)) {
+      return res.status(403).json({ error: 'Origem da requisição não autorizada.' });
+    }
+    next();
+  };
+
+  app.post('/api/rpc', enforceAllowedOrigin, sensitiveChannelLimiter, async (req, res) => {
     if (db._isRestoring) {
       return res.status(503).json({ error: 'Estamos recuperando os dados. Tente de novo em alguns minutos.' });
     }
@@ -264,6 +281,10 @@ function createExpressApp(db) {
     }
 
     try {
+      if (channel === 'auth:revokeOtherSessions') {
+        const revoked = db.revokeOtherUserSessions(session.userId, token);
+        return res.json({ result: revoked });
+      }
       const result = await runAsActor(session, () => handler(...args), { ip: clientIp });
 
       if (channel === 'auth:logout') {

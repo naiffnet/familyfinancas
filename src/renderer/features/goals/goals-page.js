@@ -114,14 +114,24 @@ async function renderGoals() {
       ${items.map((s, i) => `<button type="button" class="gs-starter" data-starter="${i}"><span aria-hidden="true">${s.icon}</span> ${H(s.name)}</button>`).join('')}
     </div>`;
 
+  const activeGoalsTab = State.currentGoalsTab === 'loans' ? 'loans' : 'goals';
+
   page.innerHTML = `
     <div class="page-header">
       <div>
         <h2 class="page-title">Cofrinhos & Sonhos</h2>
-        <p class="page-subtitle">Junte dinheiro para cada sonho. O app mostra quanto guardar por mês para chegar lá na data.</p>
+        <p class="page-subtitle">Junte dinheiro para cada sonho e acompanhe valores emprestados ou a receber.</p>
       </div>
-      <button class="btn btn-primary" id="btn-new-goal">+ Novo cofrinho</button>
+      ${activeGoalsTab === 'loans'
+        ? '<button class="btn btn-primary" id="btn-new-loan">+ Registrar empréstimo</button>'
+        : '<button class="btn btn-primary" id="btn-new-goal">+ Novo cofrinho</button>'}
     </div>
+    <div class="report-tabs" id="goals-tabs" style="margin-bottom:16px;">
+      <button type="button" class="report-tab ${activeGoalsTab === 'goals' ? 'active' : ''}" data-gtab="goals">🎯 Cofrinhos & Sonhos</button>
+      <button type="button" class="report-tab ${activeGoalsTab === 'loans' ? 'active' : ''}" data-gtab="loans">🤝 Emprestado / A Receber <span id="goals-loans-badge"></span></button>
+    </div>
+    <div id="goals-loans-container" ${activeGoalsTab === 'loans' ? '' : 'hidden'}></div>
+    <div id="goals-main-container" ${activeGoalsTab === 'loans' ? 'hidden' : ''}>
     ${list.length === 0 ? `
       <div class="gs-empty">
         <div class="gs-empty-icon" aria-hidden="true">🐷</div>
@@ -136,7 +146,31 @@ async function renderGoals() {
           <span>🛡️ <strong>Dica:</strong> antes dos sonhos, tenha uma reserva para emergências (o ideal são 3 meses das contas básicas). Ela evita juros quando algo dá errado.</span>
           <button type="button" class="btn btn-secondary btn-sm gs-starter" data-starter="0">Criar reserva</button>
         </div>` : ''}
-      <div class="gs-grid">${list.map(_goalCard).join('')}</div>`}`;
+      <div class="gs-grid">${list.map(_goalCard).join('')}</div>`}
+    </div>`;
+
+  page.querySelectorAll('#goals-tabs .report-tab').forEach(btn => {
+    btn.onclick = () => {
+      State.currentGoalsTab = btn.dataset.gtab;
+      renderGoals();
+    };
+  });
+
+  const updateLoansBadge = (count) => {
+    const b = document.getElementById('goals-loans-badge');
+    if (b) b.textContent = count > 0 ? `(${count})` : '';
+  };
+
+  if (activeGoalsTab === 'loans') {
+    const loansContainer = document.getElementById('goals-loans-container');
+    const btnNewLoan = document.getElementById('btn-new-loan');
+    if (btnNewLoan) btnNewLoan.onclick = () => openLoanModal(() => renderLoansSection(loansContainer, updateLoansBadge));
+    await renderLoansSection(loansContainer, updateLoansBadge);
+    return;
+  }
+
+  // Atualiza contador discreto na aba de empréstimos mesmo estando na aba Cofrinhos
+  window.api.loans?.getAll?.(State.user.id).then(d => updateLoansBadge(d?.openCount || 0)).catch(() => {});
 
   page.querySelector('#btn-new-goal').onclick = () => openGoalModal(null);
   const btnNewGoalEmpty = page.querySelector('#btn-new-goal-empty');

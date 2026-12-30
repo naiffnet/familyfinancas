@@ -1,7 +1,7 @@
 /** Painel, relatórios, orçamento e cofrinhos: o mesmo número tem de aparecer igual em todo lugar. */
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert');
-const XLSX = require('xlsx');
+const { readXlsxBase64 } = require('../../src/domains/exports/xlsx-writer');
 const { createApp, ok, day, month, year } = require('../apoio');
 
 describe('Dados iguais em todas as telas', () => {
@@ -42,7 +42,7 @@ describe('Dados iguais em todas as telas', () => {
     const rateio = await ana.call('reports:getFamilyFairShare', p);
     const conta = await ana.call('accounts:getAnalytics', { accountId: corrente, month, year });
     const excel = await ok(ana.call('backup:exportExcel', { ...p, type: 'monthly' }));
-    const aba = XLSX.utils.sheet_to_json(XLSX.read(excel.content, { type: 'base64' }).Sheets.Resumo, { header: 1 });
+    const aba = readXlsxBase64(excel.content).Resumo.rows;
     const linha = (nome) => aba.find(l => l[0] === nome)[1];
 
     for (const [tela, entrou, saiu] of [
@@ -161,10 +161,10 @@ describe('Cofrinhos, juros e exportações', () => {
     }
     await ok(ana.call('recurring:create', { user_id: ana.id, account_id: null, name: 'Internet', type: 'expense', amount: 90, due_day: 3 }));
     const excel = await ok(ana.call('backup:exportExcel', { userId: ana.id, year, type: 'annual' }));
-    const wb = XLSX.read(excel.content, { type: 'base64' });
-    const total = XLSX.utils.sheet_to_json(wb.Sheets['Resumo Anual'], { header: 1 }).at(-1);
+    const wb = readXlsxBase64(excel.content);
+    const total = wb['Resumo Anual'].rows.at(-1);
     assert.deepStrictEqual(total.slice(1), [0, 106, -106]);
-    assert.strictEqual(XLSX.utils.sheet_to_json(wb.Sheets['Planejamento Recorrente'])[0].Nome, 'Internet');
+    assert.strictEqual(wb['Planejamento Recorrente'].objects[0].Nome, 'Internet');
     const json = JSON.parse(texto(await ok(ana.call('backup:exportJson', { userId: ana.id }))));
     assert.deepStrictEqual([json.transactions.length, json.recurringItems.length], [1, 1]);
   });

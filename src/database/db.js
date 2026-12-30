@@ -11,14 +11,17 @@ const withTransactions = require('./transactions/db-transactions');
 const withCardInvoices = require('./cards/db-card-invoices');
 const withReports = require('./reports/db-reports');
 const withSyncDedup = require('./sync/db-sync-dedup');
+const withLoansEvents = require('./loans/db-loans-events');
 
-class AppDatabase extends withSyncDedup(
-  withReports(
-    withCardInvoices(
-      withTransactions(
-        withRecurring(
-          withAccounts(
-            withFamilyUsers(DbCore)
+class AppDatabase extends withLoansEvents(
+  withSyncDedup(
+    withReports(
+      withCardInvoices(
+        withTransactions(
+          withRecurring(
+            withAccounts(
+              withFamilyUsers(DbCore)
+            )
           )
         )
       )

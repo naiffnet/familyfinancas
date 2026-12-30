@@ -49,9 +49,26 @@ function _budgetSummary(budgets) {
     </section>`;
 }
 
+function _monthPacingInfo() {
+  const now = new Date();
+  const isCurrentMonth = State.currentYear === now.getFullYear() && State.currentMonth === (now.getMonth() + 1);
+  if (!isCurrentMonth) return null;
+  const daysInMonth = new Date(State.currentYear, State.currentMonth, 0).getDate();
+  const todayDay = now.getDate();
+  const daysLeft = Math.max(1, daysInMonth - todayDay + 1);
+  const idealPct = Math.min(100, Math.round((todayDay / daysInMonth) * 1000) / 10);
+  return { todayDay, daysInMonth, daysLeft, idealPct };
+}
+
 function _budgetCard(b, canEdit) {
   const s = _budgetState(b);
   const st = BUDGET_STATUS[s.key];
+  const pacing = _monthPacingInfo();
+  const paceStatus = pacing
+    ? (s.left < 0 ? 'bad' : s.pct > pacing.idealPct + 12 ? 'warn' : 'ok')
+    : null;
+  const perDay = pacing && s.left > 0 ? s.left / pacing.daysLeft : 0;
+
   return `
     <article class="bs-card ${st.cls}">
       <header class="bs-card-head">
@@ -64,7 +81,15 @@ function _budgetCard(b, canEdit) {
           ? `<b class="money-num">${fmt.currency(s.left)}</b><span>ainda pode gastar</span>`
           : `<b class="money-num is-bad">${fmt.currency(-s.left)}</b><span>acima do limite</span>`}
       </div>
-      <div class="bs-bar"><span class="${st.cls}" style="width:${Math.min(100, s.pct).toFixed(1)}%"></span></div>
+      <div class="bs-bar cf-bar-paced">
+        <span class="${st.cls}" style="width:${Math.min(100, s.pct).toFixed(1)}%"></span>
+        ${pacing ? `<i class="cf-pace-marker" style="left:${pacing.idealPct}%" title="Hoje: dia ${pacing.todayDay} de ${pacing.daysInMonth} (${Math.round(pacing.idealPct)}% do mês)"></i>` : ''}
+      </div>
+      ${pacing ? `
+      <div class="cf-pace-row">
+        <span class="cf-pace-badge ${paceStatus}">${paceStatus === 'ok' ? 'No ritmo do mês' : paceStatus === 'warn' ? 'Acima do ritmo' : 'Limite estourado'}</span>
+        <span>${s.left > 0 ? `Disponível: <strong class="money-num">${fmt.currency(perDay)}/dia</strong> (${pacing.daysLeft}d)` : `Faltam ${pacing.daysLeft}d para virar o mês`}</span>
+      </div>` : ''}
       <footer class="bs-card-foot">
         <span>Gastou ${fmt.currency(s.spent)} de ${fmt.currency(s.amount)} (${s.pct.toFixed(0)}%)</span>
         <button type="button" class="btn btn-ghost btn-sm bs-spending" data-category="${H(b.category_name)}">Ver gastos</button>
@@ -129,21 +154,48 @@ async function renderBudget() {
       </select>
     </label>` : '';
 
+  const activeTab = State.currentBudgetTab === 'events' ? 'events' : 'monthly';
+
   page.innerHTML = `
     <div class="page-header">
       <div>
         <h2 class="page-title">Limites de Gasto</h2>
-        <p class="page-subtitle">Combine quanto pode gastar em cada coisa no mês. O app avisa quando estiver chegando perto.</p>
+        <p class="page-subtitle">Combine quanto pode gastar no mês ou em projetos com prazo (viagens, reformas, festas).</p>
       </div>
       <div class="bs-actions">
-        <div id="budget-period"></div>
-        ${userDropdownHtml}
-        ${isAdmin ? '<button class="btn btn-primary" id="btn-set-budget">+ Criar limite</button>' : ''}
+        <div id="budget-period" ${activeTab === 'events' ? 'style="display:none"' : ''}></div>
+        ${activeTab === 'monthly' ? userDropdownHtml : ''}
+        ${activeTab === 'events'
+          ? '<button class="btn btn-primary" id="btn-new-event-budget">+ Novo projeto</button>'
+          : (isAdmin ? '<button class="btn btn-primary" id="btn-set-budget">+ Criar limite</button>' : '')}
       </div>
+    </div>
+    <div class="report-tabs" id="budget-tabs" style="margin-bottom:16px;">
+      <button type="button" class="report-tab ${activeTab === 'monthly' ? 'active' : ''}" data-btab="monthly">📊 Limites do mês</button>
+      <button type="button" class="report-tab ${activeTab === 'events' ? 'active' : ''}" data-btab="events">✈️ Projetos & Eventos</button>
     </div>
     <div id="budget-summary"></div>
     <div class="bs-grid" id="budget-grid"><div class="bs-loading">Carregando…</div></div>
-    <div id="budget-503020-container"></div>`;
+    <div id="budget-503020-container"></div>
+    <div id="budget-events-container" ${activeTab === 'events' ? '' : 'hidden'}></div>`;
+
+  page.querySelectorAll('#budget-tabs .report-tab').forEach(btn => {
+    btn.onclick = () => {
+      State.currentBudgetTab = btn.dataset.btab;
+      renderBudget();
+    };
+  });
+
+  if (activeTab === 'events') {
+    document.getElementById('budget-summary').innerHTML = '';
+    document.getElementById('budget-grid').style.display = 'none';
+    document.getElementById('budget-503020-container').innerHTML = '';
+    const evContainer = document.getElementById('budget-events-container');
+    const btnNewEv = document.getElementById('btn-new-event-budget');
+    if (btnNewEv) btnNewEv.onclick = () => openEventBudgetModal(() => renderEventBudgetsSection(evContainer, isAdmin));
+    await renderEventBudgetsSection(evContainer, isAdmin);
+    return;
+  }
 
   document.getElementById('budget-period').appendChild(buildPeriodSelector(renderBudget));
 

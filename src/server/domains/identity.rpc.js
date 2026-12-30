@@ -65,6 +65,11 @@ module.exports = function createIdentityRpc(db) {
       access: 'public',
       handler: () => ({ success: true }),
     },
+    'auth:revokeOtherSessions': {
+      access: 'authenticated',
+      scopeArgs: scopeViewerOnly,
+      handler: (d) => db.revokeOtherUserSessions(d[SESSION_VIEWER].userId, d && d._currentToken),
+    },
     'auth:register': {
       access: 'public',
       // Canal público: o despachante anexa o visualizador (se houver sessão). Quotas da família

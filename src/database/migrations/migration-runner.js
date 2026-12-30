@@ -162,6 +162,53 @@ function ensureExtendedColumnsAndSyncBackfill(db) {
     CREATE INDEX IF NOT EXISTS idx_sync_conflicts_family ON sync_conflicts(family_id, status);
     CREATE VIEW IF NOT EXISTS active_transactions AS
       SELECT * FROM transactions WHERE (is_deleted IS NULL OR is_deleted = 0);
+
+    CREATE TABLE IF NOT EXISTS personal_loans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      family_id INTEGER,
+      direction TEXT NOT NULL CHECK(direction IN ('lent','borrowed')),
+      person_name TEXT NOT NULL,
+      description TEXT,
+      amount REAL NOT NULL,
+      settled_amount REAL DEFAULT 0,
+      loan_date TEXT NOT NULL,
+      due_date TEXT,
+      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','settled')),
+      settled_date TEXT,
+      account_id INTEGER,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE SET NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_personal_loans_family ON personal_loans(family_id, status);
+    CREATE INDEX IF NOT EXISTS idx_personal_loans_user ON personal_loans(user_id, status);
+
+    CREATE TABLE IF NOT EXISTS event_budgets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      family_id INTEGER,
+      name TEXT NOT NULL,
+      icon TEXT DEFAULT '✈️',
+      target_amount REAL NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      notes TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_event_budgets_family ON event_budgets(family_id);
+
+    CREATE TABLE IF NOT EXISTS event_budget_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_budget_id INTEGER NOT NULL,
+      description TEXT NOT NULL,
+      amount REAL NOT NULL,
+      entry_date TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY(event_budget_id) REFERENCES event_budgets(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_event_entries_budget ON event_budget_entries(event_budget_id);
   `);
 }
 

@@ -15,7 +15,7 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const fs = require('fs');
-const XLSX = require('xlsx');
+const { readXlsxBase64 } = require('../../src/domains/exports/xlsx-writer');
 
 const AppDatabase = require('../../src/database/db');
 const { computeEmvCrc16, parsePixPayload } = require('../../src/renderer/features/scanner/nfce-parser');
@@ -255,8 +255,8 @@ describe('Regressão das Correções Técnicas (Etapas 2-5)', () => {
     const res = await exportFinancialWorkbook(db, { userId, month: 6, year: 2026, type: 'monthly' });
     assert.strictEqual(res.success, true);
 
-    const wb = XLSX.read(Buffer.from(res.content, 'base64'), { type: 'buffer' });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets['Lançamentos']);
+    const wb = readXlsxBase64(res.content);
+    const rows = wb['Lançamentos'].objects;
     const boleto = rows.find(r => r['Descrição'] === 'Boleto c/ multa');
     const transf = rows.find(r => r['Descrição'] === 'Transf Poupança');
     assert.strictEqual(boleto['Valor (R$)'], 105);

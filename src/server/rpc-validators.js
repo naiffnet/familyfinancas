@@ -79,6 +79,30 @@ const CHANNEL_VALIDATORS = {
     if (!isPlainObject(d) || !isNonEmptyString(d.fileData)) return 'Arquivo de backup obrigatório.';
     return null;
   },
+  'loans:create': ([d]) => {
+    if (!isPlainObject(d) || !isId(d.user_id)) return 'user_id inválido.';
+    if (!isNonEmptyString(d.person_name)) return 'Informe o nome da pessoa.';
+    if (!isFinitePos(d.amount)) return 'Valor do empréstimo deve ser positivo.';
+    if (d.direction !== undefined && !['lent', 'borrowed'].includes(d.direction)) return 'Direção inválida.';
+    return null;
+  },
+  'loans:settle': ([d]) => {
+    if (!isPlainObject(d) || !isId(d.id)) return 'ID do empréstimo inválido.';
+    if (d.amount !== undefined && !isFinitePos(d.amount)) return 'Valor de quitação deve ser positivo.';
+    return null;
+  },
+  'eventBudgets:create': ([d]) => {
+    if (!isPlainObject(d) || !isId(d.user_id)) return 'user_id inválido.';
+    if (!isNonEmptyString(d.name)) return 'Nome do projeto/evento obrigatório.';
+    if (!isFinitePos(d.target_amount)) return 'Teto do projeto deve ser positivo.';
+    return null;
+  },
+  'eventBudgets:addEntry': ([d]) => {
+    if (!isPlainObject(d) || !isId(d.event_budget_id)) return 'ID do projeto inválido.';
+    if (!isNonEmptyString(d.description)) return 'Descrição obrigatória.';
+    if (!isFinitePos(d.amount)) return 'Valor do gasto deve ser positivo.';
+    return null;
+  },
 };
 
 // ── Regras gerais, pelo nome do campo ──────────────────────────────────────
@@ -112,11 +136,14 @@ const NUMBER_FIELDS = Object.fromEntries([
   ...range(['amount', 'balance', 'initial_balance'], -MAX_MONEY, MAX_MONEY),
 ]);
 const DATE_FIELDS = new Set(['date', 'paymentDate', 'payment_date', 'due_date', 'competence_date', 'fromDate',
-  'deadline', 'birth_date', 'downPaymentDate', 'startDate', 'endDate', 'start_date', 'end_date', 'created_at']);
+  'deadline', 'birth_date', 'downPaymentDate', 'startDate', 'endDate', 'start_date', 'end_date', 'created_at',
+  'loan_date', 'settled_date', 'entry_date']);
+const COLOR_FIELDS = new Set(['color', 'avatar_color']);
 const TEXT_LIMITS = {
   username: 60, password: 256, current_password: 256, newPassword: 256, answer: 200, recovery_answer: 200,
-  recovery_question: 200, name: 120, first_name: 120, last_name: 120, familyName: 120, email: 200, phone: 40,
-  cpf: 20, description: 500, ofxString: 1.5e6, csvString: 1.5e6, fileData: Infinity,
+  recovery_question: 200, name: 120, first_name: 120, last_name: 120, familyName: 120, person_name: 120,
+  email: 200, phone: 40, cpf: 20, description: 500, icon: 16, color: 32, avatar_color: 32,
+  ofxString: 1.5e6, csvString: 1.5e6, fileData: Infinity,
 };
 // Linhas de extrato e de sincronização: o próprio tratador descarta uma a uma as que não servem.
 const ROW_CONTAINERS = new Set(['importer:importBatch', 'accounts:reconcileOfx', 'accounts:executeReconciliation', 'sync:pushPull']);
@@ -144,6 +171,9 @@ function fieldError(key, value) {
     if (!valid) return `Valor fora do permitido em "${key}".`;
   }
   if (DATE_FIELDS.has(key) && !isBlank(value) && !isRealDate(value)) return `Data inválida em "${key}".`;
+  if (COLOR_FIELDS.has(key) && !isBlank(value) && (typeof value !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(value.trim()))) {
+    return `Cor inválida em "${key}".`;
+  }
   return null;
 }
 

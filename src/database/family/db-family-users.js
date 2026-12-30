@@ -5,7 +5,13 @@
  * entram por composição no final deste arquivo.
  */
 const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
+const {
+  DUMMY_PASSWORD_HASH,
+  hashPassword,
+  hashPasswordSync,
+  verifyPasswordHash,
+  needsPasswordUpgrade,
+} = require('../core/password-hasher');
 const { encryptField, decryptField, isBase64 } = require('../core/crypto-utils');
 const withOwnership = require('./db-ownership');
 const withExports = require('./db-exports');
@@ -13,8 +19,6 @@ const withHouse = require('./db-house');
 const { currentActor } = require('../core/actor-context');
 const { hidePrivateSql } = require('../helpers/queries');
 
-// Custo do bcrypt para novos hashes (hashes antigos com custo 10 continuam válidos no compare).
-const BCRYPT_COST = 12;
 const MIN_PASSWORD_LENGTH = 8;
 const USERNAME_REGEX = /^[a-z0-9_.-]+$/;
 const USERNAME_ERROR = 'O nome de usuário deve conter apenas letras minúsculas, números, pontos, traços ou underscores';
@@ -44,7 +48,7 @@ const permissionValue = (column, value) => (column === 'show_house'
 const PERMISSION_COLUMNS = Object.keys(DEFAULT_PERMISSIONS);
 
 // Hash fictício (nenhuma senha casa com ele) para o tempo de resposta ser igual quando o usuário não existe.
-const DUMMY_HASH = `$2b$${BCRYPT_COST}$${'abcdefghijklmnopqrstuu'}${'x'.repeat(31)}`;
+const DUMMY_HASH = DUMMY_PASSWORD_HASH;
 
 // Versão dos Termos e da Política (lgpd-theme-init.js). Ao aumentar, todos aceitam de novo ao entrar.
 const TERMS_VERSION = 2;
@@ -111,11 +115,22 @@ const withFamilyUsers = (Base) => class extends Base {
     }
   }
 
-  /** A senha confere? As contas de bcrypt são assíncronas para não parar o servidor enquanto rodam. */
+  /** Revoga todas as outras sessões do usuário, mantendo apenas o aparelho atual (se houver token). */
+  revokeOtherUserSessions(userId, currentToken) {
+    try {
+      const revoked = this.sessionRepo.deleteOtherUserSessions(userId, currentToken);
+      return { success: true, revoked };
+    } catch (err) {
+      console.error('Erro ao revogar outras sessões do usuário:', err);
+      return { success: false, revoked: 0 };
+    }
+  }
+
+  /** A senha confere? Executa scrypt assíncrono nativo (com fallback para bcrypt legado). */
   async verifyPassword(userId, password) {
     const user = this.db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId);
     return !!user && typeof password === 'string' && password.length <= 256
-      && bcrypt.compare(password, user.password_hash);
+      && verifyPasswordHash(password, user.password_hash);
   }
 
   async login(username, password) {
@@ -123,12 +138,12 @@ const withFamilyUsers = (Base) => class extends Base {
       return { success: false, error: GENERIC_LOGIN_ERROR };
     }
     const user = this.db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-    const valid = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
+    const valid = await verifyPasswordHash(password, user ? user.password_hash : DUMMY_HASH);
     if (!user || !valid) return { success: false, error: GENERIC_LOGIN_ERROR };
-    // Migração transparente: se o hash antigo tiver custo inferior a BCRYPT_COST (ex.: 10), re-hash para 12.
+    // Migração transparente: hashes bcrypt legados são atualizados para scrypt nativo no login.
     try {
-      if (bcrypt.getRounds(user.password_hash) < BCRYPT_COST) {
-        const upgradedHash = await bcrypt.hash(password, BCRYPT_COST);
+      if (needsPasswordUpgrade(user.password_hash)) {
+        const upgradedHash = await hashPassword(password);
         this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(upgradedHash, user.id);
       }
     } catch (_) {}
@@ -167,8 +182,8 @@ const withFamilyUsers = (Base) => class extends Base {
 
     const answer = normalizeAnswer(data.recovery_answer);
     const hashes = {
-      password: await bcrypt.hash(data.password, BCRYPT_COST),
-      answer: answer ? await bcrypt.hash(answer, BCRYPT_COST) : null,
+      password: await hashPassword(data.password),
+      answer: answer ? await hashPassword(answer) : null,
     };
     const result = this.register({
       ...data,
@@ -223,8 +238,8 @@ const withFamilyUsers = (Base) => class extends Base {
 
     const answer = normalizeAnswer(recovery_answer);
     const { password: hash, answer: answerHash } = data[HASHES] || {
-      password: bcrypt.hashSync(finalPassword, BCRYPT_COST),
-      answer: answer ? bcrypt.hashSync(answer, BCRYPT_COST) : null,
+      password: hashPasswordSync(finalPassword),
+      answer: answer ? hashPasswordSync(answer) : null,
     };
     const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
     const profileType = requestedFamilyId ? 3 : 2; // Se adicionado à família, padrão Primogênito (3), senão Responsável (2)
@@ -320,10 +335,10 @@ const withFamilyUsers = (Base) => class extends Base {
 
       const user = this.db.prepare('SELECT id, recovery_answer FROM users WHERE username = ?').get(username);
       const storedHash = user && user.recovery_answer;
-      const isMatch = await bcrypt.compare(normalizeAnswer(answer), storedHash || DUMMY_HASH);
+      const isMatch = await verifyPasswordHash(normalizeAnswer(answer), storedHash || DUMMY_HASH);
       if (!storedHash || !isMatch) return { success: false, error: GENERIC_RESET_ERROR };
 
-      const newHash = await bcrypt.hash(newPassword, BCRYPT_COST);
+      const newHash = await hashPassword(newPassword);
       this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, user.id);
       // Senha redefinida: derruba todas as sessões existentes do usuário.
       this.revokeUserSessions(user.id);
@@ -362,9 +377,9 @@ const withFamilyUsers = (Base) => class extends Base {
   async updateUser(data) {
     // Calculados antes de tudo: daqui em diante nada espera, e a checagem de nome repetido vale
     const newHash = typeof data.password === 'string' && data.password.trim() && !validatePassword(data.password)
-      ? await bcrypt.hash(data.password, BCRYPT_COST) : null;
+      ? await hashPassword(data.password) : null;
     const newAnswer = normalizeAnswer(data.recovery_answer);
-    const newAnswerHash = newAnswer ? await bcrypt.hash(newAnswer, BCRYPT_COST) : null;
+    const newAnswerHash = newAnswer ? await hashPassword(newAnswer) : null;
 
     const { id, name, username, password, avatar_image, profile_type, first_name, last_name, email, phone, cpf, birth_date, recovery_question, recovery_answer } = data;
 

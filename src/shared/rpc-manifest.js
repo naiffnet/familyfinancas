@@ -24,6 +24,7 @@ const CLIENT_RPC_MANIFEST = {
   auth: {
     login:                   { channel: 'auth:login' },
     logout:                  { channel: 'auth:logout', argMode: 'none' },
+    revokeOtherSessions:     { channel: 'auth:revokeOtherSessions', argMode: 'none' },
     register:                { channel: 'auth:register' },
     acceptTerms:             { channel: 'auth:acceptTerms', argMode: 'none' },
     getUsers:                { channel: 'auth:getUsers' },
@@ -99,6 +100,18 @@ const CLIENT_RPC_MANIFEST = {
     delete:         { channel: 'goals:delete' },
     addDeposit:     { channel: 'goals:addDeposit' },
     getSimulations: { channel: 'goals:getSimulations' },
+  },
+  loans: {
+    getAll: { channel: 'loans:getAll' },
+    create: { channel: 'loans:create' },
+    settle: { channel: 'loans:settle' },
+    delete: { channel: 'loans:delete' },
+  },
+  eventBudgets: {
+    getAll:   { channel: 'eventBudgets:getAll' },
+    create:   { channel: 'eventBudgets:create' },
+    addEntry: { channel: 'eventBudgets:addEntry' },
+    delete:   { channel: 'eventBudgets:delete' },
   },
   house: {
     getMine:      { channel: 'house:getMine' },

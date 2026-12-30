@@ -13,6 +13,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 let esbuild = null;
 try {
@@ -34,6 +35,7 @@ const CORE_MODULES = [
   'core/state-store.js',
   'core/catalogs.js',
   'core/bank-calendar.js',
+  'core/title-suggester.js',
   'core/router.js',
   'core/lazy-proxies.js',
   'ui/avatars.js',
@@ -64,6 +66,7 @@ const LAZY_CHUNKS = {
     files: [
       'features/planning/planning-simple.js',
       'features/planning/planning-entry-row.js',
+      'features/planning/planning-calendar.js',
       'features/planning/planning-page.js',
       'features/planning/planning-dialogs.js',
       'features/planning/planning-invoices.js',
@@ -101,7 +104,9 @@ const LAZY_CHUNKS = {
   },
   'budget-goals': {
     files: [
+      'features/budget/event-budgets-section.js',
       'features/budget/budget-page.js',
+      'features/goals/loans-section.js',
       'features/goals/goals-page.js',
     ],
     exports: [
@@ -191,6 +196,7 @@ const CSS_MODULES = [
   'styles/01-tokens-base.css',
   'styles/02a-components-core.css',
   'styles/02b-components-modals-tables.css',
+  'styles/07-cashew-features.css',
   'features/planning/planning.css',
   'features/dashboard/dashboard.css',
   'ui/physical-card/physical-card.css',
@@ -324,7 +330,7 @@ function build() {
   // Expor os globais do Core em window.* (const/let de topo não viram propriedade de window sozinhos)
   coreParts.push(`
 Object.assign(window, {
-  State, fmt, escapeHtml, H,
+  State, fmt, escapeHtml, H, TitleSuggester,
   getNationalHolidays, isBusinessDay, getNextBusinessDay, isWeekendOrHoliday, calculateProjectedInterest, getCardInvoiceRef,
   BANKS, ACCOUNT_TYPES, BENEFIT_TYPES, COLORS, ICONS_EXPENSE, ICONS_INCOME, AVATARS, MONTHS,
   renderAvatarHtml, toast, Modal, navigate, renderPage, refreshActiveView, goToTransaction, buildPeriodSelector,
@@ -381,6 +387,16 @@ Object.assign(window, {
   const styleOut = path.join(RENDERER, 'style.css');
   writeOrCheck(styleOut, cssBundle, drifted);
   const cssKb = (Buffer.byteLength(cssBundle, 'utf8') / 1024).toFixed(1);
+
+  // 5. Cache-busting automático determinístico em app.html (Ponytail 3.9)
+  const cssHash = crypto.createHash('sha256').update(cssBundle).digest('hex').slice(0, 8);
+  const coreHash = crypto.createHash('sha256').update(minCore).digest('hex').slice(0, 8);
+  const appHtmlPath = path.join(RENDERER, 'app.html');
+  const currentAppHtml = fs.readFileSync(appHtmlPath, 'utf8');
+  const updatedAppHtml = currentAppHtml
+    .replace(/href="style\.css(?:\?v=[a-zA-Z0-9._-]+)?"/, `href="style.css?v=${cssHash}"`)
+    .replace(/src="app\.bundle\.js(?:\?v=[a-zA-Z0-9._-]+)?"/, `src="app.bundle.js?v=${coreHash}"`);
+  writeOrCheck(appHtmlPath, updatedAppHtml, drifted);
 
   if (CHECK_MODE) {
     if (drifted.length > 0) {

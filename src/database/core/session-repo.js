@@ -91,6 +91,15 @@ class SessionRepository {
     return this.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId).changes;
   }
 
+  /** Revoga todas as outras sessões de um usuário, preservando o token da sessão atual. */
+  deleteOtherUserSessions(userId, currentToken) {
+    if (userId === null || userId === undefined) return 0;
+    if (!currentToken || typeof currentToken !== 'string') {
+      return this.deleteUserSessions(userId);
+    }
+    return this.db.prepare("DELETE FROM sessions WHERE user_id = ? AND token != ?").run(userId, hashToken(currentToken)).changes;
+  }
+
   cleanupExpired() {
     try {
       this.db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());

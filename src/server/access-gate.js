@@ -24,6 +24,8 @@ const FIELD_KINDS = Object.fromEntries(Object.entries({
     'tx2_id', 'tx2Id', 'candidateId', 'excludeId'],
   invoice: ['invoiceId', 'invoice_id'],
   goal: ['goalId', 'goal_id'],
+  loan: ['loanId', 'loan_id'],
+  eventBudget: ['eventBudgetId', 'event_budget_id'],
   conflict: ['conflictId'],
 }).flatMap(([kind, names]) => names.map((name) => [name, kind])));
 
@@ -37,6 +39,8 @@ const ID_KINDS = {
   'transactions:getAll': 'user',
   'goals:getAll': 'user',
   'goals:getSimulations': 'user',
+  'loans:getAll': 'user',
+  'eventBudgets:getAll': 'user',
   'invoices:getMonthly': 'user',
   // `id` de uma linha do extrato é do banco, não nosso
   'accounts:reconcileOfx': null,
@@ -49,12 +53,14 @@ const ID_KINDS = {
   recurring: 'recurring',
   transactions: 'transaction',
   goals: 'goal',
+  loans: 'loan',
+  eventBudgets: 'eventBudget',
   invoices: 'invoice',
   sync: 'conflict',
 };
 
 // Sem id de dado familiar no pedido, ou com regra própria (administração e filtros por família).
-const SKIPPED = /^(families|server|logs|importer:parse|backup:(testIntegrity|export|restore)$|auth:(getUsers|acceptTerms)$)/;
+const SKIPPED = /^(families|server|logs|importer:parse|backup:(testIntegrity|export|restore)$|auth:(getUsers|acceptTerms|revokeOtherSessions)$)/;
 // Perfil e permissões: quem pode mexer em quem é decidido na política do canal (responsável x membro).
 const IDENTITY = /^(auth|permissions):/;
 const READS = /:(get|export|find|check|reconcileOfx|simulate)/;
@@ -112,6 +118,8 @@ const OWNER_SQL = {
   account: 'SELECT r.user_id AS owner, u.family_id FROM accounts r JOIN users u ON u.id = r.user_id WHERE r.id = ?',
   category: 'SELECT r.user_id AS owner, u.family_id FROM categories r LEFT JOIN users u ON u.id = r.user_id WHERE r.id = ?',
   goal: 'SELECT r.user_id AS owner, u.family_id FROM goals r JOIN users u ON u.id = r.user_id WHERE r.id = ?',
+  loan: 'SELECT r.user_id AS owner, u.family_id FROM personal_loans r JOIN users u ON u.id = r.user_id WHERE r.id = ?',
+  eventBudget: 'SELECT r.user_id AS owner, u.family_id FROM event_budgets r JOIN users u ON u.id = r.user_id WHERE r.id = ?',
   // Lançamento e conta fixa também são de quem é dono da conta: é assim que o painel os mostra
   recurring: `SELECT r.user_id AS owner, a.user_id AS owner2, u.family_id FROM recurring_items r
     JOIN users u ON u.id = r.user_id LEFT JOIN accounts a ON a.id = r.account_id WHERE r.id = ?`,

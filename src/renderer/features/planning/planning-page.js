@@ -23,13 +23,14 @@ async function renderRecurring() {
       <div><h2 class="page-title">Contas & Gastos</h2><p class="page-subtitle">Tudo o que sai e entra no mês. Marque ✓ quando pagar ou receber.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-secondary" id="btn-scan-nfce-planning" title="Ler o QR Code do cupom fiscal"><span>📷</span> Ler cupom</button>
-        <button class="btn btn-secondary" id="btn-new-recurring" title="Uma conta ou renda que se repete">${PLANNING_COPY[currentTab].addFixed}</button>
+        <button class="btn btn-secondary" id="btn-new-recurring" title="Uma conta ou renda que se repete">${(PLANNING_COPY[currentTab] || PLANNING_COPY.expense).addFixed}</button>
         <button class="btn btn-primary" id="btn-new-avulso">+ Anotar</button>
       </div>
     </div>
     <div class="report-tabs" id="rec-tabs">
       <button class="report-tab ${currentTab === 'expense' ? 'active' : ''}" data-tab="expense">${PLANNING_COPY.expense.tab}</button>
       <button class="report-tab ${currentTab === 'income' ? 'active' : ''}" data-tab="income">${PLANNING_COPY.income.tab}</button>
+      <button class="report-tab ${currentTab === 'calendar' ? 'active' : ''}" data-tab="calendar">📅 Calendário</button>
     </div>
     <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;" id="rec-controls-wrap">
       <div style="flex:1 1 250px;position:relative">
@@ -58,8 +59,8 @@ async function renderRecurring() {
     loadPlanningTab(State.currentRecurringTab, accounts, categories);
   };
   document.getElementById('btn-scan-nfce-planning').onclick = () => openNFCeScannerModal();
-  document.getElementById('btn-new-avulso').onclick = () => openAvulsoModal(accounts, categories, null, State.currentRecurringTab);
-  document.getElementById('btn-new-recurring').onclick = () => openRecurringModal(null, accounts, categories, State.currentRecurringTab);
+  document.getElementById('btn-new-avulso').onclick = () => openAvulsoModal(accounts, categories, null, State.currentRecurringTab === 'income' ? 'income' : 'expense');
+  document.getElementById('btn-new-recurring').onclick = () => openRecurringModal(null, accounts, categories, State.currentRecurringTab === 'income' ? 'income' : 'expense');
 
   const tabs = document.querySelectorAll('#rec-tabs .report-tab');
   tabs.forEach(btn => {
@@ -67,7 +68,7 @@ async function renderRecurring() {
       tabs.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       State.currentRecurringTab = btn.dataset.tab;
-      document.getElementById('btn-new-recurring').textContent = PLANNING_COPY[btn.dataset.tab].addFixed;
+      document.getElementById('btn-new-recurring').textContent = (PLANNING_COPY[btn.dataset.tab] || PLANNING_COPY.expense).addFixed;
       loadPlanningTab(State.currentRecurringTab, accounts, categories);
     };
   });
@@ -77,6 +78,18 @@ async function renderRecurring() {
 
 async function loadPlanningTab(tab, accounts, categories) {
   const content = document.getElementById('rec-content');
+  const controlsWrap = document.getElementById('rec-controls-wrap');
+  const searchBox = controlsWrap?.querySelector('#rec-search-input')?.parentElement;
+  const sortBox = controlsWrap?.querySelector('#rec-sort-select')?.parentElement;
+
+  if (tab === 'calendar') {
+    if (searchBox) searchBox.style.display = 'none';
+    if (sortBox) sortBox.style.display = 'none';
+    await renderPlanningCalendarTab(content, accounts, categories);
+    return;
+  }
+  if (searchBox) searchBox.style.display = '';
+  if (sortBox) sortBox.style.display = '';
   const copy = PLANNING_COPY[tab] || PLANNING_COPY.expense;
   content.innerHTML = `
     <div id="ps-summary-container"></div>

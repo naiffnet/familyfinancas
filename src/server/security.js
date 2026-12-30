@@ -24,6 +24,7 @@ const SENSITIVE_CHANNELS = new Set([
   'auth:register',
   'auth:getRecoveryQuestion',
   'auth:resetPasswordWithAnswer',
+  'families:checkName',
 ]);
 
 function safeCompare(a, b) {

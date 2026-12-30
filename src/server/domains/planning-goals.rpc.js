@@ -46,5 +46,47 @@ module.exports = function createPlanningGoalsRpc(db) {
       canAccess: (session, d) => isSameFamilyUser(db, typeof d === 'object' ? (d.userId || d.id) : d, session),
       handler: (d) => db.getGoalSimulations(typeof d === 'object' ? (d.userId || d.id) : d),
     },
+    // ── Emprestado / A Receber (Lent & Borrowed) ──
+    'loans:getAll': {
+      access: 'custom',
+      canAccess: (session, d) => isSameFamilyUser(db, typeof d === 'object' && d !== null ? (d.userId || d.id) : d, session),
+      handler: (d) => db.getLoans(typeof d === 'object' && d !== null ? (d.userId || d.id) : d),
+    },
+    'loans:create': {
+      access: 'custom',
+      canAccess: (session, d) => !!d && isSameFamilyUser(db, d.user_id, session.familyId) && (!d.account_id || db.checkAccountFamily(d.account_id, session.familyId)),
+      handler: (d) => db.createLoan(d),
+    },
+    'loans:settle': {
+      access: 'custom',
+      canAccess: (session, d) => !!d && db.checkLoanFamily(d.id, session.familyId),
+      handler: (d) => db.settleLoan(d),
+    },
+    'loans:delete': {
+      access: 'custom',
+      canAccess: (session, id) => db.checkLoanFamily(typeof id === 'object' && id !== null ? id.id : id, session.familyId),
+      handler: (id) => db.deleteLoan(typeof id === 'object' && id !== null ? id.id : id),
+    },
+    // ── Orçamentos por Projeto / Evento ──
+    'eventBudgets:getAll': {
+      access: 'custom',
+      canAccess: (session, d) => isSameFamilyUser(db, typeof d === 'object' && d !== null ? (d.userId || d.id) : d, session),
+      handler: (d) => db.getEventBudgets(typeof d === 'object' && d !== null ? (d.userId || d.id) : d),
+    },
+    'eventBudgets:create': {
+      access: 'custom',
+      canAccess: (session, d) => !!d && isSameFamilyUser(db, d.user_id, session.familyId),
+      handler: (d) => db.createEventBudget(d),
+    },
+    'eventBudgets:addEntry': {
+      access: 'custom',
+      canAccess: (session, d) => !!d && db.checkEventBudgetFamily(d.event_budget_id, session.familyId),
+      handler: (d) => db.addEventBudgetEntry(d),
+    },
+    'eventBudgets:delete': {
+      access: 'custom',
+      canAccess: (session, id) => db.checkEventBudgetFamily(typeof id === 'object' && id !== null ? id.id : id, session.familyId),
+      handler: (id) => db.deleteEventBudget(typeof id === 'object' && id !== null ? id.id : id),
+    },
   };
 };
