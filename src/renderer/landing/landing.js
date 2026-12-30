@@ -17,8 +17,12 @@ function applyLandingTheme(theme) {
     console.warn('LocalStorage not accessible:', e);
   }
   const btn = document.getElementById('landing-theme-toggle');
-  btn.innerHTML = isLight ? '🌙' : '☀️';
-  btn.title = isLight ? 'Mudar para Modo Escuro' : 'Mudar para Modo Claro';
+  if (btn) {
+    btn.innerHTML = isLight
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    btn.title = isLight ? 'Mudar para Modo Escuro' : 'Mudar para Modo Claro';
+  }
 }
 
 const currentLandingTheme = () => document.documentElement.getAttribute('data-theme');
@@ -118,6 +122,19 @@ const FEATURES_DATA = {
     ],
     highlight: '🔒 No programa instalado, seus dados ficam só no seu computador. No site, ficam em servidor de hospedagem em São Paulo.'
   },
+  loans: {
+    badge: 'Novo',
+    title: 'Emprestado / A Receber & Projetos',
+    tagline: 'Separe o que é seu do que você passou no cartão para parentes, amigos ou viagens.',
+    problem: 'Compras emprestadas no cartão e gastos de viagem se misturam com o orçamento mensal da casa.',
+    benefits: [
+      { title: 'A Receber e A Pagar', desc: 'Registre quem te deve ou para quem você deve, com quitação parcial ou total.' },
+      { title: 'Projetos e Eventos', desc: 'Crie um orçamento próprio para viagem, reforma ou festa fora do ciclo mensal.' },
+      { title: 'Ritmo diário', desc: 'Veja quanto ainda pode gastar por dia até o fim do evento ou do mês.' },
+      { title: 'Calendário do mês', desc: 'Identifique visualmente os dias com mais vencimentos antes de apertar.' }
+    ],
+    highlight: 'Organização real para a vida fora da planilha.'
+  },
   reports: {
     icon: '📊',
     badge: 'Análises',
@@ -136,9 +153,10 @@ const FEATURES_DATA = {
 
 function openFeatureModal(featureKey) {
   const data = FEATURES_DATA[featureKey];
+  if (!data) return;
   const setText = (part, text) => { document.getElementById(`feature-modal-${part}`).textContent = text; };
   setText('badge', data.badge);
-  setText('title', `${data.icon} ${data.title}`);
+  setText('title', data.title);
   setText('tagline', data.tagline);
   setText('problem', data.problem);
   setText('highlight', data.highlight);
@@ -213,6 +231,22 @@ function initMobileStickyCta() {
   if (supportEl) observer.observe(supportEl);
 }
 
+// ── Prévia interativa do Dock no Hero ──
+function switchPreviewTab(btn) {
+  const key = btn.dataset.preview;
+  if (!key) return;
+  document.querySelectorAll('.imp-dock-item').forEach((item) => {
+    const active = item === btn;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.imp-preview-panel').forEach((panel) => {
+    panel.classList.toggle('is-active', panel.dataset.previewPanel === key);
+  });
+  const titleEl = document.getElementById('imp-preview-title');
+  if (titleEl && btn.dataset.title) titleEl.textContent = btn.dataset.title;
+}
+
 // ── Eventos ──
 const LANDING_ACTIONS = {
   'scroll': (el) => scrollToSection(el.dataset.section),
@@ -221,6 +255,7 @@ const LANDING_ACTIONS = {
   'toggle-faq': toggleFaq,
   'open-feature': (el) => openFeatureModal(el.dataset.feature),
   'close-feature': closeFeatureModal,
+  'switch-preview': switchPreviewTab,
 };
 
 document.addEventListener('click', (e) => {
